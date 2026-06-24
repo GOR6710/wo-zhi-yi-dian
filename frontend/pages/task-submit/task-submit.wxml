@@ -1,0 +1,56 @@
+<!-- pages/task-submit/task-submit.wxml -->
+<view class="container" wx:if="{{task}}">
+  <!-- 任务摘要 -->
+  <view class="card">
+    <view class="title">{{task.title}}</view>
+    <view class="text-secondary" style="margin-top: 8rpx;">{{task.description}}</view>
+    <view class="flex-row" style="margin-top: 16rpx; gap: 16rpx;">
+      <view class="tag tag-progress">{{stars}}</view>
+      <text class="text-secondary">{{task.pointsReward}} 积分</text>
+    </view>
+  </view>
+
+  <!-- 提交表单 -->
+  <view class="card">
+    <view class="input-group">
+      <text class="input-label">完成说明</text>
+      <textarea 
+        class="input-field" 
+        placeholder="请描述你完成任务的经过、成果等" 
+        value="{{content}}" 
+        bindinput="onContentInput" 
+        maxlength="1000"
+      />
+      <view class="char-count text-placeholder">{{content.length}} / 1000</view>
+    </view>
+
+    <view class="input-group">
+      <text class="input-label">上传图片（最多3张）</text>
+      <view class="image-grid">
+        <image 
+          wx:for="{{images}}" 
+          wx:key="index" 
+          src="{{item}}" 
+          mode="aspectFill"
+          class="upload-img"
+          bindtap="previewImage"
+          data-index="{{index}}"
+        ></image>
+        <view class="upload-btn" bindtap="chooseImage" wx:if="{{images.length < 3}}">
+          <text class="upload-icon">+</text>
+          <text class="text-placeholder">添加图片</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="tips-card card">
+    <view class="text-secondary">
+      0.0.1版本：一次提交即进入认证流程，不支持多次提交。请确认完成后再提交。
+    </view>
+  </view>
+
+  <button class="btn-primary" bindtap="handleSubmit" loading="{{submitting}}">
+    提交完成凭证
+  </button>
+</view>

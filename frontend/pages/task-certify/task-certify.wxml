@@ -1,0 +1,88 @@
+<!-- pages/task-certify/task-certify.wxml -->
+
+<!-- 列表模式：待认证任务列表 -->
+<view class="container" wx:if="{{mode === 'list'}}">
+  <view class="page-title">待认证任务</view>
+
+  <view wx:if="{{pendingTasks.length > 0}}">
+    <task-card 
+      wx:for="{{pendingTasks}}" 
+      wx:key="id" 
+      task="{{item}}"
+      bind:tap="onPendingTap"
+    ></task-card>
+  </view>
+
+  <empty-state 
+    wx:if="{{!loading && pendingTasks.length === 0}}"
+    icon="\u2705"
+    text="暂无待认证任务"
+  ></empty-state>
+</view>
+
+<!-- 认证模式：单个任务认证 -->
+<view class="container" wx:if="{{mode === 'certify' && task}}">
+  <!-- 任务信息 -->
+  <view class="card">
+    <view class="title">{{task.title}}</view>
+    <view class="text-secondary" style="margin-top: 8rpx;">{{task.description}}</view>
+    <view class="flex-row" style="margin-top: 16rpx; gap: 16rpx;">
+      <text class="text-secondary">{{stars}}</text>
+      <text class="text-secondary">{{task.pointsReward}} 积分</text>
+    </view>
+  </view>
+
+  <!-- 认领人信息 -->
+  <view class="card">
+    <view class="flex-row" style="gap: 16rpx;">
+      <image class="avatar-md" src="{{task.claimerAvatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+      <view>
+        <view class="title">{{task.claimerName}}</view>
+        <view class="text-secondary">提交人</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 提交凭证 -->
+  <view class="card" wx:if="{{task.submission}}">
+    <view class="section-title">完成凭证</view>
+    <view class="submission-content">{{task.submission.content}}</view>
+
+    <view class="submission-images" wx:if="{{task.submission.images.length > 0}}">
+      <image 
+        wx:for="{{task.submission.images}}" 
+        wx:key="index" 
+        src="{{item}}" 
+        mode="aspectFill"
+        class="submission-img"
+        bindtap="previewImage"
+        data-url="{{item}}"
+      ></image>
+    </view>
+  </view>
+
+  <!-- 评分表单 -->
+  <view class="card">
+    <view class="section-title">评分认证</view>
+
+    <view class="input-group">
+      <text class="input-label">评分（1-5分）</text>
+      <star-rating value="{{score}}" bind:change="onScoreChange"></star-rating>
+    </view>
+
+    <view class="input-group">
+      <text class="input-label">评语（必填）</text>
+      <textarea 
+        class="input-field" 
+        placeholder="请对员工的表现给出评价" 
+        value="{{comment}}" 
+        bindinput="onCommentInput" 
+        maxlength="200"
+      />
+    </view>
+  </view>
+
+  <button class="btn-primary" bindtap="handleCertify" loading="{{submitting}}">
+    确认认证通过
+  </button>
+</view>

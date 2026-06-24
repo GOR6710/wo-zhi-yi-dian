@@ -1,0 +1,7 @@
+{
+  "usingComponents": {
+    "achievement-card": "/components/achievement-card/achievement-card",
+    "empty-state": "/components/empty-state/empty-state"
+  },
+  "enablePullDownRefresh": true
+}

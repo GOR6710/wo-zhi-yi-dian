@@ -1,0 +1,63 @@
+<!-- pages/task-create/task-create.wxml -->
+<view class="container">
+  <view class="card">
+    <view class="input-group">
+      <text class="input-label">任务标题</text>
+      <input class="input-field" placeholder="请输入任务标题" value="{{form.title}}" bindinput="onInput" data-field="title" maxlength="50" />
+    </view>
+
+    <view class="input-group">
+      <text class="input-label">任务描述</text>
+      <textarea class="input-field" placeholder="请详细描述任务要求、验收标准等" value="{{form.description}}" bindinput="onInput" data-field="description" maxlength="500" />
+    </view>
+
+    <view class="input-group">
+      <text class="input-label">任务星级</text>
+      <view class="star-picker">
+        <text 
+          wx:for="{{[1,2,3,4,5]}}" 
+          wx:key="*this" 
+          class="star-pick {{item <= form.starLevel ? 'star-active' : ''}}"
+          data-value="{{item}}"
+          bindtap="pickStar"
+        >\u2605</text>
+        <text class="text-secondary" style="margin-left: 16rpx;">{{starLabels[form.starLevel - 1]}}</text>
+      </view>
+    </view>
+
+    <view class="input-group">
+      <text class="input-label">积分奖励</text>
+      <view class="points-picker">
+        <view 
+          wx:for="{{pointsOptions}}" 
+          wx:key="*this" 
+          class="points-option {{item === form.pointsReward ? 'points-active' : ''}}"
+          data-value="{{item}}"
+          bindtap="pickPoints"
+        >
+          {{item}}
+        </view>
+      </view>
+    </view>
+
+    <view class="input-group">
+      <text class="input-label">截止时间（可选）</text>
+      <picker mode="date" value="{{form.deadline}}" start="{{today}}" bindchange="pickDate">
+        <view class="input-field date-display">
+          <text wx:if="{{form.deadline}}">{{form.deadline}}</text>
+          <text wx:else class="text-placeholder">选择截止日期</text>
+        </view>
+      </picker>
+    </view>
+  </view>
+
+  <view class="tips-card card">
+    <view class="text-secondary">
+      0.0.1版本限制：每人最多同时发布1个3星及以下任务。
+    </view>
+  </view>
+
+  <button class="btn-primary" bindtap="handleSubmit" loading="{{submitting}}">
+    发布任务
+  </button>
+</view>

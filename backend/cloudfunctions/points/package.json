@@ -1,0 +1,9 @@
+{
+  "name": "points",
+  "version": "1.0.0",
+  "description": "积分记录与流水查询",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

@@ -1,0 +1,39 @@
+<!-- pages/login/login.wxml -->
+<view class="login-page">
+  <view class="login-header">
+    <view class="logo-text">我值一点</view>
+    <view class="logo-subtitle">记录每一次成长，积累每一份成就</view>
+  </view>
+
+  <view class="login-body">
+    <button class="btn-primary login-btn" bindtap="handleLogin" loading="{{loading}}">
+      微信一键登录
+    </button>
+
+    <view class="role-select" wx:if="{{showRoleSelect}}">
+      <view class="role-title">选择你的角色</view>
+      <view class="role-desc text-secondary">0.0.1版本需手动选择角色，后续版本将自动关联企业组织</view>
+
+      <view class="role-options">
+        <view class="role-option {{selectedRole === 'leader' ? 'role-active' : ''}}" bindtap="selectRole" data-role="leader">
+          <view class="role-icon">\uD83D\uDCBC</view>
+          <view class="role-label">领导</view>
+          <view class="role-desc-sm text-secondary">发布任务、认证成就</view>
+        </view>
+        <view class="role-option {{selectedRole === 'employee' ? 'role-active' : ''}}" bindtap="selectRole" data-role="employee">
+          <view class="role-icon">\uD83D\uDC64</view>
+          <view class="role-label">员工</view>
+          <view class="role-desc-sm text-secondary">认领任务、获得成就</view>
+        </view>
+      </view>
+
+      <button class="btn-primary" bindtap="confirmRole" disabled="{{!selectedRole}}">
+        确认并进入
+      </button>
+    </view>
+  </view>
+
+  <view class="login-footer">
+    <text class="text-placeholder">登录即代表同意用户协议和隐私政策</text>
+  </view>
+</view>

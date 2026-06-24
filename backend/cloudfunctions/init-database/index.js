@@ -1,0 +1,104 @@
+const cloud = require('wx-server-sdk')
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
+const db = cloud.database()
+
+const collections = [
+  {
+    name: 'organizations',
+    indexes: [
+      { name: 'idx_name', keys: { name: 1 } }
+    ]
+  },
+  {
+    name: 'users',
+    indexes: [
+      { name: 'idx_openid', keys: { openid: 1 }, unique: true },
+      { name: 'idx_org_role', keys: { org_id: 1, role: 1 } }
+    ]
+  },
+  {
+    name: 'tasks',
+    indexes: [
+      { name: 'idx_status', keys: { status: 1 } },
+      { name: 'idx_publisher', keys: { publisher_id: 1 } },
+      { name: 'idx_claimer', keys: { claimer_id: 1 } },
+      { name: 'idx_org', keys: { org_id: 1 } }
+    ]
+  },
+  {
+    name: 'task_submissions',
+    indexes: [
+      { name: 'idx_task', keys: { task_id: 1 } },
+      { name: 'idx_submitter', keys: { submitter_id: 1 } }
+    ]
+  },
+  {
+    name: 'achievements',
+    indexes: [
+      { name: 'idx_user', keys: { user_id: 1 } },
+      { name: 'idx_task', keys: { task_id: 1 } }
+    ]
+  },
+  {
+    name: 'point_transactions',
+    indexes: [
+      { name: 'idx_user', keys: { user_id: 1 } },
+      { name: 'idx_task', keys: { task_id: 1 } }
+    ]
+  }
+]
+
+exports.main = async (event, context) => {
+  const results = []
+
+  for (const col of collections) {
+    try {
+      // 尝试创建集合
+      await db.createCollection(col.name)
+      results.push({ collection: col.name, status: 'created' })
+    } catch (err) {
+      if (err.errCode === -502001 || (err.message && err.message.includes('already exists'))) {
+        results.push({ collection: col.name, status: 'already exists' })
+      } else {
+        results.push({ collection: col.name, status: 'error', error: err.message })
+      }
+    }
+
+    // 创建索引
+    for (const idx of (col.indexes || [])) {
+      try {
+        await db.collection(col.name).createIndex({
+          name: idx.name,
+          keys: idx.keys,
+          unique: idx.unique || false
+        })
+        results.push({ collection: col.name, index: idx.name, status: 'index created' })
+      } catch (err) {
+        results.push({ collection: col.name, index: idx.name, status: 'index exists or error', error: err.message })
+      }
+    }
+  }
+
+  // 写入演示企业数据
+  try {
+    const orgCount = await db.collection('organizations').count()
+    if (orgCount.total === 0) {
+      await db.collection('organizations').add({
+        data: {
+          name: '我值一点（演示企业）',
+          created_at: db.serverDate(),
+          member_count: 2
+        }
+      })
+      results.push({ seed: 'demo organization', status: 'created' })
+    }
+  } catch (err) {
+    results.push({ seed: 'demo organization', status: 'error', error: err.message })
+  }
+
+  return {
+    code: 0,
+    message: '数据库初始化完成',
+    details: results
+  }
+}

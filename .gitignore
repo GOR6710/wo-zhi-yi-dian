@@ -1,0 +1,35 @@
+# 依赖
+node_modules/
+**/node_modules/
+
+# 构建产物
+dist/
+build/
+miniprogram_npm/
+
+# IDE
+.idea/
+.vscode/
+.DS_Store
+*.log
+
+# 微信开发者工具
+project.private.config.json
+
+# 环境变量
+.env
+.env.local
+
+# 临时文件
+*.tmp
+*.bak
+.DS_Store
+
+# 成就银行文档（非代码）
+成就银行/
+
+# WorkBuddy 内部文件
+.workbuddy/
+
+# Python 脚本（生成文档用）
+*.py

@@ -1,0 +1,108 @@
+.task-title-lg {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #1A1A2E;
+  flex: 1;
+}
+
+.stars-display {
+  color: #FF9500;
+  font-size: 28rpx;
+  white-space: nowrap;
+  margin-left: 16rpx;
+}
+
+.task-desc-full {
+  margin-top: 16rpx;
+  font-size: 28rpx;
+  color: #4B5563;
+  line-height: 1.8;
+}
+
+.meta-grid {
+  display: flex;
+  gap: 32rpx;
+  flex-wrap: wrap;
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.meta-label {
+  font-size: 24rpx;
+  color: #9CA3AF;
+}
+
+.meta-value {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1A1A2E;
+}
+
+.avatar-md {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  background: #E5E7EB;
+}
+
+.section-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-bottom: 16rpx;
+}
+
+.submission-content {
+  font-size: 28rpx;
+  line-height: 1.8;
+  color: #4B5563;
+  margin-bottom: 16rpx;
+}
+
+.submission-images {
+  display: flex;
+  gap: 16rpx;
+  flex-wrap: wrap;
+}
+
+.submission-img {
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 12rpx;
+}
+
+.ach-result {
+  margin-top: 8rpx;
+}
+
+.score-display {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #4A6CF7;
+}
+
+.ach-comment-box {
+  background: #F9FAFB;
+  border-radius: 12rpx;
+  padding: 20rpx;
+}
+
+.comment-text {
+  margin-top: 8rpx;
+  font-size: 28rpx;
+  line-height: 1.6;
+  color: #1A1A2E;
+}
+
+.action-bar {
+  padding: 24rpx 0;
+}
+
+.loading-text {
+  text-align: center;
+  padding: 80rpx;
+  color: #9CA3AF;
+}

@@ -1,0 +1,39 @@
+.char-count {
+  text-align: right;
+  margin-top: 8rpx;
+}
+
+.image-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.upload-img {
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 12rpx;
+}
+
+.upload-btn {
+  width: 200rpx;
+  height: 200rpx;
+  border: 4rpx dashed #D1D5DB;
+  border-radius: 12rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+}
+
+.upload-icon {
+  font-size: 56rpx;
+  color: #D1D5DB;
+  font-weight: 300;
+}
+
+.tips-card {
+  background: #FFF8E6;
+  border: 2rpx solid #FFE5B0;
+}

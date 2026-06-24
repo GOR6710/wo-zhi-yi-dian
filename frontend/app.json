@@ -1,0 +1,42 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/task-square/task-square",
+    "pages/task-detail/task-detail",
+    "pages/task-create/task-create",
+    "pages/task-submit/task-submit",
+    "pages/task-certify/task-certify",
+    "pages/achievements/achievements",
+    "pages/profile/profile"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#4A6CF7",
+    "navigationBarTitleText": "我值一点",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F5F6FA"
+  },
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#4A6CF7",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/task-square/task-square",
+        "text": "任务广场"
+      },
+      {
+        "pagePath": "pages/achievements/achievements",
+        "text": "我的成就"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "个人中心"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

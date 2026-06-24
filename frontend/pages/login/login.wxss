@@ -1,0 +1,100 @@
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 60rpx 48rpx;
+  background: linear-gradient(180deg, #4A6CF7 0%, #6B8AFF 30%, #F5F6FA 60%);
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 80rpx;
+}
+
+.logo-text {
+  font-size: 64rpx;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: 4rpx;
+}
+
+.logo-subtitle {
+  font-size: 28rpx;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 16rpx;
+}
+
+.login-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.login-btn {
+  margin-bottom: 48rpx;
+}
+
+.role-select {
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.role-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 8rpx;
+}
+
+.role-desc {
+  text-align: center;
+  font-size: 24rpx;
+  margin-bottom: 40rpx;
+}
+
+.role-options {
+  display: flex;
+  gap: 24rpx;
+  margin-bottom: 40rpx;
+}
+
+.role-option {
+  flex: 1;
+  background: #FFFFFF;
+  border: 4rpx solid #E5E7EB;
+  border-radius: 20rpx;
+  padding: 40rpx 24rpx;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.role-active {
+  border-color: #4A6CF7;
+  background: #F0F4FF;
+}
+
+.role-icon {
+  font-size: 56rpx;
+  margin-bottom: 16rpx;
+}
+
+.role-label {
+  font-size: 32rpx;
+  font-weight: 600;
+  margin-bottom: 8rpx;
+}
+
+.role-desc-sm {
+  font-size: 22rpx;
+}
+
+.login-footer {
+  text-align: center;
+  padding-bottom: env(safe-area-inset-bottom);
+}

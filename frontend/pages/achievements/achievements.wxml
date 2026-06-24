@@ -1,0 +1,29 @@
+<!-- pages/achievements/achievements.wxml -->
+<view class="container">
+  <!-- 积分概览 -->
+  <view class="points-overview">
+    <view class="points-label">我的积分</view>
+    <view class="points-value">{{points}}</view>
+    <view class="points-count">已获得 {{achievements.length}} 项成就</view>
+  </view>
+
+  <!-- 成就列表 -->
+  <view wx:if="{{achievements.length > 0}}">
+    <achievement-card 
+      wx:for="{{achievements}}" 
+      wx:key="id" 
+      achievement="{{item}}"
+      bind:tap="onAchievementTap"
+    ></achievement-card>
+  </view>
+
+  <!-- 空状态 -->
+  <empty-state 
+    wx:if="{{!loading && achievements.length === 0}}"
+    icon="\uD83C\uDFC6"
+    text="还没有成就记录"
+    subText="完成任务获得认证后，成就将显示在这里"
+  ></empty-state>
+
+  <view class="loading-text" wx:if="{{loading}}">加载中...</view>
+</view>

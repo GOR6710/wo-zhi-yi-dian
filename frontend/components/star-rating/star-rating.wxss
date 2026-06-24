@@ -1,0 +1,14 @@
+.star-rating {
+  display: flex;
+  gap: 12rpx;
+}
+
+.star {
+  font-size: 48rpx;
+  color: #D1D5DB;
+  transition: color 0.15s ease;
+}
+
+.star-active {
+  color: #FF9500;
+}

@@ -1,0 +1,27 @@
+<!-- components/task-card/task-card.wxml -->
+<view class="task-card card card-tap" bindtap="onTap">
+  <view class="flex-between">
+    <view class="flex-1">
+      <view class="task-title">{{task.title}}</view>
+      <view class="task-desc text-secondary">{{task.description}}</view>
+    </view>
+    <view class="task-stars">{{stars}}</view>
+  </view>
+
+  <view class="task-meta flex-row" style="margin-top: 16rpx; gap: 16rpx;">
+    <view class="tag {{statusInfo.tagClass}}">{{statusInfo.label}}</view>
+    <view class="text-secondary">{{pointsText}}</view>
+    <view class="text-secondary" wx:if="{{task.deadline}}">截止 {{deadlineText}}</view>
+  </view>
+
+  <view class="task-footer flex-between" style="margin-top: 16rpx;" wx:if="{{showFooter}}">
+    <view class="flex-row" style="gap: 12rpx;" wx:if="{{task.claimerName}}">
+      <image class="avatar-sm" src="{{task.claimerAvatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+      <text class="text-secondary">{{task.claimerName}}</text>
+    </view>
+    <view class="flex-row" style="gap: 12rpx;" wx:else>
+      <text class="text-secondary">{{task.publisherName || '未知'}}</text>
+    </view>
+    <text class="text-placeholder">{{timeText}}</text>
+  </view>
+</view>

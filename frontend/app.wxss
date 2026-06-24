@@ -1,0 +1,209 @@
+/* app.wxss - 全局样式 */
+
+/* ========== 色彩系统 ========== */
+page {
+  --color-primary: #4A6CF7;
+  --color-primary-light: #E8EDFE;
+  --color-primary-dark: #3451D1;
+  --color-success: #34C759;
+  --color-warning: #FF9500;
+  --color-danger: #FF3B30;
+  --color-info: #8E8E93;
+  --color-text: #1A1A2E;
+  --color-text-secondary: #6B7280;
+  --color-text-placeholder: #9CA3AF;
+  --color-bg: #F5F6FA;
+  --color-bg-card: #FFFFFF;
+  --color-border: #E5E7EB;
+  
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.6;
+}
+
+/* ========== 通用布局 ========== */
+.container {
+  padding: 24rpx;
+}
+
+.flex-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.flex-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.flex-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.flex-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+/* ========== 卡片 ========== */
+.card {
+  background: var(--color-bg-card);
+  border-radius: 20rpx;
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
+}
+
+.card-tap {
+  transition: transform 0.15s ease;
+}
+
+.card-tap:active {
+  transform: scale(0.98);
+}
+
+/* ========== 按钮 ========== */
+.btn-primary {
+  background: var(--color-primary);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 16rpx;
+  padding: 24rpx 0;
+  font-size: 32rpx;
+  font-weight: 600;
+  text-align: center;
+  width: 100%;
+}
+
+.btn-primary:active {
+  background: var(--color-primary-dark);
+}
+
+.btn-secondary {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  border: none;
+  border-radius: 16rpx;
+  padding: 24rpx 0;
+  font-size: 32rpx;
+  font-weight: 600;
+  text-align: center;
+  width: 100%;
+}
+
+.btn-danger {
+  background: #FFF0EF;
+  color: var(--color-danger);
+  border: none;
+  border-radius: 16rpx;
+  padding: 24rpx 0;
+  font-size: 32rpx;
+  text-align: center;
+  width: 100%;
+}
+
+.btn-disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* ========== 文字 ========== */
+.title-lg {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.text-secondary {
+  color: var(--color-text-secondary);
+  font-size: 26rpx;
+}
+
+.text-placeholder {
+  color: var(--color-text-placeholder);
+  font-size: 26rpx;
+}
+
+/* ========== 标签 ========== */
+.tag {
+  display: inline-block;
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+  font-size: 22rpx;
+  font-weight: 500;
+}
+
+.tag-open {
+  background: #E8F9EE;
+  color: var(--color-success);
+}
+
+.tag-progress {
+  background: #FFF4E6;
+  color: var(--color-warning);
+}
+
+.tag-pending {
+  background: #FEF3C7;
+  color: #D97706;
+}
+
+.tag-completed {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+/* ========== 输入框 ========== */
+.input-group {
+  margin-bottom: 32rpx;
+}
+
+.input-label {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: 12rpx;
+  display: block;
+}
+
+.input-field {
+  background: #F9FAFB;
+  border: 2rpx solid var(--color-border);
+  border-radius: 12rpx;
+  padding: 24rpx;
+  font-size: 28rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+textarea.input-field {
+  min-height: 200rpx;
+}
+
+/* ========== 分隔线 ========== */
+.divider {
+  height: 2rpx;
+  background: var(--color-border);
+  margin: 24rpx 0;
+}
+
+/* ========== 安全区域 ========== */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}

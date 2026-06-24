@@ -1,0 +1,42 @@
+{
+  "envId": "your-env-id",
+  "version": "2.0",
+  "functionRoot": "backend/cloudfunctions/",
+  "functions": [
+    {
+      "name": "init-database",
+      "config": {
+        "timeout": 30,
+        "envVariables": {}
+      }
+    },
+    {
+      "name": "auth",
+      "config": {
+        "timeout": 10,
+        "envVariables": {}
+      }
+    },
+    {
+      "name": "tasks",
+      "config": {
+        "timeout": 10,
+        "envVariables": {}
+      }
+    },
+    {
+      "name": "achievements",
+      "config": {
+        "timeout": 15,
+        "envVariables": {}
+      }
+    },
+    {
+      "name": "points",
+      "config": {
+        "timeout": 10,
+        "envVariables": {}
+      }
+    }
+  ]
+}

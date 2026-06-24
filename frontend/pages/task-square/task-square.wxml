@@ -1,0 +1,58 @@
+<!-- pages/task-square/task-square.wxml -->
+<view class="container">
+  <!-- 顶部信息栏 -->
+  <view class="top-bar">
+    <view class="flex-between">
+      <view>
+        <view class="title-lg">{{greeting}}</view>
+        <view class="text-secondary">{{orgName}}</view>
+      </view>
+      <view class="role-badge" wx:if="{{role}}">
+        <text>{{roleText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 领导操作栏 -->
+  <view class="leader-bar" wx:if="{{role === 'leader'}}">
+    <view class="leader-action" bindtap="goCreateTask">
+      <text class="action-icon">+</text>
+      <text>发布任务</text>
+    </view>
+    <view class="leader-action" bindtap="goPending">
+      <text>待认证</text>
+      <view class="badge" wx:if="{{pendingCount > 0}}">{{pendingCount}}</view>
+    </view>
+    <view class="leader-action" bindtap="goMyTasks">
+      <text>我发布的</text>
+    </view>
+  </view>
+
+  <!-- 员工操作栏 -->
+  <view class="leader-bar" wx:if="{{role === 'employee'}}">
+    <view class="leader-action" bindtap="goClaimedTasks">
+      <text>我认领的</text>
+    </view>
+  </view>
+
+  <!-- 任务列表 -->
+  <view class="task-list" wx:if="{{tasks.length > 0}}">
+    <task-card 
+      wx:for="{{tasks}}" 
+      wx:key="id" 
+      task="{{item}}"
+      bind:tap="onTaskTap"
+    ></task-card>
+  </view>
+
+  <!-- 空状态 -->
+  <empty-state 
+    wx:if="{{!loading && tasks.length === 0}}"
+    icon="\uD83D\uDCCB"
+    text="暂无开放任务"
+    subText="{{role === 'leader' ? '点击上方发布任务' : '请等待领导发布任务'}}"
+  ></empty-state>
+
+  <!-- 加载中 -->
+  <view class="loading-text" wx:if="{{loading}}">加载中...</view>
+</view>

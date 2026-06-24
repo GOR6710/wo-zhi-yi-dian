@@ -1,0 +1,10 @@
+<!-- components/star-rating/star-rating.wxml -->
+<view class="star-rating">
+  <text 
+    wx:for="{{starList}}" 
+    wx:key="index" 
+    class="star {{item <= value ? 'star-active' : ''}}"
+    data-value="{{item}}"
+    bindtap="onStarTap"
+  >\u2605</text>
+</view>

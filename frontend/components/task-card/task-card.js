@@ -1,0 +1,82 @@
+Component({
+  properties: {
+    task: {
+      type: Object,
+      value: {}
+    },
+    showFooter: {
+      type: Boolean,
+      value: true
+    }
+  },
+
+  data: {
+    stars: '',
+    statusInfo: {},
+    pointsText: '',
+    deadlineText: '',
+    timeText: ''
+  },
+
+  observers: {
+    'task': function(task) {
+      this.updateDisplay(task)
+    }
+  },
+
+  lifetimes: {
+    attached() {
+      if (this.data.task) {
+        this.updateDisplay(this.data.task)
+      }
+    }
+  },
+
+  methods: {
+    updateDisplay(task) {
+      if (!task || !task.id) return
+
+      const STATUS_MAP = {
+        open: { label: '开放认领', tagClass: 'tag-open' },
+        in_progress: { label: '进行中', tagClass: 'tag-progress' },
+        pending: { label: '待认证', tagClass: 'tag-pending' },
+        completed: { label: '已完成', tagClass: 'tag-completed' },
+        cancelled: { label: '已取消', tagClass: '' }
+      }
+
+      const statusInfo = STATUS_MAP[task.status] || { label: task.status, tagClass: '' }
+      const stars = '\u2605'.repeat(task.starLevel || 0) + '\u2606'.repeat(5 - (task.starLevel || 0))
+      const pointsText = `${task.pointsReward || 0} 积分`
+
+      let deadlineText = ''
+      if (task.deadline) {
+        const d = new Date(task.deadline)
+        if (!isNaN(d.getTime())) {
+          deadlineText = `${d.getMonth() + 1}/${d.getDate()}`
+        }
+      }
+
+      let timeText = ''
+      const timeSrc = task.createdAt || task.created_at
+      if (timeSrc) {
+        const d = new Date(timeSrc)
+        if (!isNaN(d.getTime())) {
+          const diff = Date.now() - d.getTime()
+          const mins = Math.floor(diff / 60000)
+          const hours = Math.floor(diff / 3600000)
+          const days = Math.floor(diff / 86400000)
+          if (mins < 1) timeText = '刚刚'
+          else if (mins < 60) timeText = `${mins}分钟前`
+          else if (hours < 24) timeText = `${hours}小时前`
+          else if (days < 30) timeText = `${days}天前`
+        }
+      }
+
+      this.setData({ stars, statusInfo, pointsText, deadlineText, timeText })
+    },
+
+    onTap() {
+      this.triggerEvent('tap', { task: this.data.task })
+    }
+  }
+})
