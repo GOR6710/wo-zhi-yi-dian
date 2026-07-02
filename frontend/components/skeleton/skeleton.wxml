@@ -1,0 +1,37 @@
+<!-- components/skeleton/skeleton.wxml -->
+<view class="skeleton {{active ? 'skeleton--active' : ''}}" wx:for="{{items}}" wx:key="*this">
+  <!-- 文本行：标题 + 副标题 -->
+  <view class="skeleton-text" wx:if="{{type === 'text'}}">
+    <view class="skeleton-line skeleton-line--lg"></view>
+    <view class="skeleton-line skeleton-line--sm"></view>
+  </view>
+
+  <!-- 卡片：矩形块 -->
+  <view class="skeleton-card" wx:if="{{type === 'card'}}">
+    <view class="skeleton-card__inner"></view>
+  </view>
+
+  <!-- 头像：圆形 + 右侧文字 -->
+  <view class="skeleton-avatar" wx:if="{{type === 'avatar'}}">
+    <view class="skeleton-avatar__circle"></view>
+    <view class="skeleton-avatar__lines">
+      <view class="skeleton-line skeleton-line--md"></view>
+      <view class="skeleton-line skeleton-line--sm"></view>
+    </view>
+  </view>
+
+  <!-- 统计卡片：数字 + 标签 -->
+  <view class="skeleton-stat" wx:if="{{type === 'stat'}}">
+    <view class="skeleton-stat__value"></view>
+    <view class="skeleton-stat__label"></view>
+  </view>
+
+  <!-- 菜单项：图标 + 文字 + 箭头 -->
+  <view class="skeleton-menu" wx:if="{{type === 'menu'}}">
+    <view class="skeleton-menu__left">
+      <view class="skeleton-menu__icon"></view>
+      <view class="skeleton-line skeleton-line--md"></view>
+    </view>
+    <view class="skeleton-menu__arrow"></view>
+  </view>
+</view>

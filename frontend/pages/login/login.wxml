@@ -1,39 +1,48 @@
-<!-- pages/login/login.wxml -->
+<!-- pages/login/login.wxml · 严格对齐设计稿 -->
 <view class="login-page">
-  <view class="login-header">
-    <view class="logo-text">我值一点</view>
-    <view class="logo-subtitle">记录每一次成长，积累每一份成就</view>
+  <!-- Logo -->
+  <view class="login-logo">值</view>
+
+  <!-- 标题 -->
+  <view class="login-title">我值一点</view>
+  <view class="login-subtitle">你的成就银行</view>
+
+  <!-- 描述 -->
+  <view class="login-desc">
+    每一次努力都值得被看见
+    每一个成就都值得被铭记
   </view>
 
-  <view class="login-body">
-    <button class="btn-primary login-btn" bindtap="handleLogin" loading="{{loading}}">
-      微信一键登录
-    </button>
+  <!-- 微信登录按钮 -->
+  <button class="login-btn" bindtap="handleLogin" loading="{{loading}}">
+    微信一键登录
+  </button>
 
-    <view class="role-select" wx:if="{{showRoleSelect}}">
-      <view class="role-title">选择你的角色</view>
-      <view class="role-desc text-secondary">0.0.1版本需手动选择角色，后续版本将自动关联企业组织</view>
+  <!-- 角色选择区（新用户） -->
+  <view class="role-select" wx:if="{{showRoleSelect}}">
+    <view class="role-title">选择你的角色</view>
+    <view class="role-desc text-secondary">0.0.1版本需手动选择角色，后续版本将自动关联企业组织</view>
 
-      <view class="role-options">
-        <view class="role-option {{selectedRole === 'leader' ? 'role-active' : ''}}" bindtap="selectRole" data-role="leader">
-          <view class="role-icon">\uD83D\uDCBC</view>
-          <view class="role-label">领导</view>
-          <view class="role-desc-sm text-secondary">发布任务、认证成就</view>
-        </view>
-        <view class="role-option {{selectedRole === 'employee' ? 'role-active' : ''}}" bindtap="selectRole" data-role="employee">
-          <view class="role-icon">\uD83D\uDC64</view>
-          <view class="role-label">员工</view>
-          <view class="role-desc-sm text-secondary">认领任务、获得成就</view>
-        </view>
+    <view class="role-options">
+      <view class="role-option {{selectedRole === 'leader' ? 'role-active' : ''}}" bindtap="selectRole" data-role="leader">
+        <view class="role-icon">领</view>
+        <view class="role-label">领导</view>
+        <view class="role-desc-sm text-secondary">发布任务、认证成就</view>
       </view>
-
-      <button class="btn-primary" bindtap="confirmRole" disabled="{{!selectedRole}}">
-        确认并进入
-      </button>
+      <view class="role-option {{selectedRole === 'employee' ? 'role-active' : ''}}" bindtap="selectRole" data-role="employee">
+        <view class="role-icon">员</view>
+        <view class="role-label">员工</view>
+        <view class="role-desc-sm text-secondary">认领任务、获得成就</view>
+      </view>
     </view>
+
+    <button class="btn-primary" bindtap="confirmRole" disabled="{{!selectedRole}}">
+      确认并进入
+    </button>
   </view>
 
+  <!-- 协议 -->
   <view class="login-footer">
-    <text class="text-placeholder">登录即代表同意用户协议和隐私政策</text>
+    <text>登录即代表同意服务协议和隐私政策</text>
   </view>
 </view>

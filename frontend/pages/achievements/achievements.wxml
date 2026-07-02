@@ -1,29 +1,53 @@
-<!-- pages/achievements/achievements.wxml -->
-<view class="container">
-  <!-- 积分概览 -->
-  <view class="points-overview">
-    <view class="points-label">我的积分</view>
-    <view class="points-value">{{points}}</view>
-    <view class="points-count">已获得 {{achievements.length}} 项成就</view>
+<!-- pages/achievements/achievements.wxml · 严格对齐设计稿 -->
+<view>
+
+  <view class="section-header">我的成就</view>
+
+  <!-- 统计卡片行 -->
+  <view class="stats-row">
+    <view class="stat-card">
+      <view class="stat-value stat-value--primary">{{achievements.length}}</view>
+      <view class="stat-label">已获成就</view>
+    </view>
+    <view class="stat-card">
+      <view class="stat-value stat-value--success">{{points}}</view>
+      <view class="stat-label">总积分</view>
+    </view>
+    <view class="stat-card">
+      <view class="stat-value stat-value--warning">{{completionRate || 0}}%</view>
+      <view class="stat-label">完成率</view>
+    </view>
   </view>
 
   <!-- 成就列表 -->
   <view wx:if="{{achievements.length > 0}}">
-    <achievement-card 
-      wx:for="{{achievements}}" 
-      wx:key="id" 
+    <achievement-card
+      wx:for="{{achievements}}"
+      wx:key="id"
       achievement="{{item}}"
       bind:tap="onAchievementTap"
     ></achievement-card>
   </view>
 
   <!-- 空状态 -->
-  <empty-state 
+  <empty-state
     wx:if="{{!loading && achievements.length === 0}}"
-    icon="\uD83C\uDFC6"
+    icon="成"
     text="还没有成就记录"
     subText="完成任务获得认证后，成就将显示在这里"
   ></empty-state>
 
-  <view class="loading-text" wx:if="{{loading}}">加载中...</view>
+  <!-- 加载骨架屏 -->
+  <view wx:if="{{loading}}">
+    <view class="section-header">
+      <skeleton type="text"></skeleton>
+    </view>
+    <view class="stats-row">
+      <skeleton type="stat" wx:for="[1,2,3]" wx:key="*this" style="flex:1"></skeleton>
+    </view>
+    <view style="padding:0 32rpx;">
+      <skeleton type="text" count="3"></skeleton>
+    </view>
+  </view>
+
 </view>

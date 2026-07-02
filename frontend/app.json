@@ -2,12 +2,13 @@
   "pages": [
     "pages/login/login",
     "pages/task-square/task-square",
+    "pages/achievements/achievements",
+    "pages/profile/profile",
     "pages/task-detail/task-detail",
     "pages/task-create/task-create",
     "pages/task-submit/task-submit",
     "pages/task-certify/task-certify",
-    "pages/achievements/achievements",
-    "pages/profile/profile"
+    "pages/points-history/points-history"
   ],
   "window": {
     "backgroundTextStyle": "light",
@@ -17,22 +18,28 @@
     "backgroundColor": "#F5F6FA"
   },
   "tabBar": {
-    "color": "#999999",
+    "color": "#9CA3AF",
     "selectedColor": "#4A6CF7",
-    "backgroundColor": "#ffffff",
-    "borderStyle": "black",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/task-square/task-square",
-        "text": "任务广场"
+        "text": "任务广场",
+        "iconPath": "assets/icons/tab-home.png",
+        "selectedIconPath": "assets/icons/tab-home-active.png"
       },
       {
         "pagePath": "pages/achievements/achievements",
-        "text": "我的成就"
+        "text": "我的成就",
+        "iconPath": "assets/icons/tab-achievement.png",
+        "selectedIconPath": "assets/icons/tab-achievement-active.png"
       },
       {
         "pagePath": "pages/profile/profile",
-        "text": "个人中心"
+        "text": "个人中心",
+        "iconPath": "assets/icons/tab-profile.png",
+        "selectedIconPath": "assets/icons/tab-profile-active.png"
       }
     ]
   },

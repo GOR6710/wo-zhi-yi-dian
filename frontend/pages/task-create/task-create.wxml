@@ -1,63 +1,65 @@
-<!-- pages/task-create/task-create.wxml -->
-<view class="container">
-  <view class="card">
+<!-- pages/task-create/task-create.wxml · 严格对齐设计稿 -->
+<view class="page-padded">
+
+  <view class="card" style="margin:0 0 32rpx;">
+    <!-- 标题 -->
     <view class="input-group">
       <text class="input-label">任务标题</text>
       <input class="input-field" placeholder="请输入任务标题" value="{{form.title}}" bindinput="onInput" data-field="title" maxlength="50" />
     </view>
 
+    <!-- 描述 -->
     <view class="input-group">
       <text class="input-label">任务描述</text>
-      <textarea class="input-field" placeholder="请详细描述任务要求、验收标准等" value="{{form.description}}" bindinput="onInput" data-field="description" maxlength="500" />
+      <textarea class="input-field" placeholder="详细描述任务内容、要求和预期成果" value="{{form.description}}" bindinput="onInput" data-field="description" maxlength="500" />
     </view>
 
-    <view class="input-group">
-      <text class="input-label">任务星级</text>
-      <view class="star-picker">
-        <text 
-          wx:for="{{[1,2,3,4,5]}}" 
-          wx:key="*this" 
-          class="star-pick {{item <= form.starLevel ? 'star-active' : ''}}"
-          data-value="{{item}}"
-          bindtap="pickStar"
-        >\u2605</text>
-        <text class="text-secondary" style="margin-left: 16rpx;">{{starLabels[form.starLevel - 1]}}</text>
-      </view>
-    </view>
-
+    <!-- 积分 -->
     <view class="input-group">
       <text class="input-label">积分奖励</text>
       <view class="points-picker">
-        <view 
-          wx:for="{{pointsOptions}}" 
-          wx:key="*this" 
+        <view
+          wx:for="{{pointsOptions}}"
+          wx:key="*this"
           class="points-option {{item === form.pointsReward ? 'points-active' : ''}}"
           data-value="{{item}}"
           bindtap="pickPoints"
-        >
-          {{item}}
+        >{{item}}</view>
+      </view>
+    </view>
+
+    <!-- 日期 + 难度 -->
+    <view class="row-two">
+      <view class="input-group" style="flex:1;">
+        <text class="input-label">截止日期</text>
+        <picker mode="date" value="{{form.deadline}}" start="{{today}}" bindchange="pickDate">
+          <view class="input-field date-display">
+            <text wx:if="{{form.deadline}}">{{form.deadline}}</text>
+            <text wx:else style="color:var(--color-text-placeholder);">选择日期</text>
+          </view>
+        </picker>
+      </view>
+      <view class="input-group" style="flex:1;">
+        <text class="input-label">难度等级</text>
+        <view class="star-picker">
+          <text
+            wx:for="{{[1,2,3,4,5]}}"
+            wx:key="*this"
+            class="star-pick {{item <= form.starLevel ? 'star-active' : ''}}"
+            data-value="{{item}}"
+            bindtap="pickStar"
+          >★</text>
         </view>
       </view>
     </view>
 
+    <!-- 提交要求 -->
     <view class="input-group">
-      <text class="input-label">截止时间（可选）</text>
-      <picker mode="date" value="{{form.deadline}}" start="{{today}}" bindchange="pickDate">
-        <view class="input-field date-display">
-          <text wx:if="{{form.deadline}}">{{form.deadline}}</text>
-          <text wx:else class="text-placeholder">选择截止日期</text>
-        </view>
-      </picker>
+      <text class="input-label">提交要求（可选）</text>
+      <input class="input-field" placeholder="例如：PDF格式、不少于5页" value="{{form.requirement}}" bindinput="onInput" data-field="requirement" />
     </view>
   </view>
 
-  <view class="tips-card card">
-    <view class="text-secondary">
-      0.0.1版本限制：每人最多同时发布1个3星及以下任务。
-    </view>
-  </view>
+  <button class="btn-primary" bindtap="handleSubmit" loading="{{submitting}}">发布任务</button>
 
-  <button class="btn-primary" bindtap="handleSubmit" loading="{{submitting}}">
-    发布任务
-  </button>
 </view>

@@ -1,58 +1,70 @@
-<!-- pages/task-square/task-square.wxml -->
-<view class="container">
-  <!-- 顶部信息栏 -->
-  <view class="top-bar">
+<!-- pages/task-square/task-square.wxml · 严格对齐设计稿 -->
+<view class="page-content">
+
+  <!-- 问候区 + 角色徽章 -->
+  <view class="section-header">
     <view class="flex-between">
       <view>
         <view class="title-lg">{{greeting}}</view>
         <view class="text-secondary">{{orgName}}</view>
       </view>
-      <view class="role-badge" wx:if="{{role}}">
-        <text>{{roleText}}</text>
-      </view>
+      <view class="role-badge" wx:if="{{role}}">{{roleText}}</view>
     </view>
   </view>
 
   <!-- 领导操作栏 -->
-  <view class="leader-bar" wx:if="{{role === 'leader'}}">
-    <view class="leader-action" bindtap="goCreateTask">
-      <text class="action-icon">+</text>
-      <text>发布任务</text>
+  <view class="action-bar" wx:if="{{role === 'leader'}}">
+    <view class="action-card card-tap" bindtap="goCreateTask">
+      <view class="action-value action-value--primary">+</view>
+      <view class="action-label">发布任务</view>
     </view>
-    <view class="leader-action" bindtap="goPending">
-      <text>待认证</text>
-      <view class="badge" wx:if="{{pendingCount > 0}}">{{pendingCount}}</view>
+    <view class="action-card card-tap" bindtap="goPending">
+      <view class="action-value action-value--warning">{{pendingCount}}</view>
+      <view class="action-label">待认证</view>
     </view>
-    <view class="leader-action" bindtap="goMyTasks">
-      <text>我发布的</text>
+    <view class="action-card card-tap" bindtap="goMyTasks">
+      <view class="action-value action-value--info">{{myPublishedCount || 0}}</view>
+      <view class="action-label">我发布的</view>
     </view>
   </view>
 
   <!-- 员工操作栏 -->
-  <view class="leader-bar" wx:if="{{role === 'employee'}}">
-    <view class="leader-action" bindtap="goClaimedTasks">
-      <text>我认领的</text>
+  <view class="action-bar" wx:if="{{role === 'employee'}}">
+    <view class="action-card card-tap" bindtap="goClaimedTasks">
+      <view class="action-value action-value--primary">{{myClaimedCount || 0}}</view>
+      <view class="action-label">我认领的</view>
     </view>
   </view>
 
-  <!-- 任务列表 -->
+  <!-- 任务卡片列表 -->
   <view class="task-list" wx:if="{{tasks.length > 0}}">
-    <task-card 
-      wx:for="{{tasks}}" 
-      wx:key="id" 
+    <task-card
+      wx:for="{{tasks}}"
+      wx:key="id"
       task="{{item}}"
       bind:tap="onTaskTap"
     ></task-card>
   </view>
 
   <!-- 空状态 -->
-  <empty-state 
+  <empty-state
     wx:if="{{!loading && tasks.length === 0}}"
-    icon="\uD83D\uDCCB"
+    icon="任"
     text="暂无开放任务"
-    subText="{{role === 'leader' ? '点击上方发布任务' : '请等待领导发布任务'}}"
+    subText="{{role === 'leader' ? '点击上方「发布任务」创建' : '请等待领导发布新任务'}}"
   ></empty-state>
 
-  <!-- 加载中 -->
-  <view class="loading-text" wx:if="{{loading}}">加载中...</view>
+  <!-- 加载骨架屏 -->
+  <view wx:if="{{loading}}">
+    <view class="section-header">
+      <skeleton type="text"></skeleton>
+    </view>
+    <view class="action-bar">
+      <skeleton type="card" wx:for="[1,2,3]" wx:key="*this" style="flex:1"></skeleton>
+    </view>
+    <view style="padding:0 32rpx;">
+      <skeleton type="text" count="3"></skeleton>
+    </view>
+  </view>
+
 </view>

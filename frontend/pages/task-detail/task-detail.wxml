@@ -1,35 +1,46 @@
-<!-- pages/task-detail/task-detail.wxml -->
-<view class="container" wx:if="{{task}}">
+<!-- pages/task-detail/task-detail.wxml · 严格对齐设计稿 -->
+<view wx:if="{{task}}">
+
   <!-- 任务信息卡 -->
-  <view class="card">
-    <view class="flex-between">
-      <view class="task-title-lg">{{task.title}}</view>
-      <view class="stars-display">{{stars}}</view>
-    </view>
-    <view class="task-desc-full">{{task.description}}</view>
-
-    <view class="divider"></view>
-
-    <view class="meta-grid">
-      <view class="meta-item">
-        <text class="meta-label">积分奖励</text>
-        <text class="meta-value">{{task.pointsReward}} 分</text>
-      </view>
-      <view class="meta-item" wx:if="{{deadlineText}}">
-        <text class="meta-label">截止时间</text>
-        <text class="meta-value">{{deadlineText}}</text>
-      </view>
-      <view class="meta-item">
-        <text class="meta-label">状态</text>
+  <view class="page-padded-top">
+    <view class="card" style="margin-top:0;">
+      <!-- 状态标签 + 积分 -->
+      <view class="flex-between" style="margin-bottom:24rpx;">
         <view class="tag {{statusInfo.tagClass}}">{{statusInfo.label}}</view>
+        <view class="task-points">{{task.pointsReward}} 积分</view>
       </view>
+
+      <!-- 任务标题 -->
+      <view class="task-title-lg">{{task.title}}</view>
+      <view class="task-meta text-secondary" wx:if="{{deadlineText}}">发布于 {{task.createdAt || '—'}} · {{orgName}}</view>
+
+      <!-- 元数据网格 -->
+      <view class="meta-grid" style="margin-top:32rpx;">
+        <view class="meta-cell">
+          <view class="meta-label">截止日期</view>
+          <view class="meta-value">{{deadlineText || '无截止'}}</view>
+        </view>
+        <view class="meta-cell">
+          <view class="meta-label">难度</view>
+          <view class="meta-value meta-value--stars">{{stars}}</view>
+        </view>
+        <view class="meta-cell" wx:if="{{task.claimerCount > 0}}">
+          <view class="meta-label">已认领</view>
+          <view class="meta-value meta-value--primary">{{task.claimerCount || 0}}人</view>
+        </view>
+      </view>
+
+      <!-- 任务描述 -->
+      <view class="divider"></view>
+      <view class="section-label">任务描述</view>
+      <view class="task-desc-full">{{task.description}}</view>
     </view>
   </view>
 
   <!-- 发布人信息 -->
   <view class="card">
-    <view class="flex-row" style="gap: 16rpx;">
-      <image class="avatar-md" src="{{task.publisherAvatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+    <view class="flex-row" style="gap:24rpx;">
+      <view class="avatar avatar-sm">{{task.publisherName ? task.publisherName[0] : '发'}}</view>
       <view>
         <view class="title">{{task.publisherName}}</view>
         <view class="text-secondary">发布人</view>
@@ -39,8 +50,8 @@
 
   <!-- 认领人信息 -->
   <view class="card" wx:if="{{task.claimerName}}">
-    <view class="flex-row" style="gap: 16rpx;">
-      <image class="avatar-md" src="{{task.claimerAvatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+    <view class="flex-row" style="gap:24rpx;">
+      <view class="avatar avatar-sm">{{task.claimerName ? task.claimerName[0] : '认'}}</view>
       <view>
         <view class="title">{{task.claimerName}}</view>
         <view class="text-secondary">认领人</view>
@@ -50,14 +61,13 @@
 
   <!-- 提交记录 -->
   <view class="card" wx:if="{{task.submission}}">
-    <view class="section-title">完成凭证</view>
-    <view class="submission-content">{{task.submission.content}}</view>
-
+    <view class="section-label">完成凭证</view>
+    <view class="task-desc-full">{{task.submission.content}}</view>
     <view class="submission-images" wx:if="{{task.submission.images.length > 0}}">
-      <image 
-        wx:for="{{task.submission.images}}" 
-        wx:key="index" 
-        src="{{item}}" 
+      <image
+        wx:for="{{task.submission.images}}"
+        wx:key="index"
+        src="{{item}}"
         mode="aspectFill"
         class="submission-img"
         bindtap="previewImage"
@@ -66,33 +76,27 @@
     </view>
   </view>
 
-  <!-- 成就记录 -->
+  <!-- 认证结果 -->
   <view class="card" wx:if="{{task.achievement}}">
-    <view class="section-title">认证结果</view>
-    <view class="ach-result">
-      <view class="flex-between" style="margin-bottom: 16rpx;">
-        <text class="text-secondary">评分</text>
-        <text class="score-display">{{task.achievement.score}} / 5 分</text>
-      </view>
-      <view class="ach-comment-box">
-        <text class="text-secondary">评语</text>
-        <view class="comment-text">{{task.achievement.comment}}</view>
-      </view>
+    <view class="section-label">认证结果</view>
+    <view class="flex-between" style="margin-bottom:24rpx;">
+      <text class="text-secondary">评分</text>
+      <text class="score-display">{{task.achievement.score}} / 5</text>
+    </view>
+    <view class="comment-box">
+      <text class="text-secondary">评语</text>
+      <view class="comment-text">{{task.achievement.comment}}</view>
     </view>
   </view>
 
   <!-- 操作按钮 -->
-  <view class="action-bar safe-bottom" wx:if="{{showActions}}">
-    <!-- 开放认领 + 员工视角 -->
-    <button class="btn-primary" wx:if="{{canClaim}}" bindtap="handleClaim">认领任务</button>
-
-    <!-- 进行中 + 认领人视角 -->
+  <view class="page-padded safe-bottom" wx:if="{{showActions}}">
+    <button class="btn-primary" wx:if="{{canClaim}}" bindtap="handleClaim">立即认领</button>
     <button class="btn-primary" wx:if="{{canSubmit}}" bindtap="goSubmit">提交完成凭证</button>
-    <button class="btn-danger" wx:if="{{canUnclaim}}" bindtap="handleUnclaim" style="margin-top: 16rpx;">取消认领</button>
-
-    <!-- 待认证 + 发布人视角 -->
+    <button class="btn-danger" wx:if="{{canUnclaim}}" bindtap="handleUnclaim" style="margin-top:24rpx;">取消认领</button>
     <button class="btn-primary" wx:if="{{canCertify}}" bindtap="goCertify">去认证</button>
   </view>
+
 </view>
 
-<view class="loading-text" wx:if="{{loading}}">加载中...</view>
+<view class="loading-tip" wx:if="{{loading}}">加载中...</view>

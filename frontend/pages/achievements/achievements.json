@@ -1,7 +1,8 @@
 {
   "usingComponents": {
     "achievement-card": "/components/achievement-card/achievement-card",
-    "empty-state": "/components/empty-state/empty-state"
+    "empty-state": "/components/empty-state/empty-state",
+    "skeleton": "/components/skeleton/skeleton"
   },
   "enablePullDownRefresh": true
 }

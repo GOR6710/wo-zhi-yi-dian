@@ -1,0 +1,58 @@
+<!-- pages/points-history/points-history.wxml -->
+<view class="page-padded-top">
+  <!-- 余额卡片 -->
+  <view class="card balance-card">
+    <view class="balance-label">当前积分余额</view>
+    <view class="balance-value">{{currentBalance}}</view>
+  </view>
+
+  <!-- 流水列表 -->
+  <view class="section-header">积分明细</view>
+
+  <view wx:if="{{transactions.length > 0}}">
+    <view
+      class="transaction-item"
+      wx:for="{{transactions}}"
+      wx:key="id"
+    >
+      <view class="transaction-main">
+        <view class="transaction-left">
+          <view class="transaction-title">{{item.description}}</view>
+          <view class="transaction-time text-secondary">{{item.timeText}}</view>
+        </view>
+        <view class="transaction-amount {{item.amount > 0 ? 'amount-in' : 'amount-out'}}">
+          {{item.amountText}}
+        </view>
+      </view>
+    </view>
+
+    <view class="loading-tip" wx:if="{{loading && transactions.length > 0}}">加载中...</view>
+    <view class="loading-tip" wx:if="{{!hasMore && transactions.length > 0}}">没有更多了</view>
+  </view>
+
+  <!-- 空状态 -->
+  <empty-state
+    wx:if="{{!loading && transactions.length === 0}}"
+    icon="积"
+    text="暂无积分记录"
+    subText="完成任务获得认证后，积分将显示在这里"
+  ></empty-state>
+
+  <!-- 骨架屏 -->
+  <view wx:if="{{loading && transactions.length === 0}}">
+    <view class="card balance-card">
+      <skeleton type="text" style="width:200rpx;"></skeleton>
+      <skeleton type="text" style="width:160rpx;margin-top:16rpx;"></skeleton>
+    </view>
+    <view class="section-header"><skeleton type="text" style="width:160rpx;"></skeleton></view>
+    <view wx:for="[1,2,3,4]" wx:key="*this" class="transaction-item">
+      <view class="transaction-main">
+        <view style="flex:1;">
+          <skeleton type="text" style="width:60%;"></skeleton>
+          <skeleton type="text" style="width:40%;margin-top:12rpx;"></skeleton>
+        </view>
+        <skeleton type="text" style="width:120rpx;"></skeleton>
+      </view>
+    </view>
+  </view>
+</view>

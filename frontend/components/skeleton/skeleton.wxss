@@ -1,0 +1,124 @@
+/* components/skeleton/skeleton.wxss */
+
+.skeleton {
+  --skeleton-bg: var(--color-bg, #F5F6FA);
+  --skeleton-shine: rgba(255, 255, 255, 0.5);
+  --skeleton-radius: var(--radius-md, 16rpx);
+}
+
+/* 通用脉冲动画 */
+.skeleton--active .skeleton-line,
+.skeleton--active .skeleton-card__inner,
+.skeleton--active .skeleton-avatar__circle,
+.skeleton--active .skeleton-stat__value,
+.skeleton--active .skeleton-stat__label,
+.skeleton--active .skeleton-menu__icon,
+.skeleton--active .skeleton-menu__arrow {
+  animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  0% { opacity: 0.6; }
+  50% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+
+/* 文本占位 */
+.skeleton-text {
+  padding: 24rpx 32rpx;
+}
+
+.skeleton-line {
+  height: 24rpx;
+  background: var(--skeleton-bg);
+  border-radius: var(--skeleton-radius);
+  margin-bottom: 16rpx;
+}
+
+.skeleton-line--lg { width: 60%; height: 40rpx; }
+.skeleton-line--md { width: 40%; height: 28rpx; }
+.skeleton-line--sm { width: 30%; height: 24rpx; margin-bottom: 0; }
+
+/* 卡片占位 */
+.skeleton-card {
+  padding: 0 16rpx 16rpx;
+}
+
+.skeleton-card__inner {
+  height: 160rpx;
+  background: var(--skeleton-bg);
+  border-radius: var(--radius-lg, 40rpx);
+}
+
+/* 头像占位 */
+.skeleton-avatar {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  padding: 32rpx;
+}
+
+.skeleton-avatar__circle {
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 50%;
+  background: var(--skeleton-bg);
+  flex-shrink: 0;
+}
+
+.skeleton-avatar__lines {
+  flex: 1;
+}
+
+/* 统计占位 */
+.skeleton-stat {
+  flex: 1;
+  background: var(--skeleton-bg);
+  border-radius: var(--radius-lg, 40rpx);
+  padding: 32rpx;
+  text-align: center;
+}
+
+.skeleton-stat__value {
+  width: 60%;
+  height: 48rpx;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: var(--skeleton-radius);
+  margin: 0 auto 16rpx;
+}
+
+.skeleton-stat__label {
+  width: 40%;
+  height: 24rpx;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: var(--skeleton-radius);
+  margin: 0 auto;
+}
+
+/* 菜单占位 */
+.skeleton-menu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28rpx 40rpx;
+}
+
+.skeleton-menu__left {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.skeleton-menu__icon {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: var(--skeleton-bg);
+}
+
+.skeleton-menu__arrow {
+  width: 24rpx;
+  height: 24rpx;
+  border-radius: 50%;
+  background: var(--skeleton-bg);
+}

@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我值一点 - 后端数据库管理与小程序测试指南</title>
+<style>
+  :root {
+    --primary: #4A6CF7;
+    --primary-light: #e8effd;
+    --success: #22c55e;
+    --success-light: #f0fdf4;
+    --warning: #f59e0b;
+    --warning-light: #fffbeb;
+    --danger: #ef4444;
+    --danger-light: #fef2f2;
+    --bg: #f8f9fb;
+    --card: #ffffff;
+    --border: #e5e7eb;
+    --text: #1f2937;
+    --text-secondary: #6b7280;
+    --code-bg: #f3f4f6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.8;
+    padding: 0;
+  }
+  .header {
+    background: linear-gradient(135deg, #4A6CF7 0%, #6366f1 100%);
+    color: white;
+    padding: 48px 24px 40px;
+    text-align: center;
+  }
+  .header h1 { font-size: 28px; margin-bottom: 8px; }
+  .header p { font-size: 15px; opacity: 0.85; }
+  .container {
+    max-width: 860px;
+    margin: -24px auto 48px;
+    padding: 0 20px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .card-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: var(--primary);
+    color: white;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 20px 0 10px;
+    color: var(--text);
+  }
+  p { margin-bottom: 10px; color: var(--text); }
+  ul, ol { margin: 8px 0 12px 20px; }
+  li { margin-bottom: 6px; }
+  code {
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: "SF Mono", "Fira Code", monospace;
+  }
+  pre {
+    background: #1e293b;
+    color: #e2e8f0;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 12px 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  pre code {
+    background: transparent;
+    padding: 0;
+    color: inherit;
+  }
+  .info-box {
+    background: var(--primary-light);
+    border-left: 4px solid var(--primary);
+    padding: 14px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 12px 0;
+  }
+  .warning-box {
+    background: var(--warning-light);
+    border-left: 4px solid var(--warning);
+    padding: 14px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 12px 0;
+  }
+  .danger-box {
+    background: var(--danger-light);
+    border-left: 4px solid var(--danger);
+    padding: 14px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 12px 0;
+  }
+  .success-box {
+    background: var(--success-light);
+    border-left: 4px solid var(--success);
+    padding: 14px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 12px 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 14px;
+  }
+  th {
+    background: #f8f9fb;
+    text-align: left;
+    padding: 10px 14px;
+    font-weight: 600;
+    border-bottom: 2px solid var(--border);
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  tr:hover td { background: #fafbfc; }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .tag-required { background: #fef2f2; color: #dc2626; }
+  .tag-optional { background: #f0fdf4; color: #16a34a; }
+  .tag-done { background: #e0e7ff; color: #4338ca; }
+  .env-badge {
+    display: inline-block;
+    background: #1e293b;
+    color: #38bdf8;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 13px;
+  }
+  .flow-diagram {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 20px 0;
+    padding: 20px;
+    background: #f8f9fb;
+    border-radius: 8px;
+  }
+  .flow-node {
+    background: white;
+    border: 2px solid var(--primary);
+    color: var(--primary);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    min-width: 100px;
+  }
+  .flow-arrow {
+    color: var(--text-secondary);
+    font-size: 18px;
+  }
+  .toc {
+    background: #f8f9fb;
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  .toc-title {
+    font-weight: 700;
+    margin-bottom: 10px;
+    font-size: 15px;
+  }
+  .toc ol { margin-left: 16px; }
+  .toc a {
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .toc a:hover { text-decoration: underline; }
+  .checklist {
+    list-style: none;
+    margin-left: 0;
+  }
+  .checklist li {
+    padding: 8px 0 8px 28px;
+    position: relative;
+  }
+  .checklist li::before {
+    content: "☐";
+    position: absolute;
+    left: 0;
+    font-size: 18px;
+    color: var(--primary);
+  }
+  .tab-bar-demo {
+    display: flex;
+    background: white;
+    border-top: 1px solid var(--border);
+    padding: 8px 0;
+    margin: 12px 0;
+    border-radius: 0 0 8px 8px;
+  }
+  .tab-item {
+    flex: 1;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .tab-item.active {
+    color: var(--primary);
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>我值一点 - 后端数据库管理与小程序测试指南</h1>
+  <p>从云函数部署到真机测试的完整操作手册</p>
+</div>
+
+<div class="container">
+
+  <!-- 环境信息 -->
+  <div class="card">
+    <div class="card-title"><span class="step-num">i</span> 当前环境信息</div>
+    <table>
+      <tr>
+        <th>项目</th>
+        <th>值</th>
+        <th>状态</th>
+      </tr>
+      <tr>
+        <td>CloudBase 环境 ID</td>
+        <td><span class="env-badge">webdevelopment-d4gj7fui5e3b274a6</span></td>
+        <td><span class="tag tag-done">已配置</span></td>
+      </tr>
+      <tr>
+        <td>环境别名</td>
+        <td>webdevelopment</td>
+        <td><span class="tag tag-done">正常</span></td>
+      </tr>
+      <tr>
+        <td>环境区域</td>
+        <td>ap-shanghai（上海）</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>套餐版本</td>
+        <td>个人版</td>
+        <td><span class="tag tag-optional">基础版</span></td>
+      </tr>
+      <tr>
+        <td>数据库集合</td>
+        <td>0 个（待初始化）</td>
+        <td><span class="tag tag-required">需部署</span></td>
+      </tr>
+      <tr>
+        <td>云函数</td>
+        <td>0 个（待部署）</td>
+        <td><span class="tag tag-required">需部署</span></td>
+      </tr>
+      <tr>
+        <td>小程序 AppID</td>
+        <td>your-appid（待填写）</td>
+        <td><span class="tag tag-required">需填写</span></td>
+      </tr>
+    </table>
+    <div class="warning-box">
+      <strong>注意：</strong>通过 MCP 直接部署云函数时提示「账户余额不足」，这是因为 CloudBase 平台侧的费用问题。微信小程序的云函数走的是<strong>小程序云开发通道</strong>，通过微信开发者工具上传部署不受此限制（个人版有免费额度）。
+    </div>
+  </div>
+
+  <!-- 目录 -->
+  <div class="toc">
+    <div class="toc-title">目录</div>
+    <ol>
+      <li><a href="#step1">填写小程序 AppID</a></li>
+      <li><a href="#step2">安装微信开发者工具</a></li>
+      <li><a href="#step3">导入项目</a></li>
+      <li><a href="#step4">部署云函数（5个）</a></li>
+      <li><a href="#step5">初始化数据库</a></li>
+      <li><a href="#step6">数据库日常管理</a></li>
+      <li><a href="#step7">运行与测试小程序</a></li>
+      <li><a href="#step8">调试技巧</a></li>
+      <li><a href="#step9">常见问题排查</a></li>
+    </ol>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="card" id="step1">
+    <div class="card-title"><span class="step-num">1</span> 填写小程序 AppID</div>
+    <p>在微信公众平台（mp.weixin.qq.com）注册小程序后，你会获得一个 AppID。</p>
+    <h3>操作方法</h3>
+    <ol>
+      <li>打开文件 <code>D:\WEB\我值一点\project.config.json</code></li>
+      <li>找到第 44 行：<code>"appid": "your-appid"</code></li>
+      <li>把 <code>your-appid</code> 替换为你的实际 AppID（如 <code>wx1234567890abcdef</code>）</li>
+      <li>保存文件</li>
+    </ol>
+    <div class="info-box">
+      如果还没有小程序 AppID，可以在微信公众平台注册一个<strong>个人主体</strong>的小程序（免费），注册后在「开发 → 开发管理 → 开发设置」中可以看到 AppID。
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="card" id="step2">
+    <div class="card-title"><span class="step-num">2</span> 安装微信开发者工具</div>
+    <p>微信开发者工具是开发、调试、预览小程序的官方 IDE。</p>
+    <h3>下载地址</h3>
+    <p>https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html</p>
+    <h3>版本选择</h3>
+    <ul>
+      <li><strong>稳定版（Stable Build）</strong>：推荐日常开发使用</li>
+      <li>Windows 64 位选择「Windows 64 下载」</li>
+    </ul>
+    <h3>安装后登录</h3>
+    <ol>
+      <li>打开微信开发者工具</li>
+      <li>用微信扫码登录（使用注册小程序的微信号）</li>
+    </ol>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="card" id="step3">
+    <div class="card-title"><span class="step-num">3</span> 导入项目</div>
+    <h3>操作步骤</h3>
+    <ol>
+      <li>打开微信开发者工具，点击左上角「+」号或「导入项目」</li>
+      <li>项目目录选择：<code>D:\WEB\我值一点</code></li>
+      <li>AppID 会自动从 project.config.json 读取（如果没读取到，手动选择你注册的小程序）</li>
+      <li>后端服务选择：<strong>微信云开发</strong></li>
+      <li>点击「确定」</li>
+    </ol>
+    <div class="info-box">
+      项目结构中 <code>project.config.json</code> 已配置：
+      <br>• <code>miniprogramRoot</code> 指向 <code>frontend/</code>（小程序代码）
+      <br>• <code>cloudfunctionRoot</code> 指向 <code>backend/cloudfunctions/</code>（云函数代码）
+      <br>开发者工具会自动识别这个结构。
+    </div>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="card" id="step4">
+    <div class="card-title"><span class="step-num">4</span> 部署云函数（5个）</div>
+    <p>项目有 5 个云函数需要部署到云端：</p>
+    <table>
+      <tr>
+        <th>云函数名</th>
+        <th>功能</th>
+        <th>超时</th>
+      </tr>
+      <tr>
+        <td><code>init-database</code></td>
+        <td>数据库初始化（创建集合+索引+演示数据）</td>
+        <td>30s</td>
+      </tr>
+      <tr>
+        <td><code>auth</code></td>
+        <td>微信登录、用户体系、角色管理</td>
+        <td>10s</td>
+      </tr>
+      <tr>
+        <td><code>tasks</code></td>
+        <td>任务发布、认领、提交、列表查询</td>
+        <td>10s</td>
+      </tr>
+      <tr>
+        <td><code>achievements</code></td>
+        <td>成就认证、评分、颁发</td>
+        <td>15s</td>
+      </tr>
+      <tr>
+        <td><code>points</code></td>
+        <td>积分查询、积分流水</td>
+        <td>10s</td>
+      </tr>
+    </table>
+
+    <h3>部署方法（微信开发者工具）</h3>
+    <ol>
+      <li>在开发者工具左侧文件树中，找到 <code>backend/cloudfunctions/</code> 目录</li>
+      <li>你会看到 5 个云函数文件夹（init-database、auth、tasks、achievements、points）</li>
+      <li><strong>右键点击</strong>每个文件夹，选择「上传并部署：云端安装依赖」</li>
+      <li>等待上传完成（底部状态栏会显示进度，每个函数约 10-30 秒）</li>
+      <li>5 个函数全部上传完成后，在左侧「云开发」面板可以确认</li>
+    </ol>
+
+    <div class="warning-box">
+      <strong>关键点：</strong>必须选择「上传并部署：云端安装依赖」，<strong>不要</strong>选「不上传 node_modules」。因为云函数需要 <code>wx-server-sdk</code> 依赖，云端安装会自动处理。
+    </div>
+
+    <h3>验证部署成功</h3>
+    <ol>
+      <li>点击开发者工具顶部工具栏的「云开发」按钮</li>
+      <li>在弹出的面板中选择「云函数」标签</li>
+      <li>应该能看到 5 个云函数列表，状态都是「已部署」</li>
+    </ol>
+  </div>
+
+  <!-- Step 5 -->
+  <div class="card" id="step5">
+    <div class="card-title"><span class="step-num">5</span> 初始化数据库</div>
+    <p>云函数部署完成后，需要运行一次 <code>init-database</code> 来创建数据库集合和索引。</p>
+
+    <h3>方法一：开发者工具中调用（推荐）</h3>
+    <ol>
+      <li>点击开发者工具顶部「云开发」按钮</li>
+      <li>选择「云函数」标签</li>
+      <li>找到 <code>init-database</code>，点击右侧「测试」按钮</li>
+      <li>在测试参数中输入：<code>{}</code></li>
+      <li>点击「运行测试」</li>
+      <li>查看返回结果，应该显示所有集合创建成功的消息</li>
+    </ol>
+
+    <h3>方法二：通过 MCP 工具调用（我在这里帮你操作）</h3>
+    <p>如果你在对话中告诉我「帮我初始化数据库」，我可以通过 CloudBase MCP 工具直接调用 <code>init-database</code> 云函数。</p>
+
+    <h3>初始化后的数据库结构</h3>
+    <table>
+      <tr>
+        <th>集合名</th>
+        <th>用途</th>
+        <th>索引</th>
+      </tr>
+      <tr>
+        <td><code>organizations</code></td>
+        <td>企业/组织表</td>
+        <td>idx_name</td>
+      </tr>
+      <tr>
+        <td><code>users</code></td>
+        <td>用户表</td>
+        <td>idx_openid（唯一）, idx_org_role</td>
+      </tr>
+      <tr>
+        <td><code>tasks</code></td>
+        <td>任务表</td>
+        <td>idx_status, idx_publisher, idx_claimer, idx_org</td>
+      </tr>
+      <tr>
+        <td><code>task_submissions</code></td>
+        <td>任务提交记录</td>
+        <td>idx_task, idx_submitter</td>
+      </tr>
+      <tr>
+        <td><code>achievements</code></td>
+        <td>成就记录</td>
+        <td>idx_user, idx_task</td>
+      </tr>
+      <tr>
+        <td><code>point_transactions</code></td>
+        <td>积分流水</td>
+        <td>idx_user, idx_task</td>
+      </tr>
+    </table>
+
+    <div class="success-box">
+      初始化完成后，会自动创建一条演示企业数据：「我值一点（演示企业）」。所有新用户注册时会自动绑定到这个企业。
+    </div>
+  </div>
+
+  <!-- Step 6 -->
+  <div class="card" id="step6">
+    <div class="card-title"><span class="step-num">6</span> 数据库日常管理</div>
+
+    <h3>方法一：微信开发者工具 - 云开发面板</h3>
+    <p>最直接的方式，适合开发阶段：</p>
+    <ol>
+      <li>点击开发者工具顶部「云开发」按钮</li>
+      <li>选择「数据库」标签</li>
+      <li>左侧可以看到所有集合列表</li>
+      <li>点击任一集合，右侧显示记录列表</li>
+      <li>可以<strong>增、删、改、查</strong>单条记录</li>
+      <li>顶部有「权限设置」按钮，可以控制集合的读写权限</li>
+    </ol>
+
+    <h3>方法二：CloudBase 控制台（Web）</h3>
+    <ol>
+      <li>访问 https://console.cloud.tencent.com/tcb</li>
+      <li>选择环境 <code>webdevelopment</code></li>
+      <li>左侧菜单选择「数据库」</li>
+      <li>功能更全：数据管理、索引管理、数据导入导出、权限设置</li>
+    </ol>
+
+    <h3>方法三：让我通过 MCP 工具帮你操作</h3>
+    <p>在对话中直接告诉我你想做什么，比如：</p>
+    <ul>
+      <li>「查看 users 集合里有哪些用户」</li>
+      <li>「帮我给某个用户改成 leader 角色」</li>
+      <li>「查看所有任务的状态分布」</li>
+      <li>「清空测试数据」</li>
+    </ul>
+    <p>我会通过 CloudBase MCP 工具直接帮你查询或修改数据库。</p>
+
+    <h3>权限设置建议</h3>
+    <table>
+      <tr>
+        <th>集合</th>
+        <th>建议权限</th>
+        <th>原因</th>
+      </tr>
+      <tr>
+        <td>organizations</td>
+        <td>所有用户可读，仅创建者可写</td>
+        <td>企业信息公开可见，但只能由管理员修改</td>
+      </tr>
+      <tr>
+        <td>users</td>
+        <td>仅创建者可读写</td>
+        <td>用户数据私密，只能通过云函数操作</td>
+      </tr>
+      <tr>
+        <td>tasks</td>
+        <td>仅创建者可读写</td>
+        <td>所有任务操作都通过云函数，前端不直接操作</td>
+      </tr>
+      <tr>
+        <td>task_submissions</td>
+        <td>仅创建者可读写</td>
+        <td>同上</td>
+      </tr>
+      <tr>
+        <td>achievements</td>
+        <td>仅创建者可读写</td>
+        <td>同上</td>
+      </tr>
+      <tr>
+        <td>point_transactions</td>
+        <td>仅创建者可读写</td>
+        <td>同上</td>
+      </tr>
+    </table>
+    <div class="info-box">
+      <strong>最佳实践：</strong>所有集合都设置为「仅创建者可读写」，数据操作全部通过云函数完成。云函数有管理员权限，可以跨集合读写。这样最安全。
+    </div>
+  </div>
+
+  <!-- Step 7 -->
+  <div class="card" id="step7">
+    <div class="card-title"><span class="step-num">7</span> 运行与测试小程序</div>
+
+    <h3>7.1 模拟器测试（日常开发）</h3>
+    <p>导入项目后，开发者工具会自动编译并在左侧模拟器中显示小程序界面。</p>
+    <ol>
+      <li>确认底部控制台没有红色报错</li>
+      <li>模拟器左上角选择机型（推荐 iPhone 6/7/8 和 Pixel 2 各测一次）</li>
+      <li>按功能流程逐步测试</li>
+    </ol>
+
+    <h3>7.2 完整测试流程</h3>
+    <p>按照 0.0.1 版本的闭环来测试：</p>
+
+    <div class="flow-diagram">
+      <div class="flow-node">登录</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">选角色(领导)</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">发任务</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">退出</div>
+    </div>
+    <div class="flow-diagram">
+      <div class="flow-node">重新登录</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">选角色(员工)</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">认领任务</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">提交凭证</div>
+    </div>
+    <div class="flow-diagram">
+      <div class="flow-node">切回领导</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">认证评分</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">颁发成就</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">查看积分</div>
+    </div>
+
+    <h3>7.3 详细测试步骤</h3>
+
+    <p><strong>第一步：领导登录 + 发任务</strong></p>
+    <ol>
+      <li>打开小程序，进入登录页</li>
+      <li>点击「微信一键登录」按钮</li>
+      <li>新用户会进入角色选择页，选择「我是领导」</li>
+      <li>进入任务广场页，点击右下角「+」发布任务</li>
+      <li>填写：标题、描述、星级（1-5）、积分奖励、截止时间</li>
+      <li>点击「发布」，回到任务广场应该能看到刚发布的任务</li>
+    </ol>
+
+    <p><strong>第二步：员工登录 + 认领 + 提交</strong></p>
+    <ol>
+      <li>在个人中心页点击「退出登录」</li>
+      <li>重新登录（模拟器中可以用「清缓存 → 重新编译」模拟新用户）</li>
+      <li>选择「我是员工」</li>
+      <li>在任务广场看到领导发布的任务，点击进入详情</li>
+      <li>点击「认领任务」</li>
+      <li>认领后，点击「提交完成」</li>
+      <li>填写提交说明，可上传最多3张图片</li>
+      <li>点击「提交」，提示「提交成功，等待认证」</li>
+    </ol>
+
+    <p><strong>第三步：领导认证 + 颁发成就</strong></p>
+    <ol>
+      <li>退出登录，重新以领导身份登录</li>
+      <li>任务广场页应该有「待认证」入口或提示</li>
+      <li>进入认证页面，看到员工提交的任务</li>
+      <li>查看提交内容，进行 1-5 星评分</li>
+      <li>填写评语（可选），点击「认证通过」</li>
+      <li>系统自动颁发成就 + 结算积分</li>
+    </ol>
+
+    <p><strong>第四步：验证闭环</strong></p>
+    <ol>
+      <li>以员工身份登录</li>
+      <li>进入「我的成就」tab，应该能看到刚获得的成就</li>
+      <li>进入「个人中心」，积分应该已增加</li>
+      <li>在任务详情页，应该能看到评分和评语</li>
+    </ol>
+
+    <h3>7.4 真机预览</h3>
+    <ol>
+      <li>点击开发者工具顶部「预览」按钮</li>
+      <li>生成二维码，用手机微信扫码</li>
+      <li>在手机上完整走一遍上述流程</li>
+      <li>注意测试不同网络环境（WiFi / 4G）</li>
+    </ol>
+
+    <div class="warning-box">
+      真机预览前，确保云函数已全部部署且数据库已初始化。否则登录会报错。
+    </div>
+  </div>
+
+  <!-- Step 8 -->
+  <div class="card" id="step8">
+    <div class="card-title"><span class="step-num">8</span> 调试技巧</div>
+
+    <h3>8.1 查看云函数日志</h3>
+    <ol>
+      <li>点击「云开发」→「云函数」标签</li>
+      <li>点击对应函数名（如 auth）</li>
+      <li>选择「日志」标签</li>
+      <li>可以看到每次调用的入参、返回值、执行时间、错误信息</li>
+    </ol>
+
+    <h3>8.2 前端调试</h3>
+    <ul>
+      <li><strong>Console 面板</strong>：查看 JS 报错和 console.log 输出</li>
+      <li><strong>Network 面板</strong>：查看云函数调用请求和响应</li>
+      <li><strong>AppData 面板</strong>：实时查看页面 data 的变化</li>
+      <li><strong>Storage 面板</strong>：查看本地缓存（userInfo 等）</li>
+    </ul>
+
+    <h3>8.3 在代码中加调试日志</h3>
+    <pre><code>// 前端 JS 中
+console.log('登录返回:', res)
+console.log('当前 data:', this.data)
+
+// 云函数中
+console.log('[auth] 收到请求:', event)
+console.log('[auth] 查询到的用户:', user)</code></pre>
+
+    <h3>8.4 常用调试命令</h3>
+    <pre><code>// 在开发者工具的 Console 中直接执行
+// 查看当前登录状态
+console.log(getApp().globalData.userInfo)
+
+// 手动调用云函数测试
+wx.cloud.callFunction({
+  name: 'auth',
+  data: { action: 'getUserInfo' }
+}).then(res => console.log(res))
+
+// 查看本地存储
+console.log(wx.getStorageInfoSync())
+
+// 清除登录状态
+wx.removeStorageSync('userInfo')
+wx.removeStorageSync('loginTime')</code></pre>
+  </div>
+
+  <!-- Step 9 -->
+  <div class="card" id="step9">
+    <div class="card-title"><span class="step-num">9</span> 常见问题排查</div>
+
+    <h3>问题1：登录报错「无法获取 openid」</h3>
+    <p><strong>原因：</strong>云函数未部署，或环境 ID 配置错误。</p>
+    <p><strong>解决：</strong>检查 <code>app.js</code> 中 <code>cloudEnv</code> 是否为 <code>webdevelopment-d4gj7fui5e3b274a6</code>，确认 auth 云函数已部署。</p>
+
+    <h3>问题2：云函数调用返回「集合不存在」</h3>
+    <p><strong>原因：</strong>数据库未初始化。</p>
+    <p><strong>解决：</strong>运行 <code>init-database</code> 云函数创建集合。或者告诉我帮你通过 MCP 创建。</p>
+
+    <h3>问题3：上传图片失败</h3>
+    <p><strong>原因：</strong>云存储权限未开放。</p>
+    <p><strong>解决：</strong>云开发面板 → 存储 → 权限设置 → 改为「所有用户可读，仅创建者可写」。</p>
+
+    <h3>问题4：模拟器中无法模拟第二个用户</h3>
+    <p><strong>原因：</strong>模拟器用的是同一个微信账号。</p>
+    <p><strong>解决：</strong>方法1 — 清除缓存后重新编译；方法2 — 在云开发面板的数据库中手动修改 users 集合中的 role 字段；方法3 — 用真机预览，让另一个人扫码。</p>
+
+    <h3>问题5：云函数部署失败「依赖安装失败」</h3>
+    <p><strong>原因：</strong><code>package.json</code> 中的依赖版本问题。</p>
+    <p><strong>解决：</strong>检查每个云函数的 <code>package.json</code>，确保 <code>wx-server-sdk</code> 版本为 <code>latest</code> 或 <code>^2.6.3</code>。</p>
+
+    <h3>问题6：「账户余额不足」提示</h3>
+    <p><strong>原因：</strong>CloudBase 个人版有免费额度限制，超出后需要充值。</p>
+    <p><strong>解决：</strong>登录 CloudBase 控制台 → 费用管理 → 充值或升级套餐。0.0.1 版本测试阶段，个人版免费额度足够使用。</p>
+  </div>
+
+  <!-- 快速开始 Checklist -->
+  <div class="card">
+    <div class="card-title">快速开始 Checklist</div>
+    <ul class="checklist">
+      <li>在 project.config.json 中填入小程序 AppID</li>
+      <li>安装微信开发者工具并登录</li>
+      <li>导入项目（目录 D:\WEB\我值一点）</li>
+      <li>右键部署 5 个云函数（init-database、auth、tasks、achievements、points）</li>
+      <li>运行 init-database 初始化数据库</li>
+      <li>设置数据库权限（所有集合设为「仅创建者可读写」）</li>
+      <li>在模拟器中测试登录流程</li>
+      <li>按完整流程测试：发任务 → 认领 → 提交 → 认证 → 查看成就</li>
+      <li>真机预览测试</li>
+    </ul>
+  </div>
+
+  <!-- 我能帮你做的事 -->
+  <div class="card">
+    <div class="card-title">我能直接帮你做的事</div>
+    <p>以下操作你可以直接在对话中告诉我，我通过 CloudBase MCP 工具帮你完成：</p>
+    <table>
+      <tr>
+        <th>你说什么</th>
+        <th>我做什么</th>
+      </tr>
+      <tr>
+        <td>「查看数据库有哪些集合」</td>
+        <td>列出所有 NoSQL 集合和索引</td>
+      </tr>
+      <tr>
+        <td>「看看 users 里有哪些用户」</td>
+        <td>查询 users 集合的记录</td>
+      </tr>
+      <tr>
+        <td>「帮我把某个用户改成领导」</td>
+        <td>直接更新 users 集合中的 role 字段</td>
+      </tr>
+      <tr>
+        <td>「查看所有任务」</td>
+        <td>查询 tasks 集合，按状态分类展示</td>
+      </tr>
+      <tr>
+        <td>「清空测试数据」</td>
+        <td>删除指定集合中的测试记录</td>
+      </tr>
+      <tr>
+        <td>「查看云函数日志」</td>
+        <td>拉取指定云函数的最近执行日志</td>
+      </tr>
+      <tr>
+        <td>「帮我调用某个云函数」</td>
+        <td>直接通过 MCP 调用云函数并返回结果</td>
+      </tr>
+    </table>
+    <div class="info-box">
+      云函数的部署和代码修改仍需通过微信开发者工具完成（因为是小程序云开发通道）。数据库管理和云函数调用可以通过我直接操作。
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

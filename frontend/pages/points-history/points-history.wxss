@@ -1,0 +1,73 @@
+/* pages/points-history/points-history.wxss */
+
+.balance-card {
+  background: linear-gradient(135deg, var(--color-primary) 0%, #7C5CFC 100%);
+  color: #fff;
+  text-align: center;
+  margin-top: 0;
+}
+
+.balance-label {
+  font-size: 28rpx;
+  opacity: 0.9;
+}
+
+.balance-value {
+  font-size: 72rpx;
+  font-weight: 700;
+  margin-top: 16rpx;
+  line-height: 1;
+}
+
+.transaction-item {
+  background: var(--color-bg-card, #fff);
+  margin: 0 32rpx 24rpx;
+  padding: 28rpx 32rpx;
+  border-radius: var(--radius-lg, 32rpx);
+  box-shadow: var(--shadow-card, 0 4rpx 24rpx rgba(0,0,0,0.06));
+}
+
+.transaction-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24rpx;
+}
+
+.transaction-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.transaction-title {
+  font-size: 30rpx;
+  color: var(--color-text-primary, #1f2937);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.transaction-time {
+  font-size: 24rpx;
+  margin-top: 8rpx;
+}
+
+.transaction-amount {
+  font-size: 34rpx;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.amount-in {
+  color: var(--color-success, #10B981);
+}
+
+.amount-out {
+  color: var(--color-danger, #EF4444);
+}
+
+.loading-tip {
+  text-align: center;
+  padding: 24rpx 0 48rpx;
+  font-size: 26rpx;
+  color: var(--color-text-placeholder, #9CA3AF);
+}

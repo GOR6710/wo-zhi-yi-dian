@@ -9,6 +9,7 @@ const _ = db.command
  * actions:
  *   - login: 微信登录，自动创建用户（默认角色 employee，0.0.1版本手动配置角色）
  *   - getUserInfo: 获取当前用户信息
+ *   - getStats: 获取用户统计概览（个人中心数据）
  *   - updateRole: 更新用户角色（0.0.1版本手动配置 leader/employee）
  *   - setUserProfile: 设置用户头像和昵称
  */
@@ -22,6 +23,8 @@ exports.main = async (event, context) => {
         return await login(OPENID, event)
       case 'getUserInfo':
         return await getUserInfo(OPENID)
+      case 'getStats':
+        return await getUserStats(OPENID)
       case 'updateRole':
         return await updateRole(OPENID, event)
       case 'setUserProfile':
@@ -200,5 +203,41 @@ async function setUserProfile(openid, event) {
     code: 0,
     message: '资料更新成功',
     data: { nickname, avatar }
+  }
+}
+
+/**
+ * 获取用户统计概览（个人中心卡片数据）
+ * 并行查询：发布任务数、认领任务数、待认证数、成就数
+ */
+async function getUserStats(openid) {
+  const { data: users } = await db.collection('users').where({ openid }).get()
+  if (users.length === 0) {
+    return { code: -1, message: '用户不存在' }
+  }
+  const user = users[0]
+
+  // 并行统计 4 项数据，减少等待时间
+  const [
+    { total: publishedTotal },
+    { total: claimedTotal },
+    { total: pendingTotal },
+    { total: achievementTotal }
+  ] = await Promise.all([
+    db.collection('tasks').where({ publisher_id: user._id }).count(),
+    db.collection('tasks').where({ claimer_id: user._id }).count(),
+    db.collection('tasks').where({ publisher_id: user._id, status: 'pending' }).count(),
+    db.collection('achievements').where({ user_id: user._id }).count()
+  ])
+
+  return {
+    code: 0,
+    data: {
+      points: user.points || 0,
+      publishedCount: publishedTotal,
+      claimedCount: claimedTotal,
+      pendingCount: pendingTotal,
+      achievementCount: achievementTotal
+    }
   }
 }

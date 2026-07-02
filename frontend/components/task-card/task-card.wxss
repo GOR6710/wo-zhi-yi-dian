@@ -1,14 +1,17 @@
-/* components/task-card/task-card.wxss */
-.task-card {
-  width: 100%;
-  box-sizing: border-box;
+/* components/task-card/task-card.wxss · 严格对齐设计稿 */
+
+.card-points {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--color-primary);
 }
 
 .task-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1A1A2E;
-  margin-bottom: 8rpx;
+  color: var(--color-text);
+  margin-bottom: 16rpx;
+  line-height: 1.4;
 }
 
 .task-desc {
@@ -17,19 +20,29 @@
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  line-height: 1.6;
 }
 
-.task-stars {
-  color: #FF9500;
-  font-size: 24rpx;
-  letter-spacing: 2rpx;
-  white-space: nowrap;
-  margin-left: 16rpx;
+.task-deadline {
+  font-size: 22rpx;
+  color: var(--color-text-placeholder);
 }
 
-.avatar-sm {
-  width: 40rpx;
-  height: 40rpx;
+.task-footer {
+  border-top: 1rpx solid var(--color-border);
+  padding-top: 24rpx;
+}
+
+.avatar-sm-text {
+  width: 56rpx;
+  height: 56rpx;
   border-radius: 50%;
-  background: #E5E7EB;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: 700;
+  flex-shrink: 0;
 }

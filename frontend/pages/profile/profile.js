@@ -1,49 +1,53 @@
-const { checkLogin, getCurrentUser, logout, updateRole } = require('../../utils/auth')
-const { taskApi, achievementApi, pointApi } = require('../../services/api')
+const { checkLogin, getCurrentUser, logout, updateRole, setProfile } = require('../../utils/auth')
+const { authApi, taskApi, achievementApi, pointApi } = require('../../services/api')
+const { uploadFile } = require('../../utils/cloud')
 
 Page({
   data: {
     user: {},
     roleText: '',
+    publishedCount: 0,
+    claimedCount: 0,
     achievementCount: 0,
-    pendingCount: 0
+    pendingCount: 0,
+    statsLoadedAt: 0
   },
 
   onLoad() {
     if (!checkLogin()) return
+    this.refreshData(true)
   },
 
   onShow() {
     if (!checkLogin()) return
-    this.loadUserInfo()
+    // 30 秒内重复进入复用缓存，超过或首次则刷新
+    this.refreshData()
   },
 
-  loadUserInfo() {
+  refreshData(force = false) {
     const user = getCurrentUser()
     this.setData({
       user,
       roleText: user.role === 'leader' ? '领导' : '员工'
     })
-    this.loadStats()
+
+    const now = Date.now()
+    const stale = !this.data.statsLoadedAt || now - this.data.statsLoadedAt > 30000
+    if (!force && !stale) return Promise.resolve()
+
+    return this.loadStats()
   },
 
   async loadStats() {
     try {
-      const [achievements, pointsData] = await Promise.all([
-        achievementApi.listMine(1, 100),
-        pointApi.getBalance()
-      ])
-      
-      let pendingCount = 0
-      if (this.data.user.role === 'leader') {
-        const pending = await taskApi.listPending()
-        pendingCount = pending.length
-      }
-
+      const stats = await authApi.getStats()
       this.setData({
-        achievementCount: achievements.length,
-        pendingCount,
-        'user.points': pointsData.points || 0
+        'user.points': stats.points || 0,
+        publishedCount: stats.publishedCount || 0,
+        claimedCount: stats.claimedCount || 0,
+        achievementCount: stats.achievementCount || 0,
+        pendingCount: stats.pendingCount || 0,
+        statsLoadedAt: Date.now()
       })
     } catch (err) {
       console.error('[loadStats] error:', err)
@@ -64,7 +68,11 @@ Page({
   },
 
   goPointsHistory() {
-    wx.showToast({ title: '积分流水功能开发中', icon: 'none' })
+    wx.navigateTo({ url: '/pages/points-history/points-history' })
+  },
+
+  goHelp() {
+    wx.showToast({ title: '帮助与反馈功能开发中', icon: 'none' })
   },
 
   goAchievements() {
@@ -81,7 +89,7 @@ Page({
         try {
           await updateRole(newRole)
           wx.showToast({ title: '切换成功', icon: 'success' })
-          this.loadUserInfo()
+          this.refreshData(true)
         } catch (err) {
           console.error('[switchRole] error:', err)
         }
@@ -107,13 +115,12 @@ Page({
       wx.showLoading({ title: '上传中...' })
       const ext = filePath.split('.').pop() || 'png'
       const cloudPath = `avatars/${this.data.user.userId}/${Date.now()}.${ext}`
-      const { fileID } = await wx.cloud.uploadFile({ cloudPath, filePath })
+      const { fileID } = await uploadFile(cloudPath, filePath)
 
-      const { setProfile } = require('../../utils/auth')
       await setProfile(null, fileID)
       wx.hideLoading()
       wx.showToast({ title: '头像更新成功', icon: 'success' })
-      this.loadUserInfo()
+      this.refreshData(true)
     } catch (err) {
       wx.hideLoading()
       console.error('[uploadAvatar] error:', err)

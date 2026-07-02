@@ -1,24 +1,33 @@
-<!-- components/achievement-card/achievement-card.wxml -->
-<view class="ach-card card card-tap" bindtap="onTap">
-  <view class="flex-between">
+<!-- components/achievement-card/achievement-card.wxml · 严格对齐设计稿 -->
+<view class="card card-tap" bindtap="onTap">
+
+  <!-- 图标 + 内容 -->
+  <view class="flex-row" style="gap:28rpx;">
+
+    <!-- 成就图标 -->
+    <view class="ach-icon" style="background:{{iconBg}};">{{iconEmoji}}</view>
+
+    <!-- 文字区 -->
     <view class="flex-1">
-      <view class="ach-title">{{achievement.taskTitle}}</view>
-      <view class="ach-desc text-secondary" wx:if="{{achievement.taskDescription}}">{{achievement.taskDescription}}</view>
+      <view class="ach-title">{{achievement.taskTitle || '成就'}}</view>
+      <view class="text-secondary" wx:if="{{achievement.taskDescription}}">{{achievement.taskDescription}}</view>
+      <view class="ach-date" wx:if="{{achievement.completedAt}}">{{achievement.completedAt}} 获得</view>
     </view>
-    <view class="ach-stars">{{stars}}</view>
+
+    <!-- 积分 -->
+    <view class="ach-points" wx:if="{{achievement.pointsReward}}">+{{achievement.pointsReward}}</view>
+
   </view>
 
-  <view class="ach-meta flex-row" style="margin-top: 16rpx; gap: 16rpx;">
-    <view class="tag tag-completed">{{scoreText}}</view>
-    <view class="text-secondary">+{{achievement.pointsReward}} 积分</view>
-  </view>
-
+  <!-- 评语 -->
   <view class="ach-comment" wx:if="{{achievement.comment}}">
     <text class="text-secondary">{{achievement.comment}}</text>
   </view>
 
-  <view class="flex-between" style="margin-top: 12rpx;">
+  <!-- 底部信息 -->
+  <view class="flex-between" wx:if="{{achievement.certifierName}}" style="margin-top:16rpx;">
     <text class="text-placeholder">认证人：{{achievement.certifierName}}</text>
     <text class="text-placeholder">{{timeText}}</text>
   </view>
+
 </view>

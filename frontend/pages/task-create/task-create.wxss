@@ -1,16 +1,25 @@
+/* pages/task-create/task-create.wxss · 严格对齐设计稿 */
+
+.row-two {
+  display: flex;
+  gap: 24rpx;
+}
+
 .star-picker {
   display: flex;
   align-items: center;
+  gap: 8rpx;
+  padding: 24rpx 0;
 }
 
 .star-pick {
   font-size: 56rpx;
-  color: #D1D5DB;
-  margin-right: 8rpx;
+  color: var(--color-border);
+  transition: color var(--transition-fast);
 }
 
 .star-active {
-  color: #FF9500;
+  color: var(--color-warning);
 }
 
 .points-picker {
@@ -20,28 +29,23 @@
 }
 
 .points-option {
-  padding: 16rpx 32rpx;
-  background: #F9FAFB;
-  border: 2rpx solid #E5E7EB;
-  border-radius: 12rpx;
+  padding: 20rpx var(--space-8);
+  background: var(--color-input-bg);
+  border: 4rpx solid var(--color-border);
+  border-radius: var(--radius-md);
   font-size: 28rpx;
-  font-weight: 500;
-  color: #6B7280;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
 .points-active {
-  background: #4A6CF7;
-  border-color: #4A6CF7;
-  color: #FFFFFF;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-white);
 }
 
 .date-display {
   display: flex;
   align-items: center;
-  min-height: 48rpx;
-}
-
-.tips-card {
-  background: #FFF8E6;
-  border: 2rpx solid #FFE5B0;
 }

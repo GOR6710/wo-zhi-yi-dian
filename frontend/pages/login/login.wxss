@@ -1,47 +1,83 @@
+/* pages/login/login.wxss · 严格对齐设计稿 */
+
 .login-page {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: 60rpx 48rpx;
-  background: linear-gradient(180deg, #4A6CF7 0%, #6B8AFF 30%, #F5F6FA 60%);
-}
-
-.login-header {
+  align-items: center;
+  justify-content: flex-start;
+  padding: 15vh var(--space-20) var(--space-20);
+  background: linear-gradient(135deg, var(--color-login-gradient-start) 0%, var(--color-login-gradient-mid) 50%, var(--color-login-gradient-end) 100%);
   text-align: center;
-  margin-bottom: 80rpx;
+  color: var(--color-white);
 }
 
-.logo-text {
+/* Logo */
+.login-logo {
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 56rpx;
+  background: rgba(255, 255, 255, 0.2);
+  border: 2rpx solid rgba(255, 255, 255, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 96rpx;
+  margin-bottom: var(--space-12);
+}
+
+/* 标题 */
+.login-title {
   font-size: 64rpx;
   font-weight: 800;
-  color: #FFFFFF;
   letter-spacing: 4rpx;
+  margin-bottom: var(--space-4);
 }
 
-.logo-subtitle {
+.login-subtitle {
+  font-size: 32rpx;
+  opacity: 0.8;
+  margin-bottom: var(--space-4);
+}
+
+.login-desc {
   font-size: 28rpx;
-  color: rgba(255, 255, 255, 0.85);
-  margin-top: 16rpx;
+  opacity: 0.7;
+  line-height: 1.7;
+  margin-bottom: var(--space-20);
 }
 
-.login-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
+/* 微信登录按钮 */
 .login-btn {
-  margin-bottom: 48rpx;
+  width: 100%;
+  background: var(--color-white);
+  color: var(--color-primary);
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: 32rpx 0;
+  font-size: 32rpx;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: var(--space-12);
+  transition: background var(--transition-fast);
 }
 
+.login-btn:active {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.login-btn[disabled] {
+  opacity: 0.5;
+}
+
+/* 角色选择区域 */
 .role-select {
-  animation: fadeIn 0.3s ease;
+  width: 100%;
+  animation: fadeIn var(--transition-slow);
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(20rpx); }
+  from { opacity: 0; transform: translateY(40rpx); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -49,39 +85,44 @@
   font-size: 36rpx;
   font-weight: 700;
   text-align: center;
-  margin-bottom: 8rpx;
+  margin-bottom: var(--space-4);
+  color: var(--color-white);
 }
 
 .role-desc {
   text-align: center;
   font-size: 24rpx;
-  margin-bottom: 40rpx;
+  color: rgba(255, 255, 255, 0.7);
+  margin-bottom: var(--space-12);
 }
 
 .role-options {
   display: flex;
-  gap: 24rpx;
-  margin-bottom: 40rpx;
+  gap: var(--space-6);
+  margin-bottom: var(--space-10);
 }
 
 .role-option {
   flex: 1;
-  background: #FFFFFF;
-  border: 4rpx solid #E5E7EB;
-  border-radius: 20rpx;
-  padding: 40rpx 24rpx;
+  background: rgba(255, 255, 255, 0.9);
+  border: 4rpx solid transparent;
+  border-radius: var(--radius-xl);
+  padding: var(--space-12) var(--space-6);
   text-align: center;
-  transition: all 0.2s ease;
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+  color: var(--color-text);
 }
 
 .role-active {
-  border-color: #4A6CF7;
-  background: #F0F4FF;
+  border-color: var(--color-white);
+  background: var(--color-white);
+  transform: scale(1.02);
+  box-shadow: var(--shadow-tap);
 }
 
 .role-icon {
   font-size: 56rpx;
-  margin-bottom: 16rpx;
+  margin-bottom: var(--space-4);
 }
 
 .role-label {
@@ -94,7 +135,10 @@
   font-size: 22rpx;
 }
 
+/* 底部协议 */
 .login-footer {
   text-align: center;
+  font-size: 24rpx;
+  opacity: 0.5;
   padding-bottom: env(safe-area-inset-bottom);
 }

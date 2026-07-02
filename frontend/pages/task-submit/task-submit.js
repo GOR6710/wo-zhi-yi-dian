@@ -1,4 +1,5 @@
 const { checkLogin } = require('../../utils/auth')
+const { call, uploadFile } = require('../../utils/cloud')
 const { taskApi } = require('../../services/api')
 
 Page({
@@ -89,10 +90,7 @@ Page({
       const localPath = this.data.images[i]
       const ext = localPath.split('.').pop() || 'png'
       const cloudPath = `submissions/${this.data.taskId}/${Date.now()}_${i}.${ext}`
-      const { fileID } = await wx.cloud.uploadFile({
-        cloudPath,
-        filePath: localPath
-      })
+      const { fileID } = await uploadFile(cloudPath, localPath)
       results.push(fileID)
     }
     return results

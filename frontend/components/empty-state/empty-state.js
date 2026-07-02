@@ -1,6 +1,6 @@
 Component({
   properties: {
-    icon: { type: String, value: '\uD83D\uDDC2\uFE0F' },
+    icon: { type: String, value: '\u7A7A' },
     text: { type: String, value: '暂无数据' },
     subText: { type: String, value: '' }
   }

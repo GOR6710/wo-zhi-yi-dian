@@ -1,7 +1,8 @@
 {
   "usingComponents": {
     "task-card": "/components/task-card/task-card",
-    "empty-state": "/components/empty-state/empty-state"
+    "empty-state": "/components/empty-state/empty-state",
+    "skeleton": "/components/skeleton/skeleton"
   },
   "enablePullDownRefresh": true
 }

@@ -6,5 +6,5 @@
     class="star {{item <= value ? 'star-active' : ''}}"
     data-value="{{item}}"
     bindtap="onStarTap"
-  >\u2605</text>
+  >★</text>
 </view>

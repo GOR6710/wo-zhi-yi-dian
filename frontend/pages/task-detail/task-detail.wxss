@@ -1,108 +1,104 @@
-.task-title-lg {
-  font-size: 40rpx;
+/* pages/task-detail/task-detail.wxss · 严格对齐设计稿 */
+
+.task-points {
+  font-size: 44rpx;
   font-weight: 700;
-  color: #1A1A2E;
-  flex: 1;
+  color: var(--color-primary);
 }
 
-.stars-display {
-  color: #FF9500;
-  font-size: 28rpx;
-  white-space: nowrap;
-  margin-left: 16rpx;
+.task-title-lg {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: 8rpx;
+}
+
+.task-meta {
+  font-size: 24rpx;
 }
 
 .task-desc-full {
-  margin-top: 16rpx;
   font-size: 28rpx;
-  color: #4B5563;
+  color: var(--color-text-secondary);
   line-height: 1.8;
 }
 
+/* 元数据三格 */
 .meta-grid {
   display: flex;
-  gap: 32rpx;
-  flex-wrap: wrap;
+  gap: 24rpx;
 }
 
-.meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: 8rpx;
+.meta-cell {
+  flex: 1;
+  background: var(--color-bg);
+  border-radius: 24rpx;
+  padding: 24rpx;
+  text-align: center;
 }
 
 .meta-label {
-  font-size: 24rpx;
-  color: #9CA3AF;
+  font-size: 22rpx;
+  color: var(--color-text-placeholder);
+  margin-bottom: 8rpx;
 }
 
 .meta-value {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: #1A1A2E;
-}
-
-.avatar-md {
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: 50%;
-  background: #E5E7EB;
-}
-
-.section-title {
-  font-size: 30rpx;
-  font-weight: 600;
-  margin-bottom: 16rpx;
-}
-
-.submission-content {
   font-size: 28rpx;
-  line-height: 1.8;
-  color: #4B5563;
-  margin-bottom: 16rpx;
+  font-weight: 600;
+  color: var(--color-text);
 }
 
+.meta-value--stars {
+  color: var(--color-warning);
+}
+
+.meta-value--primary {
+  color: var(--color-primary);
+}
+
+/* 区块标签 */
+.section-label {
+  font-size: 28rpx;
+  font-weight: 600;
+  margin-bottom: 16rpx;
+  color: var(--color-text);
+}
+
+/* 提交图片 */
 .submission-images {
   display: flex;
   gap: 16rpx;
   flex-wrap: wrap;
+  margin-top: 24rpx;
 }
 
 .submission-img {
   width: 200rpx;
   height: 200rpx;
-  border-radius: 12rpx;
+  border-radius: 24rpx;
+  background: var(--color-bg);
 }
 
-.ach-result {
-  margin-top: 8rpx;
-}
-
+/* 评分 */
 .score-display {
   font-size: 36rpx;
   font-weight: 700;
-  color: #4A6CF7;
+  color: var(--color-primary);
 }
 
-.ach-comment-box {
-  background: #F9FAFB;
-  border-radius: 12rpx;
-  padding: 20rpx;
+/* 评语盒子 */
+.comment-box {
+  background: var(--color-bg);
+  border-radius: 24rpx;
+  padding: 24rpx;
 }
 
 .comment-text {
-  margin-top: 8rpx;
+  margin-top: 12rpx;
   font-size: 28rpx;
   line-height: 1.6;
-  color: #1A1A2E;
+  color: var(--color-text);
 }
 
-.action-bar {
-  padding: 24rpx 0;
-}
-
-.loading-text {
-  text-align: center;
-  padding: 80rpx;
-  color: #9CA3AF;
-}
+/* loading-tip 已在 app.wxss 全局统一定义 */

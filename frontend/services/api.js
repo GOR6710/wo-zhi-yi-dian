@@ -6,6 +6,7 @@ const { call } = require('../utils/cloud')
 const authApi = {
   login: () => call('auth', { action: 'login' }),
   getUserInfo: () => call('auth', { action: 'getUserInfo' }),
+  getStats: () => call('auth', { action: 'getStats' }),
   updateRole: (role) => call('auth', { action: 'updateRole', role }),
   setProfile: (nickname, avatar) => call('auth', { action: 'setUserProfile', nickname, avatar })
 }

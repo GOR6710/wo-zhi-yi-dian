@@ -1,72 +1,117 @@
-<!-- pages/profile/profile.wxml -->
-<view class="container">
-  <!-- 用户信息卡 -->
-  <view class="profile-card">
-    <image class="profile-avatar" src="{{user.avatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
-    <view class="profile-info">
-      <view class="profile-name">{{user.nickname || '未设置昵称'}}</view>
-      <view class="profile-role">
-        <view class="role-tag {{user.role}}">{{roleText}}</view>
-        <text class="text-secondary" style="margin-left: 12rpx;">{{user.orgName || '我值一点'}}</text>
+<!-- pages/profile/profile.wxml · 严格对齐设计稿 -->
+<view>
+
+  <!-- 加载骨架屏 -->
+  <view wx:if="{{!statsLoadedAt}}">
+    <skeleton type="avatar"></skeleton>
+    <view class="stats-row">
+      <skeleton type="stat" wx:for="[1,2,3]" wx:key="*this" style="flex:1"></skeleton>
+    </view>
+    <view class="menu-list">
+      <skeleton type="menu" wx:for="[1,2,3]" wx:key="*this"></skeleton>
+    </view>
+    <view class="menu-list">
+      <skeleton type="menu" wx:for="[1,2,3]" wx:key="*this"></skeleton>
+    </view>
+  </view>
+
+  <!-- 真实内容 -->
+  <view wx:if="{{statsLoadedAt}}">
+
+  <!-- 头像信息区 -->
+  <view class="profile-header">
+    <view class="flex-row" style="gap:24rpx;">
+      <view class="avatar" bindtap="editProfile">{{user.nickname ? user.nickname[0] : '我'}}</view>
+      <view>
+        <view class="profile-name">{{user.nickname || '未设置昵称'}}</view>
+        <view class="text-secondary" style="margin-top:4rpx;">{{user.orgName || '我值一点'}} · {{roleText}}</view>
+        <view class="text-placeholder" style="margin-top:4rpx;">ID: WZYD-{{user.userId || '001'}}</view>
       </view>
     </view>
   </view>
 
-  <!-- 积分概览 -->
+  <!-- 数据卡片行 -->
   <view class="stats-row">
-    <view class="stat-item">
-      <view class="stat-value">{{user.points || 0}}</view>
-      <view class="stat-label">积分</view>
+    <view class="stat-card">
+      <view class="stat-value stat-value--primary">{{user.points || 0}}</view>
+      <view class="stat-label">总积分</view>
     </view>
-    <view class="stat-divider"></view>
-    <view class="stat-item" bindtap="goAchievements">
-      <view class="stat-value">{{achievementCount}}</view>
-      <view class="stat-label">成就</view>
+    <view class="stat-card">
+      <view class="stat-value stat-value--success">{{achievementCount}}</view>
+      <view class="stat-label">成就数</view>
+    </view>
+    <view class="stat-card">
+      <view class="stat-value stat-value--info">{{publishedCount || 0}}</view>
+      <view class="stat-label">发布任务</view>
     </view>
   </view>
 
-  <!-- 功能入口 -->
-  <view class="menu-card card">
+  <!-- 菜单1 -->
+  <view class="menu-list">
+    <view class="menu-item" bindtap="goPointsHistory">
+      <view class="menu-left">
+        <view class="menu-icon" style="color:var(--color-primary);">积</view>
+        <text class="menu-text">积分记录</text>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
     <view class="menu-item" bindtap="goMyTasks" wx:if="{{user.role === 'leader'}}">
-      <text class="menu-icon">\uD83D\uDCC4</text>
-      <text class="menu-text">我发布的任务</text>
-      <text class="menu-arrow">></text>
+      <view class="menu-left">
+        <view class="menu-icon" style="color:var(--color-success);">任</view>
+        <text class="menu-text">我发布的任务</text>
+      </view>
+      <text class="menu-arrow">›</text>
     </view>
     <view class="menu-item" bindtap="goClaimedTasks" wx:if="{{user.role === 'employee'}}">
-      <text class="menu-icon">\uD83D\uDCC4</text>
-      <text class="menu-text">我认领的任务</text>
-      <text class="menu-arrow">></text>
+      <view class="menu-left">
+        <view class="menu-icon" style="color:var(--color-success);">任</view>
+        <text class="menu-text">我认领的任务</text>
+      </view>
+      <text class="menu-arrow">›</text>
     </view>
     <view class="menu-item" bindtap="goPending" wx:if="{{user.role === 'leader'}}">
-      <text class="menu-icon">\u2705</text>
-      <text class="menu-text">待认证任务</text>
-      <view class="badge-sm" wx:if="{{pendingCount > 0}}">{{pendingCount}}</view>
-      <text class="menu-arrow">></text>
-    </view>
-    <view class="menu-item" bindtap="goPointsHistory">
-      <text class="menu-icon">\uD83E\uDDE0</text>
-      <text class="menu-text">积分流水</text>
-      <text class="menu-arrow">></text>
+      <view class="menu-left">
+        <view class="menu-icon" style="color:var(--color-warning);">认</view>
+        <text class="menu-text">认证管理</text>
+        <view class="badge-sm" wx:if="{{pendingCount > 0}}">{{pendingCount}}</view>
+      </view>
+      <text class="menu-arrow">›</text>
     </view>
   </view>
 
-  <!-- 角色切换（0.0.1版本） -->
-  <view class="menu-card card">
-    <view class="menu-item" bindtap="switchRole">
-      <text class="menu-icon">\uD83D\uDD04</text>
-      <text class="menu-text">切换角色</text>
-      <text class="text-secondary">{{roleText}}</text>
-      <text class="menu-arrow">></text>
-    </view>
+  <!-- 菜单2 -->
+  <view class="menu-list">
     <view class="menu-item" bindtap="editProfile">
-      <text class="menu-icon">\u270F\uFE0F</text>
-      <text class="menu-text">编辑资料</text>
-      <text class="menu-arrow">></text>
+      <view class="menu-left">
+        <view class="menu-icon" style="color:var(--color-info);">编</view>
+        <text class="menu-text">编辑资料</text>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="switchRole">
+      <view class="menu-left">
+        <view class="menu-icon" style="color:var(--color-info);">切</view>
+        <text class="menu-text">切换角色</text>
+      </view>
+      <text class="text-secondary">{{roleText}}</text>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="goHelp">
+      <view class="menu-left">
+        <view class="menu-icon" style="color:var(--color-info);">帮</view>
+        <text class="menu-text">帮助与反馈</text>
+      </view>
+      <text class="menu-arrow">›</text>
     </view>
   </view>
 
-  <!-- 退出登录 -->
-  <button class="btn-danger" bindtap="handleLogout" style="margin-top: 32rpx;">退出登录</button>
+  <!-- 退出 -->
+  <view style="padding:32rpx;">
+    <button class="btn-ghost" bindtap="handleLogout">退出登录</button>
+  </view>
 
   <view class="version-text text-placeholder">我值一点 v0.0.1</view>
+
+  </view>
+
 </view>

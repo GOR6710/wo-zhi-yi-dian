@@ -1,6 +1,5 @@
 // utils/auth.js - 登录与用户状态管理
 const { call } = require('./cloud')
-const app = getApp()
 
 /**
  * 微信登录流程
@@ -9,12 +8,9 @@ const app = getApp()
  * 3. 缓存登录状态
  */
 const login = async () => {
-  // 调用云函数登录（CloudBase 自动注入 openid）
+  const app = getApp()
   const userInfo = await call('auth', { action: 'login' })
-
-  // 缓存
   app.setLogin(userInfo)
-
   return userInfo
 }
 
@@ -23,16 +19,15 @@ const login = async () => {
  * @returns {boolean} 是否已登录
  */
 const checkLogin = () => {
+  const app = getApp()
   if (app.globalData.isLogin && !app.isLoginExpired()) {
     return true
   }
 
-  // 清除过期状态
   if (app.isLoginExpired()) {
     app.clearLogin()
   }
 
-  // 跳转登录页
   wx.redirectTo({ url: '/pages/login/login' })
   return false
 }
@@ -41,6 +36,7 @@ const checkLogin = () => {
  * 获取当前用户信息（从缓存）
  */
 const getCurrentUser = () => {
+  const app = getApp()
   return app.globalData.userInfo
 }
 
@@ -48,8 +44,8 @@ const getCurrentUser = () => {
  * 更新用户角色
  */
 const updateRole = async (role) => {
+  const app = getApp()
   await call('auth', { action: 'updateRole', role })
-  // 更新缓存
   const userInfo = app.globalData.userInfo
   userInfo.role = role
   app.setLogin(userInfo)
@@ -59,6 +55,7 @@ const updateRole = async (role) => {
  * 设置用户资料（头像+昵称）
  */
 const setProfile = async (nickname, avatar) => {
+  const app = getApp()
   await call('auth', { action: 'setUserProfile', nickname, avatar })
   const userInfo = app.globalData.userInfo
   if (nickname) userInfo.nickname = nickname
@@ -70,6 +67,7 @@ const setProfile = async (nickname, avatar) => {
  * 退出登录
  */
 const logout = () => {
+  const app = getApp()
   app.clearLogin()
   wx.redirectTo({ url: '/pages/login/login' })
 }

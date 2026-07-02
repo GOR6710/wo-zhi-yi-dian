@@ -1,14 +1,18 @@
+/* components/star-rating/star-rating.wxss · 严格对齐设计稿 */
+
 .star-rating {
   display: flex;
   gap: 12rpx;
+  justify-content: center;
 }
 
 .star {
-  font-size: 48rpx;
-  color: #D1D5DB;
+  font-size: 72rpx;
+  color: var(--color-border);
   transition: color 0.15s ease;
+  line-height: 1;
 }
 
 .star-active {
-  color: #FF9500;
+  color: var(--color-warning);
 }

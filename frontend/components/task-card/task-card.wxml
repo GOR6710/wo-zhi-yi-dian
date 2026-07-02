@@ -1,27 +1,33 @@
-<!-- components/task-card/task-card.wxml -->
-<view class="task-card card card-tap" bindtap="onTap">
-  <view class="flex-between">
-    <view class="flex-1">
-      <view class="task-title">{{task.title}}</view>
-      <view class="task-desc text-secondary">{{task.description}}</view>
-    </view>
-    <view class="task-stars">{{stars}}</view>
-  </view>
+<!-- components/task-card/task-card.wxml · 严格对齐设计稿 -->
+<view class="card card-tap" bindtap="onTap">
 
-  <view class="task-meta flex-row" style="margin-top: 16rpx; gap: 16rpx;">
+  <!-- 顶行：状态标签 + 积分 -->
+  <view class="flex-between" style="margin-bottom:24rpx;">
     <view class="tag {{statusInfo.tagClass}}">{{statusInfo.label}}</view>
-    <view class="text-secondary">{{pointsText}}</view>
-    <view class="text-secondary" wx:if="{{task.deadline}}">截止 {{deadlineText}}</view>
+    <view class="card-points">{{pointsText}}</view>
   </view>
 
-  <view class="task-footer flex-between" style="margin-top: 16rpx;" wx:if="{{showFooter}}">
-    <view class="flex-row" style="gap: 12rpx;" wx:if="{{task.claimerName}}">
-      <image class="avatar-sm" src="{{task.claimerAvatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
-      <text class="text-secondary">{{task.claimerName}}</text>
-    </view>
-    <view class="flex-row" style="gap: 12rpx;" wx:else>
-      <text class="text-secondary">{{task.publisherName || '未知'}}</text>
+  <!-- 标题 -->
+  <view class="task-title">{{task.title}}</view>
+
+  <!-- 描述 -->
+  <view class="task-desc text-secondary">{{task.description}}</view>
+
+  <!-- 底行：日期 + 认领状态 -->
+  <view class="flex-between" style="margin-top:20rpx;">
+    <view class="task-deadline" wx:if="{{task.deadline}}">截止 {{deadlineText}}</view>
+    <view wx:else></view>
+    <view class="tag tag-completed" wx:if="{{task.claimerCount > 0}}">{{task.claimerCount}}人已认领</view>
+    <view class="tag tag-open" wx:else>0人认领</view>
+  </view>
+
+  <!-- 底部信息（发布者/认领人 + 时间） -->
+  <view class="task-footer flex-between" wx:if="{{showFooter}}" style="margin-top:24rpx;">
+    <view class="flex-row" style="gap:16rpx;">
+      <view class="avatar-sm-text">{{task.claimerName ? task.claimerName[0] : (task.publisherName ? task.publisherName[0] : '?')}}</view>
+      <text class="text-secondary">{{task.claimerName || task.publisherName || '未知'}}</text>
     </view>
     <text class="text-placeholder">{{timeText}}</text>
   </view>
+
 </view>
