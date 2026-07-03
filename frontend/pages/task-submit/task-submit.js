@@ -9,12 +9,14 @@ Page({
     content: '',
     images: [],
     submitting: false,
-    stars: ''
+    stars: '',
+    isResubmit: false
   },
 
   onLoad(options) {
     if (!checkLogin()) return
-    this.setData({ taskId: options.id })
+    const isResubmit = options.resubmit === '1'
+    this.setData({ taskId: options.id, isResubmit })
     this.loadTask()
   },
 
@@ -22,7 +24,20 @@ Page({
     try {
       const task = await taskApi.getDetail(this.data.taskId)
       const stars = '\u2605'.repeat(task.starLevel || 0) + '\u2606'.repeat(5 - (task.starLevel || 0))
-      this.setData({ task, stars })
+      const update = { task, stars }
+
+      // \u91cd\u65b0\u63d0\u4ea4\u65f6\uff0c\u9884\u586b\u6700\u8fd1\u4e00\u6b21\u88ab\u9a73\u56de\u7684\u63d0\u4ea4\u5185\u5bb9
+      if (this.data.isResubmit) {
+        const history = task.submissionHistory || []
+        const lastRejected = history.find(item => item.status === 'rejected')
+          || (task.submission && task.submission.status === 'rejected' ? task.submission : null)
+        if (lastRejected) {
+          update.content = lastRejected.content || ''
+          update.images = lastRejected.images || []
+        }
+      }
+
+      this.setData(update)
     } catch (err) {
       console.error('[loadTask] error:', err)
     }
@@ -88,6 +103,11 @@ Page({
     const results = []
     for (let i = 0; i < this.data.images.length; i++) {
       const localPath = this.data.images[i]
+      // 已上传的云文件 ID 直接复用
+      if (typeof localPath === 'string' && (localPath.startsWith('cloud://') || localPath.startsWith('http'))) {
+        results.push(localPath)
+        continue
+      }
       const ext = localPath.split('.').pop() || 'png'
       const cloudPath = `submissions/${this.data.taskId}/${Date.now()}_${i}.${ext}`
       const { fileID } = await uploadFile(cloudPath, localPath)

@@ -81,4 +81,23 @@ const batch = async (calls) => {
   })
 }
 
-module.exports = { call, uploadFile, batch }
+/**
+ * 请求订阅消息授权
+ * @param {string[]} tmplIds - 模板 ID 数组
+ * @returns {Promise<Object>} wx.requestSubscribeMessage 结果
+ */
+const requestSubscribeMessage = (tmplIds = []) => {
+  if (!tmplIds.length) return Promise.resolve({})
+  return new Promise((resolve, reject) => {
+    wx.requestSubscribeMessage({
+      tmplIds,
+      success: resolve,
+      fail: (err) => {
+        console.error('[requestSubscribeMessage] error:', err)
+        resolve(err)
+      }
+    })
+  })
+}
+
+module.exports = { call, uploadFile, batch, requestSubscribeMessage }

@@ -8,7 +8,9 @@
     "pages/task-create/task-create",
     "pages/task-submit/task-submit",
     "pages/task-certify/task-certify",
-    "pages/points-history/points-history"
+    "pages/points-history/points-history",
+    "pages/ranking/ranking",
+    "pages/achievement-detail/achievement-detail"
   ],
   "window": {
     "backgroundTextStyle": "light",

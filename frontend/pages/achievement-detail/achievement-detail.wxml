@@ -1,0 +1,44 @@
+<!-- pages/achievement-detail/achievement-detail.wxml -->
+<view class="page-padded-top" wx:if="{{achievement}}">
+  <!-- 成就卡片 -->
+  <view class="achievement-summary card">
+    <view class="achievement-icon">成</view>
+    <view class="achievement-title">{{achievement.taskTitle}}</view>
+    <view class="achievement-points">+{{achievement.pointsReward}} 积分</view>
+    <view class="achievement-meta text-secondary">
+      评分 {{achievement.score}} / 5 · {{achievement.certifierName}} 认证
+    </view>
+    <view class="achievement-meta text-secondary">{{achievement.certifiedAt}}</view>
+  </view>
+
+  <!-- 评语 -->
+  <view class="card" wx:if="{{achievement.comment}}">
+    <view class="section-label">认证评语</view>
+    <view class="comment-text">{{achievement.comment}}</view>
+  </view>
+
+  <!-- 生成海报 -->
+  <view class="page-padded" style="margin-top:32rpx;">
+    <button class="btn-primary" bindtap="generatePoster" loading="{{posterLoading}}">生成分享海报</button>
+  </view>
+
+  <!-- 海报弹窗 -->
+  <view class="poster-modal" wx:if="{{showPoster}}">
+    <view class="poster-mask" bindtap="closePoster"></view>
+    <view class="poster-wrap">
+      <canvas
+        type="2d"
+        id="posterCanvas"
+        class="poster-canvas"
+        style="width: {{canvasWidth}}px; height: {{canvasHeight}}px;"
+      ></canvas>
+
+      <view class="poster-actions flex-row" style="gap:24rpx;">
+        <view class="flex-1"><button class="btn-secondary" bindtap="savePoster">保存海报</button></view>
+        <view class="flex-1"><button class="btn-primary" open-type="share">分享给好友</button></view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<view class="loading-tip" wx:if="{{loading}}">加载中...</view>

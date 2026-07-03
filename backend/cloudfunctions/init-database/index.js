@@ -29,7 +29,8 @@ const collections = [
     name: 'task_submissions',
     indexes: [
       { name: 'idx_task', keys: { task_id: 1 } },
-      { name: 'idx_submitter', keys: { submitter_id: 1 } }
+      { name: 'idx_submitter', keys: { submitter_id: 1 } },
+      { name: 'idx_task_sequence', keys: { task_id: 1, sequence: -1 } }
     ]
   },
   {
@@ -44,6 +45,13 @@ const collections = [
     indexes: [
       { name: 'idx_user', keys: { user_id: 1 } },
       { name: 'idx_task', keys: { task_id: 1 } }
+    ]
+  },
+  {
+    name: 'notification_records',
+    indexes: [
+      { name: 'idx_user_scene_task', keys: { user_id: 1, scene: 1, task_id: 1 } },
+      { name: 'idx_created_at', keys: { created_at: -1 } }
     ]
   }
 ]

@@ -11,7 +11,10 @@ Page({
     score: 5,
     comment: '',
     submitting: false,
-    stars: ''
+    rejecting: false,
+    stars: '',
+    showRejectModal: false,
+    rejectReason: ''
   },
 
   onLoad(options) {
@@ -91,6 +94,48 @@ Page({
       console.error('[handleCertify] error:', err)
     } finally {
       this.setData({ submitting: false })
+    }
+  },
+
+  openRejectModal() {
+    this.setData({ showRejectModal: true, rejectReason: '' })
+  },
+
+  closeRejectModal() {
+    this.setData({ showRejectModal: false })
+  },
+
+  stopModalClose() {
+    // 阻止冒泡关闭弹窗
+  },
+
+  onRejectReasonInput(e) {
+    this.setData({ rejectReason: e.detail.value })
+  },
+
+  handleReject() {
+    this.openRejectModal()
+  },
+
+  async confirmReject() {
+    const reason = this.data.rejectReason.trim()
+    if (!reason) {
+      return wx.showToast({ title: '请填写驳回原因', icon: 'none' })
+    }
+    if (reason.length < 10 || reason.length > 200) {
+      return wx.showToast({ title: '驳回原因需在10-200字之间', icon: 'none' })
+    }
+
+    this.setData({ rejecting: true })
+    try {
+      await achievementApi.reject(this.data.taskId, reason)
+      wx.showToast({ title: '驳回成功', icon: 'success' })
+      this.closeRejectModal()
+      setTimeout(() => wx.navigateBack(), 1500)
+    } catch (err) {
+      console.error('[confirmReject] error:', err)
+    } finally {
+      this.setData({ rejecting: false })
     }
   }
 })

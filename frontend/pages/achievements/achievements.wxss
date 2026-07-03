@@ -1,2 +1,9 @@
-/* pages/achievements/achievements.wxss · 严格对齐设计稿 */
+/* pages/achievements/achievements.wxss */
 /* stats-row / stat-card / loading-tip 已在 app.wxss 全局统一定义 */
+
+.ranking-link {
+  float: right;
+  font-size: 26rpx;
+  color: var(--color-primary);
+  font-weight: 500;
+}

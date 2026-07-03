@@ -58,11 +58,11 @@ Page({
 
   onAchievementTap(e) {
     const { id } = e.detail.achievement
-    // 0.0.1版本直接跳转到任务详情页查看
-    const ach = this.data.achievements.find(a => a.id === id)
-    if (ach && ach.taskId) {
-      wx.navigateTo({ url: `/pages/task-detail/task-detail?id=${ach.taskId}` })
-    }
+    wx.navigateTo({ url: `/pages/achievement-detail/achievement-detail?id=${id}` })
+  },
+
+  goRanking() {
+    wx.navigateTo({ url: '/pages/ranking/ranking' })
   },
 
   onPullDownRefresh() {

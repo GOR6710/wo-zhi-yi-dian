@@ -12,7 +12,7 @@
 
       <!-- 任务标题 -->
       <view class="task-title-lg">{{task.title}}</view>
-      <view class="task-meta text-secondary" wx:if="{{deadlineText}}">发布于 {{task.createdAt || '—'}} · {{orgName}}</view>
+      <view class="task-meta text-secondary">发布于 {{task.createdAt || '—'}} · {{task.orgName || ''}}</view>
 
       <!-- 元数据网格 -->
       <view class="meta-grid" style="margin-top:32rpx;">
@@ -24,10 +24,15 @@
           <view class="meta-label">难度</view>
           <view class="meta-value meta-value--stars">{{stars}}</view>
         </view>
-        <view class="meta-cell" wx:if="{{task.claimerCount > 0}}">
-          <view class="meta-label">已认领</view>
-          <view class="meta-value meta-value--primary">{{task.claimerCount || 0}}人</view>
+        <view class="meta-cell" wx:if="{{task.rejectedCount > 0}}">
+          <view class="meta-label">被驳回</view>
+          <view class="meta-value meta-value--danger">{{task.rejectedCount}}次</view>
         </view>
+      </view>
+
+      <!-- 撤销原因 -->
+      <view wx:if="{{task.status === 'cancelled' && task.cancelledReason}}" class="cancel-reason">
+        <text class="text-secondary">撤销原因：{{task.cancelledReason}}</text>
       </view>
 
       <!-- 任务描述 -->
@@ -59,20 +64,43 @@
     </view>
   </view>
 
-  <!-- 提交记录 -->
-  <view class="card" wx:if="{{task.submission}}">
-    <view class="section-label">完成凭证</view>
-    <view class="task-desc-full">{{task.submission.content}}</view>
-    <view class="submission-images" wx:if="{{task.submission.images.length > 0}}">
-      <image
-        wx:for="{{task.submission.images}}"
-        wx:key="index"
-        src="{{item}}"
-        mode="aspectFill"
-        class="submission-img"
-        bindtap="previewImage"
-        data-url="{{item}}"
-      ></image>
+  <!-- 提交历史 -->
+  <view class="card" wx:if="{{task.submissionHistory && task.submissionHistory.length > 0}}">
+    <view class="section-label">提交历史</view>
+    <view
+      wx:for="{{task.submissionHistory}}"
+      wx:key="id"
+      class="history-item {{index === 0 ? 'history-item--current' : ''}}"
+    >
+      <view class="history-header flex-between">
+        <view class="history-title">
+          <text class="history-sequence">第 {{item.sequence}} 次提交</text>
+          <text class="history-status history-status--{{item.status}}">{{statusText[item.status]}}</text>
+        </view>
+        <view class="history-time text-secondary">{{item.submittedAt}}</view>
+      </view>
+
+      <view class="history-content">{{item.content}}</view>
+
+      <view class="submission-images" wx:if="{{item.images.length > 0}}">
+        <image
+          wx:for="{{item.images}}"
+          wx:for-item="img"
+          wx:key="*this"
+          src="{{img}}"
+          mode="aspectFill"
+          class="submission-img"
+          bindtap="previewHistoryImage"
+          data-index="{{index}}"
+          data-seq="{{item.sequence}}"
+        ></image>
+      </view>
+
+      <view class="reject-box" wx:if="{{item.status === 'rejected'}}">
+        <view class="reject-label">驳回原因</view>
+        <view class="reject-reason">{{item.rejectReason}}</view>
+        <view class="reject-meta text-secondary">{{item.rejectedBy}} · {{item.rejectedAt}}</view>
+      </view>
     </view>
   </view>
 
@@ -93,8 +121,11 @@
   <view class="page-padded safe-bottom" wx:if="{{showActions}}">
     <button class="btn-primary" wx:if="{{canClaim}}" bindtap="handleClaim">立即认领</button>
     <button class="btn-primary" wx:if="{{canSubmit}}" bindtap="goSubmit">提交完成凭证</button>
+    <button class="btn-primary" wx:if="{{canResubmit}}" bindtap="goResubmit">补充材料并重新提交</button>
     <button class="btn-danger" wx:if="{{canUnclaim}}" bindtap="handleUnclaim" style="margin-top:24rpx;">取消认领</button>
     <button class="btn-primary" wx:if="{{canCertify}}" bindtap="goCertify">去认证</button>
+    <button class="btn-secondary" wx:if="{{canEdit}}" bindtap="goEdit" style="margin-top:24rpx;">编辑任务</button>
+    <button class="btn-danger" wx:if="{{canCancel}}" bindtap="handleCancel" style="margin-top:24rpx;">撤销任务</button>
   </view>
 
 </view>

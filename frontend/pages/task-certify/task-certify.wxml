@@ -56,21 +56,35 @@
     />
   </view>
 
-  <!-- 授予成就 -->
-  <view class="input-group" style="margin-bottom:32rpx;">
-    <text class="input-label">授予成就（可选）</text>
-    <picker mode="selector" range="{{achievementOptions}}" bindchange="onAchievementPick">
-      <view class="input-field picker-display">
-        <text wx:if="{{selectedAchievement}}">{{selectedAchievement}}</text>
-        <text wx:else style="color:var(--color-text-placeholder);">不授予</text>
-      </view>
-    </picker>
-  </view>
-
   <!-- 操作按钮 -->
   <view class="flex-row" style="gap:24rpx;">
     <view class="flex-1"><button class="btn-danger" bindtap="handleReject">驳回</button></view>
     <view class="flex-1"><button class="btn-primary" bindtap="handleCertify" loading="{{submitting}}">通过认证</button></view>
   </view>
 
+</view>
+
+<!-- 驳回弹窗 -->
+<view class="modal-mask" wx:if="{{showRejectModal}}" bindtap="closeRejectModal">
+  <view class="modal-content" catchtap="stopModalClose">
+    <view class="modal-header">
+      <text class="modal-title">驳回任务</text>
+      <text class="modal-close" bindtap="closeRejectModal">×</text>
+    </view>
+    <view class="modal-body">
+      <textarea
+        class="input-field"
+        placeholder="请说明驳回原因，便于员工补充材料（10-200字）"
+        value="{{rejectReason}}"
+        bindinput="onRejectReasonInput"
+        maxlength="200"
+        style="height:180rpx;"
+      />
+      <view class="reject-tips text-secondary">常用原因：材料不完整、数据不准确、未达到要求</view>
+    </view>
+    <view class="modal-footer flex-row" style="gap:24rpx;">
+      <view class="flex-1"><button class="btn-secondary" bindtap="closeRejectModal">取消</button></view>
+      <view class="flex-1"><button class="btn-danger" bindtap="confirmReject" loading="{{rejecting}}">确认驳回</button></view>
+    </view>
+  </view>
 </view>

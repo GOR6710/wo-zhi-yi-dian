@@ -71,6 +71,10 @@ Page({
     wx.navigateTo({ url: '/pages/points-history/points-history' })
   },
 
+  goRanking() {
+    wx.navigateTo({ url: '/pages/ranking/ranking' })
+  },
+
   goHelp() {
     wx.showToast({ title: '帮助与反馈功能开发中', icon: 'none' })
   },

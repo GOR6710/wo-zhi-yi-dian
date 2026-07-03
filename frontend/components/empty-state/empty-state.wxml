@@ -1,6 +1,7 @@
 <!-- components/empty-state/empty-state.wxml -->
 <view class="empty-state">
-  <view class="empty-icon">{{icon}}</view>
+  <image wx:if="{{iconImage}}" class="empty-icon-img" src="{{iconImage}}" mode="aspectFit"></image>
+  <view wx:else class="empty-icon">{{icon}}</view>
   <view class="empty-text">{{text}}</view>
   <view class="empty-sub text-secondary" wx:if="{{subText}}">{{subText}}</view>
 </view>

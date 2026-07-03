@@ -33,10 +33,14 @@ exports.main = async (event, context) => {
     switch (action) {
       case 'certify':
         return await certifyTask(user, event)
+      case 'reject':
+        return await rejectTask(user, event)
       case 'listMine':
         return await listMyAchievements(user, event)
       case 'getDetail':
         return await getAchievementDetail(user, event)
+      case 'getShareCard':
+        return await getShareCard(user, event)
       default:
         return { code: -1, message: `未知 action: ${action}` }
     }
@@ -93,20 +97,22 @@ async function certifyTask(user, event) {
     return { code: -1, message: '任务当前状态不可认证' }
   }
 
-  // 获取提交记录
-  const { data: submissions } = await db.collection('task_submissions')
-    .where({ task_id: taskId })
-    .orderBy('created_at', 'desc')
-    .limit(1)
-    .get()
+  // 获取提交记录（优先使用 current_submission_id，兼容老数据）
+  let submissionQuery = db.collection('task_submissions').where({ task_id: taskId })
+  if (task.current_submission_id) {
+    submissionQuery = db.collection('task_submissions').doc(task.current_submission_id)
+  }
 
-  if (submissions.length === 0) {
+  const submissionResult = await submissionQuery.get().catch(() => ({ data: null }))
+  const submission = submissionResult.data
+    ? (Array.isArray(submissionResult.data) ? submissionResult.data[0] : submissionResult.data)
+    : null
+
+  if (!submission) {
     return { code: -1, message: '找不到提交记录' }
   }
 
-  const submission = submissions[0]
-
-  // 事务：生成成就 + 更新任务状态 + 结算积分
+  // 事务：生成成就 + 更新任务状态 + 结算积分 + 标记提交已接受
   // CloudBase 不支持跨集合事务，所以按顺序执行，出错手动回滚
 
   try {
@@ -142,7 +148,15 @@ async function certifyTask(user, event) {
       }
     })
 
-    // 3. 创建积分流水
+    // 3. 标记当前提交为已接受
+    await db.collection('task_submissions').doc(submission._id).update({
+      data: {
+        status: 'accepted',
+        updated_at: db.serverDate()
+      }
+    })
+
+    // 4. 创建积分流水
     await db.collection('point_transactions').add({
       data: {
         user_id: task.claimer_id,
@@ -156,12 +170,19 @@ async function certifyTask(user, event) {
       }
     })
 
-    // 4. 更新用户积分余额
+    // 5. 更新用户积分余额
     await db.collection('users').doc(task.claimer_id).update({
       data: {
         points: _.inc(task.points_reward),
         updated_at: db.serverDate()
       }
+    })
+
+    // 6. 异步通知认领者
+    sendNotificationAsync('task_certified', task, task.claimer_id, {
+      thing1: task.title,
+      number2: task.points_reward,
+      time3: formatTime(new Date())
     })
 
     return {
@@ -190,6 +211,124 @@ async function certifyTask(user, event) {
       // ignore
     }
     throw err
+  }
+}
+
+// ========== 驳回任务 ==========
+
+async function rejectTask(user, event) {
+  if (user.role !== 'leader') {
+    return { code: -1, message: '只有领导可以驳回任务' }
+  }
+
+  const { taskId, reason } = event
+  if (!taskId) {
+    return { code: -1, message: '缺少 taskId' }
+  }
+
+  if (!reason || !reason.trim()) {
+    return { code: -1, message: '请填写驳回原因' }
+  }
+
+  const reasonText = reason.trim()
+  if (reasonText.length < 10 || reasonText.length > 200) {
+    return { code: -1, message: '驳回原因需在 10-200 字之间' }
+  }
+
+  const { data: task } = await db.collection('tasks').doc(taskId).get()
+    .catch(() => ({ data: null }))
+
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+
+  if (task.publisher_id !== user._id) {
+    return { code: -1, message: '只能驳回自己发布的任务' }
+  }
+
+  if (task.status !== TASK_STATUS.PENDING) {
+    return { code: -1, message: '任务当前状态不可驳回' }
+  }
+
+  // 获取当前提交
+  let submissionQuery = db.collection('task_submissions').where({ task_id: taskId })
+  if (task.current_submission_id) {
+    submissionQuery = db.collection('task_submissions').doc(task.current_submission_id)
+  }
+
+  const submissionResult = await submissionQuery.get().catch(() => ({ data: null }))
+  const submission = submissionResult.data
+    ? (Array.isArray(submissionResult.data) ? submissionResult.data[0] : submissionResult.data)
+    : null
+
+  if (!submission) {
+    return { code: -1, message: '找不到提交记录' }
+  }
+
+  await db.collection('task_submissions').doc(submission._id).update({
+    data: {
+      status: 'rejected',
+      reject_reason: reasonText,
+      rejected_at: db.serverDate(),
+      rejected_by: user._id,
+      rejected_by_name: user.nickname || '领导',
+      updated_at: db.serverDate()
+    }
+  })
+
+  await db.collection('tasks').doc(taskId).update({
+    data: {
+      status: TASK_STATUS.IN_PROGRESS,
+      rejected_count: _.inc(1),
+      updated_at: db.serverDate()
+    }
+  })
+
+  // 异步通知认领者
+  sendNotificationAsync('task_rejected', task, task.claimer_id, {
+    thing1: task.title,
+    thing2: reasonText,
+    time3: formatTime(new Date())
+  })
+
+  return {
+    code: 0,
+    message: '驳回成功',
+    data: {
+      taskId,
+      status: TASK_STATUS.IN_PROGRESS,
+      rejectedCount: (task.rejected_count || 0) + 1
+    }
+  }
+}
+
+// ========== 获取成就分享卡片数据 ==========
+
+async function getShareCard(user, event) {
+  const { achievementId } = event
+  if (!achievementId) {
+    return { code: -1, message: '缺少 achievementId' }
+  }
+
+  const { data: ach } = await db.collection('achievements').doc(achievementId).get()
+    .catch(() => ({ data: null }))
+
+  if (!ach) {
+    return { code: -1, message: '成就不存在' }
+  }
+
+  return {
+    code: 0,
+    data: {
+      achievementId: ach._id,
+      taskTitle: ach.task_title,
+      pointsReward: ach.points_reward,
+      score: ach.score,
+      certifierName: ach.certifier_name,
+      certifiedAt: ach.certified_at,
+      userName: ach.user_name,
+      sharePath: `/pages/achievement-detail/achievement-detail?id=${achievementId}`
+    }
   }
 }
 
@@ -253,6 +392,39 @@ function formatAchievement(ach) {
     submissionContent: ach.submission_content,
     submissionImages: ach.submission_images || [],
     certifiedAt: ach.certified_at,
+    completedAt: ach.certified_at,
     createdAt: ach.created_at
   }
+}
+
+// ========== 通知辅助 ==========
+
+async function sendNotificationAsync(scene, task, recipientUserId, data) {
+  if (!recipientUserId) return
+  try {
+    const { data: recipient } = await db.collection('users').doc(recipientUserId).get().catch(() => ({ data: null }))
+    if (!recipient || !recipient.openid) return
+
+    cloud.callFunction({
+      name: 'notification',
+      data: {
+        action: 'sendSubscribeMessage',
+        scene,
+        taskId: task._id,
+        touser: recipient.openid,
+        page: `/pages/task-detail/task-detail?id=${task._id}`,
+        data,
+        userId: recipientUserId
+      }
+    }).catch(err => console.error('[sendNotificationAsync] error:', err))
+  } catch (err) {
+    console.error('[sendNotificationAsync] error:', err)
+  }
+}
+
+function formatTime(date) {
+  if (!date) return ''
+  const d = date instanceof Date ? date : new Date(date)
+  if (isNaN(d.getTime())) return ''
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }

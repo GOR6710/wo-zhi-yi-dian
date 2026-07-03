@@ -37,6 +37,26 @@
         "timeout": 10,
         "envVariables": {}
       }
+    },
+    {
+      "name": "notification",
+      "config": {
+        "timeout": 30,
+        "envVariables": {
+          "TEMPLATE_CLAIMED": "",
+          "TEMPLATE_SUBMITTED": "",
+          "TEMPLATE_REJECTED": "",
+          "TEMPLATE_CERTIFIED": "",
+          "TEMPLATE_DEADLINE": ""
+        },
+        "triggers": [
+          {
+            "name": "deadlineReminder",
+            "type": "timer",
+            "config": "0 0 */2 * * * *"
+          }
+        ]
+      }
     }
   ]
 }

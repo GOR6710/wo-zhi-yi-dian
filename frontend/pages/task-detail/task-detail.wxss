@@ -57,6 +57,18 @@
   color: var(--color-primary);
 }
 
+.meta-value--danger {
+  color: var(--color-danger);
+}
+
+.cancel-reason {
+  margin-top: 24rpx;
+  padding: 20rpx 24rpx;
+  background: #fff7ed;
+  border-radius: 16rpx;
+  font-size: 26rpx;
+}
+
 /* 区块标签 */
 .section-label {
   font-size: 28rpx;
@@ -102,3 +114,92 @@
 }
 
 /* loading-tip 已在 app.wxss 全局统一定义 */
+
+/* 提交历史 */
+.history-item {
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid var(--color-border);
+}
+
+.history-item:last-child {
+  border-bottom: none;
+}
+
+.history-item--current {
+  background: var(--color-bg);
+  margin: 0 -24rpx;
+  padding: 24rpx;
+  border-radius: 16rpx;
+}
+
+.history-header {
+  margin-bottom: 16rpx;
+}
+
+.history-title {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.history-sequence {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.history-status {
+  font-size: 22rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+}
+
+.history-status--pending {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.history-status--rejected {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.history-status--accepted {
+  background: #d1fae5;
+  color: #059669;
+}
+
+.history-time {
+  font-size: 24rpx;
+}
+
+.history-content {
+  font-size: 28rpx;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.reject-box {
+  margin-top: 20rpx;
+  padding: 20rpx 24rpx;
+  background: #fee2e2;
+  border-radius: 16rpx;
+}
+
+.reject-label {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #991b1b;
+  margin-bottom: 8rpx;
+}
+
+.reject-reason {
+  font-size: 28rpx;
+  color: #7f1d1d;
+  line-height: 1.6;
+}
+
+.reject-meta {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+}

@@ -424,10 +424,6 @@ textarea.input-field {
 .menu-item .menu-icon {
   width: 44rpx;
   height: 44rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 40rpx;
 }
 
 .menu-item .menu-arrow {

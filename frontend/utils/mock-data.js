@@ -60,7 +60,10 @@ function initDB() {
         claimerId: null,
         claimerName: null,
         claimedAt: null,
-        submission: null,
+        currentSubmissionId: null,
+        rejectedCount: 0,
+        cancelledAt: null,
+        cancelledReason: '',
         createdAt: Date.now() - 2 * 24 * 60 * 60 * 1000
       },
       {
@@ -76,7 +79,10 @@ function initDB() {
         claimerId: 'u_002',
         claimerName: '测试员工',
         claimedAt: Date.now() - 24 * 60 * 60 * 1000,
-        submission: null,
+        currentSubmissionId: null,
+        rejectedCount: 0,
+        cancelledAt: null,
+        cancelledReason: '',
         createdAt: Date.now() - 3 * 24 * 60 * 60 * 1000
       },
       {
@@ -92,7 +98,10 @@ function initDB() {
         claimerId: null,
         claimerName: null,
         claimedAt: null,
-        submission: null,
+        currentSubmissionId: null,
+        rejectedCount: 0,
+        cancelledAt: null,
+        cancelledReason: '',
         createdAt: Date.now() - 1 * 24 * 60 * 60 * 1000
       },
       {
@@ -108,11 +117,10 @@ function initDB() {
         claimerId: 'u_002',
         claimerName: '测试员工',
         claimedAt: Date.now() - 2 * 24 * 60 * 60 * 1000,
-        submission: {
-          content: 'PPT已完成，共8页，包含产品定位、功能演示、技术架构三部分',
-          images: [],
-          submittedAt: Date.now() - 12 * 60 * 60 * 1000
-        },
+        currentSubmissionId: 'sub_001',
+        rejectedCount: 0,
+        cancelledAt: null,
+        cancelledReason: '',
         createdAt: Date.now() - 4 * 24 * 60 * 60 * 1000
       },
       {
@@ -128,32 +136,51 @@ function initDB() {
         claimerId: 'u_002',
         claimerName: '测试员工',
         claimedAt: Date.now() - 6 * 24 * 60 * 60 * 1000,
-        submission: {
-          content: '已输出竞品分析报告，覆盖钉钉、飞书、企业微信的任务模块',
-          images: [],
-          submittedAt: Date.now() - 5 * 24 * 60 * 60 * 1000
-        },
-        certification: {
-          score: 5,
-          comment: '分析全面，差异化建议有参考价值',
-          certifiedAt: Date.now() - 4 * 24 * 60 * 60 * 1000,
-          certifiedBy: 'u_001'
-        },
+        currentSubmissionId: 'sub_002',
+        rejectedCount: 0,
+        cancelledAt: null,
+        cancelledReason: '',
         createdAt: Date.now() - 7 * 24 * 60 * 60 * 1000
+      },
+      {
+        _id: 't_006',
+        title: '整理季度汇报数据',
+        description: '汇总 Q2 各部门关键数据，制作季度汇报材料',
+        starLevel: 3,
+        pointsReward: 180,
+        deadline: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString(),
+        status: 'in_progress',
+        publisherId: 'u_001',
+        publisherName: '测试领导',
+        claimerId: 'u_002',
+        claimerName: '测试员工',
+        claimedAt: Date.now() - 2 * 24 * 60 * 60 * 1000,
+        currentSubmissionId: 'sub_003',
+        rejectedCount: 1,
+        cancelledAt: null,
+        cancelledReason: '',
+        createdAt: Date.now() - 3 * 24 * 60 * 60 * 1000
       }
     ],
     achievements: [
       {
         _id: 'a_001',
         userId: 'u_002',
+        userName: '测试员工',
+        userAvatar: '',
         taskId: 't_005',
         taskTitle: '完成竞品分析报告',
+        taskDescription: '分析市面上3款同类产品，输出对比表格和差异化建议',
         score: 5,
         comment: '分析全面，差异化建议有参考价值',
         starLevel: 3,
-        pointsEarned: 150,
+        pointsReward: 150,
+        certifierId: 'u_001',
+        certifierName: '测试领导',
+        submissionContent: '已输出竞品分析报告，覆盖钉钉、飞书、企业微信的任务模块',
+        submissionImages: [],
         certifiedAt: Date.now() - 4 * 24 * 60 * 60 * 1000,
-        certifiedBy: 'u_001'
+        createdAt: Date.now() - 4 * 24 * 60 * 60 * 1000
       }
     ],
     pointTransactions: [
@@ -166,7 +193,58 @@ function initDB() {
         taskId: 't_005',
         createdAt: Date.now() - 4 * 24 * 60 * 60 * 1000
       }
-    ]
+    ],
+    taskSubmissions: [
+      {
+        _id: 'sub_001',
+        taskId: 't_004',
+        taskTitle: '准备项目演示PPT',
+        submitterId: 'u_002',
+        submitterName: '测试员工',
+        content: 'PPT已完成，共8页，包含产品定位、功能演示、技术架构三部分',
+        images: [],
+        sequence: 1,
+        status: 'pending',
+        rejectReason: '',
+        rejectedAt: null,
+        rejectedBy: '',
+        rejectedByName: '',
+        createdAt: Date.now() - 12 * 60 * 60 * 1000
+      },
+      {
+        _id: 'sub_002',
+        taskId: 't_005',
+        taskTitle: '完成竞品分析报告',
+        submitterId: 'u_002',
+        submitterName: '测试员工',
+        content: '已输出竞品分析报告，覆盖钉钉、飞书、企业微信的任务模块',
+        images: [],
+        sequence: 1,
+        status: 'accepted',
+        rejectReason: '',
+        rejectedAt: null,
+        rejectedBy: '',
+        rejectedByName: '',
+        createdAt: Date.now() - 5 * 24 * 60 * 60 * 1000
+      },
+      {
+        _id: 'sub_003',
+        taskId: 't_006',
+        taskTitle: '整理季度汇报数据',
+        submitterId: 'u_002',
+        submitterName: '测试员工',
+        content: '初版数据已整理，包含销售额和增长趋势',
+        images: [],
+        sequence: 1,
+        status: 'rejected',
+        rejectReason: '缺少环比数据，请补充各季度环比对比',
+        rejectedAt: Date.now() - 12 * 60 * 60 * 1000,
+        rejectedBy: 'u_001',
+        rejectedByName: '测试领导',
+        createdAt: Date.now() - 24 * 60 * 60 * 1000
+      }
+    ],
+    notificationRecords: []
   }
   return db
 }
@@ -236,6 +314,20 @@ function handleAuth(data, db) {
       return { userId: _id, ...rest }
     }
 
+    case 'getStats': {
+      const openid = wx.getStorageSync('mock_openid')
+      if (!openid) throw { code: -1, message: '未登录' }
+      const user = db.users.find(u => u._openid === openid)
+      if (!user) throw { code: -1, message: '用户不存在' }
+      return {
+        points: user.points || 0,
+        publishedCount: db.tasks.filter(t => t.publisherId === user._id).length,
+        claimedCount: db.tasks.filter(t => t.claimerId === user._id).length,
+        achievementCount: db.achievements.filter(a => a.userId === user._id).length,
+        pendingCount: db.tasks.filter(t => t.status === 'pending' && t.publisherId === user._id).length
+      }
+    }
+
     case 'updateRole': {
       // 角色选择：根据选的角色映射到预置测试用户
       const roleMap = {
@@ -295,7 +387,10 @@ function handleTasks(data, db) {
         claimerId: null,
         claimerName: null,
         claimedAt: null,
-        submission: null,
+        currentSubmissionId: null,
+        rejectedCount: 0,
+        cancelledAt: null,
+        cancelledReason: '',
         createdAt: Date.now()
       }
       db.tasks.unshift(task)
@@ -306,31 +401,31 @@ function handleTasks(data, db) {
     case 'listOpen': {
       return db.tasks
         .filter(t => t.status === 'open' && t.publisherId !== currentUser._id)
-        .map(formatTask)
+        .map(t => formatTask(t, db))
     }
 
     case 'listMine': {
       return db.tasks
         .filter(t => t.publisherId === currentUser._id)
-        .map(formatTask)
+        .map(t => formatTask(t, db))
     }
 
     case 'listClaimed': {
       return db.tasks
         .filter(t => t.claimerId === currentUser._id)
-        .map(formatTask)
+        .map(t => formatTask(t, db))
     }
 
     case 'listPending': {
       return db.tasks
         .filter(t => t.status === 'pending' && t.publisherId === currentUser._id)
-        .map(formatTask)
+        .map(t => formatTask(t, db))
     }
 
     case 'getDetail': {
       const task = db.tasks.find(t => t._id === data.taskId)
       if (!task) throw { code: -1, message: '任务不存在' }
-      return formatTask(task)
+      return formatTask(task, db)
     }
 
     case 'claim': {
@@ -359,14 +454,70 @@ function handleTasks(data, db) {
     case 'submit': {
       const task = db.tasks.find(t => t._id === data.taskId)
       if (!task) throw { code: -1, message: '任务不存在' }
-      task.status = 'pending'
-      task.submission = {
+      if (!['in_progress', 'pending'].includes(task.status)) throw { code: -1, message: '任务当前状态不可提交' }
+
+      const existingCount = (db.taskSubmissions || []).filter(s => s.taskId === data.taskId).length
+      const submission = {
+        _id: genId('sub'),
+        taskId: data.taskId,
+        taskTitle: task.title,
+        submitterId: currentUser._id,
+        submitterName: currentUser.nickname,
         content: data.content,
         images: data.images || [],
-        submittedAt: Date.now()
+        sequence: existingCount + 1,
+        status: 'pending',
+        rejectReason: '',
+        rejectedAt: null,
+        rejectedBy: '',
+        rejectedByName: '',
+        createdAt: Date.now()
       }
+      db.taskSubmissions.unshift(submission)
+      task.status = 'pending'
+      task.currentSubmissionId = submission._id
       saveDB(db)
-      return { success: true }
+      return { submissionId: submission._id, sequence: submission.sequence }
+    }
+
+    case 'update': {
+      const task = db.tasks.find(t => t._id === data.taskId)
+      if (!task) throw { code: -1, message: '任务不存在' }
+      if (task.publisherId !== currentUser._id) throw { code: -1, message: '只能编辑自己发布的任务' }
+      if (task.status !== 'open') throw { code: -1, message: '只有未认领的任务可以编辑' }
+
+      if (data.title !== undefined) task.title = data.title.trim()
+      if (data.description !== undefined) task.description = data.description.trim()
+      if (data.starLevel !== undefined) task.starLevel = parseInt(data.starLevel)
+      if (data.deadline !== undefined) task.deadline = data.deadline ? new Date(data.deadline).toISOString() : null
+      if (data.pointsReward !== undefined) task.pointsReward = parseInt(data.pointsReward)
+      saveDB(db)
+      return { taskId: task._id }
+    }
+
+    case 'cancel': {
+      const task = db.tasks.find(t => t._id === data.taskId)
+      if (!task) throw { code: -1, message: '任务不存在' }
+      if (task.publisherId !== currentUser._id) throw { code: -1, message: '只能撤销自己发布的任务' }
+      if (!['open', 'in_progress', 'pending'].includes(task.status)) throw { code: -1, message: '任务当前状态不可撤销' }
+
+      task.status = 'cancelled'
+      task.cancelledAt = Date.now()
+      task.cancelledReason = data.reason ? data.reason.trim() : ''
+      saveDB(db)
+      return { taskId: task._id, status: 'cancelled' }
+    }
+
+    case 'getSubmissionHistory': {
+      const task = db.tasks.find(t => t._id === data.taskId)
+      if (!task) throw { code: -1, message: '任务不存在' }
+      if (task.publisherId !== currentUser._id && task.claimerId !== currentUser._id) {
+        throw { code: -1, message: '无权查看该任务的提交历史' }
+      }
+      return (db.taskSubmissions || [])
+        .filter(s => s.taskId === data.taskId)
+        .sort((a, b) => (b.sequence || 0) - (a.sequence || 0))
+        .map(formatSubmission)
     }
 
     default:
@@ -387,27 +538,38 @@ function handleAchievements(data, db) {
       if (!task) throw { code: -1, message: '任务不存在' }
       if (task.status !== 'pending') throw { code: -1, message: '任务状态不允许认证' }
 
+      // 标记当前提交为已接受
+      const submissions = (db.taskSubmissions || []).filter(s => s.taskId === task._id)
+      const currentSubmission = submissions
+        .filter(s => s.status === 'pending')
+        .sort((a, b) => (b.sequence || 0) - (a.sequence || 0))[0]
+        || submissions.sort((a, b) => (b.sequence || 0) - (a.sequence || 0))[0]
+      if (currentSubmission) {
+        currentSubmission.status = 'accepted'
+      }
+
       // 更新任务状态
       task.status = 'completed'
-      task.certification = {
-        score: data.score,
-        comment: data.comment,
-        certifiedAt: Date.now(),
-        certifiedBy: currentUser._id
-      }
 
       // 创建成就记录
       const achievement = {
         _id: genId('a'),
         userId: task.claimerId,
+        userName: task.claimerName,
+        userAvatar: '',
         taskId: task._id,
         taskTitle: task.title,
+        taskDescription: task.description,
         score: data.score,
         comment: data.comment,
         starLevel: task.starLevel,
-        pointsEarned: task.pointsReward,
+        pointsReward: task.pointsReward,
+        certifierId: currentUser._id,
+        certifierName: currentUser.nickname,
+        submissionContent: currentSubmission ? currentSubmission.content : '',
+        submissionImages: currentSubmission ? currentSubmission.images || [] : [],
         certifiedAt: Date.now(),
-        certifiedBy: currentUser._id
+        createdAt: Date.now()
       }
       db.achievements.unshift(achievement)
 
@@ -429,7 +591,51 @@ function handleAchievements(data, db) {
       })
 
       saveDB(db)
-      return { achievementId: achievement._id, pointsEarned: task.pointsReward }
+      return { achievementId: achievement._id, pointsReward: task.pointsReward }
+    }
+
+    case 'reject': {
+      const task = db.tasks.find(t => t._id === data.taskId)
+      if (!task) throw { code: -1, message: '任务不存在' }
+      if (task.status !== 'pending') throw { code: -1, message: '任务状态不允许驳回' }
+      if (!data.reason || !data.reason.trim()) throw { code: -1, message: '请填写驳回原因' }
+
+      const reasonText = data.reason.trim()
+      if (reasonText.length < 10 || reasonText.length > 200) throw { code: -1, message: '驳回原因需在10-200字之间' }
+
+      const submissions = (db.taskSubmissions || []).filter(s => s.taskId === task._id)
+      const currentSubmission = submissions
+        .filter(s => s.status === 'pending')
+        .sort((a, b) => (b.sequence || 0) - (a.sequence || 0))[0]
+        || submissions.sort((a, b) => (b.sequence || 0) - (a.sequence || 0))[0]
+
+      if (currentSubmission) {
+        currentSubmission.status = 'rejected'
+        currentSubmission.rejectReason = reasonText
+        currentSubmission.rejectedAt = Date.now()
+        currentSubmission.rejectedBy = currentUser._id
+        currentSubmission.rejectedByName = currentUser.nickname
+      }
+
+      task.status = 'in_progress'
+      task.rejectedCount = (task.rejectedCount || 0) + 1
+      saveDB(db)
+      return { taskId: task._id, status: 'in_progress', rejectedCount: task.rejectedCount }
+    }
+
+    case 'getShareCard': {
+      const ach = db.achievements.find(a => a._id === data.achievementId)
+      if (!ach) throw { code: -1, message: '成就不存在' }
+      return {
+        achievementId: ach._id,
+        taskTitle: ach.taskTitle,
+        pointsReward: ach.pointsReward,
+        score: ach.score,
+        certifierName: ach.certifierName,
+        certifiedAt: ach.certifiedAt,
+        userName: ach.userName,
+        sharePath: `/pages/achievement-detail/achievement-detail?id=${ach._id}`
+      }
     }
 
     case 'listMine': {
@@ -466,13 +672,125 @@ function handlePoints(data, db) {
         .filter(t => t.userId === currentUser._id)
     }
 
+    case 'getRanking': {
+      const type = data.type || 'points'
+      const period = data.period || 'week'
+      const page = data.page || 1
+      const pageSize = data.pageSize || 20
+
+      let list = []
+      if (type === 'points') {
+        if (period === 'all') {
+          list = db.users
+            .slice()
+            .sort((a, b) => (b.points || 0) - (a.points || 0))
+            .map((u, idx) => ({
+              rank: idx + 1,
+              userId: u._id,
+              nickname: u.nickname,
+              avatar: u.avatar || '',
+              score: u.points || 0
+            }))
+        } else {
+          const { start, end } = getMockPeriodRange(period)
+          const scores = {}
+          db.pointTransactions.forEach(t => {
+            if (t.createdAt >= start && t.createdAt <= end) {
+              scores[t.userId] = (scores[t.userId] || 0) + t.amount
+            }
+          })
+          list = Object.entries(scores)
+            .map(([userId, score]) => {
+              const u = db.users.find(x => x._id === userId)
+              return {
+                rank: 0,
+                userId,
+                nickname: u ? u.nickname : '匿名用户',
+                avatar: u ? u.avatar || '' : '',
+                score
+              }
+            })
+            .sort((a, b) => b.score - a.score)
+            .map((item, idx) => ({ ...item, rank: idx + 1 }))
+        }
+      } else {
+        const { start, end } = getMockPeriodRange(period)
+        const scores = {}
+        db.achievements.forEach(a => {
+          const time = a.certifiedAt || 0
+          if (period === 'all' || (time >= start && time <= end)) {
+            scores[a.userId] = (scores[a.userId] || 0) + 1
+          }
+        })
+        list = Object.entries(scores)
+          .map(([userId, score]) => {
+            const u = db.users.find(x => x._id === userId)
+            return {
+              rank: 0,
+              userId,
+              nickname: u ? u.nickname : '匿名用户',
+              avatar: u ? u.avatar || '' : '',
+              score
+            }
+          })
+          .sort((a, b) => b.score - a.score)
+          .map((item, idx) => ({ ...item, rank: idx + 1 }))
+      }
+
+      const startIdx = (page - 1) * pageSize
+      const pagedList = list.slice(startIdx, startIdx + pageSize)
+
+      const myItem = list.find(item => item.userId === currentUser._id)
+      const myRank = myItem
+        ? { rank: myItem.rank, score: myItem.score }
+        : { rank: 0, score: 0 }
+
+      return { list: pagedList, myRank }
+    }
+
     default:
       throw { code: -1, message: `Unknown points action: ${data.action}` }
   }
 }
 
+function getMockPeriodRange(period) {
+  const now = Date.now()
+  let start, end
+  if (period === 'week') {
+    const day = new Date(now).getDay() || 7
+    start = now - (day - 1) * 24 * 60 * 60 * 1000
+    end = start + 7 * 24 * 60 * 60 * 1000 - 1
+  } else if (period === 'month') {
+    const d = new Date(now)
+    start = new Date(d.getFullYear(), d.getMonth(), 1).getTime()
+    end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999).getTime()
+  } else {
+    start = 0
+    end = Number.MAX_SAFE_INTEGER
+  }
+  return { start, end }
+}
+
 // 格式化任务（将 _id 映射为 id，方便前端使用）
-function formatTask(task) {
+function formatTask(task, db) {
+  const submissions = (db.taskSubmissions || [])
+    .filter(s => s.taskId === task._id)
+    .sort((a, b) => (b.sequence || 0) - (a.sequence || 0))
+
+  const currentSubmission = submissions.length > 0 ? formatSubmission(submissions[0]) : null
+  const submissionHistory = submissions.map(formatSubmission)
+
+  // 兼容 V0.0.1 旧数据
+  const legacySubmission = task.submission
+    ? { id: '', content: task.submission.content, images: task.submission.images || [], status: 'pending', submittedAt: task.submission.submittedAt }
+    : null
+
+  let achievement = null
+  if (task.status === 'completed') {
+    const ach = (db.achievements || []).find(a => a.taskId === task._id)
+    if (ach) achievement = formatAchievement(ach)
+  }
+
   return {
     id: task._id,
     title: task.title,
@@ -486,9 +804,30 @@ function formatTask(task) {
     claimerId: task.claimerId,
     claimerName: task.claimerName,
     claimedAt: task.claimedAt,
-    submission: task.submission,
-    certification: task.certification,
+    currentSubmissionId: task.currentSubmissionId || '',
+    rejectedCount: task.rejectedCount || 0,
+    cancelledAt: task.cancelledAt || null,
+    cancelledReason: task.cancelledReason || '',
+    submission: currentSubmission || legacySubmission,
+    submissionHistory,
+    achievement,
     createdAt: task.createdAt
+  }
+}
+
+// 格式化提交记录
+function formatSubmission(sub) {
+  return {
+    id: sub._id,
+    taskId: sub.taskId,
+    sequence: sub.sequence || 1,
+    content: sub.content,
+    images: sub.images || [],
+    status: sub.status || 'pending',
+    rejectReason: sub.rejectReason || '',
+    rejectedAt: sub.rejectedAt || null,
+    rejectedBy: sub.rejectedByName || '',
+    submittedAt: sub.createdAt
   }
 }
 
@@ -497,14 +836,50 @@ function formatAchievement(ach) {
   return {
     id: ach._id,
     userId: ach.userId,
+    userName: ach.userName || '',
+    userAvatar: ach.userAvatar || '',
     taskId: ach.taskId,
     taskTitle: ach.taskTitle,
+    taskDescription: ach.taskDescription || '',
+    starLevel: ach.starLevel,
+    pointsReward: ach.pointsReward,
     score: ach.score,
     comment: ach.comment,
-    starLevel: ach.starLevel,
-    pointsEarned: ach.pointsEarned,
+    certifierId: ach.certifierId || '',
+    certifierName: ach.certifierName || '',
+    submissionContent: ach.submissionContent || '',
+    submissionImages: ach.submissionImages || [],
     certifiedAt: ach.certifiedAt,
-    certifiedBy: ach.certifiedBy
+    completedAt: ach.certifiedAt,
+    createdAt: ach.createdAt
+  }
+}
+
+// ========== Notification 处理（Mock 模式下仅记录，不真发）==========
+function handleNotification(data, db) {
+  switch (data.action) {
+    case 'sendSubscribeMessage': {
+      const record = {
+        _id: genId('nr'),
+        userId: data.userId || '',
+        openid: data.touser,
+        templateId: data.templateId || '',
+        scene: data.scene,
+        taskId: data.taskId || '',
+        achievementId: data.achievementId || '',
+        status: 'sent',
+        result: { mock: true },
+        createdAt: Date.now()
+      }
+      db.notificationRecords.unshift(record)
+      saveDB(db)
+      return { code: 0, message: 'Mock 消息已记录' }
+    }
+    case 'sendDeadlineReminders': {
+      return { code: 0, message: 'Mock 截止提醒已跳过', data: { sent: 0, failed: 0 } }
+    }
+    default:
+      throw { code: -1, message: `Unknown notification action: ${data.action}` }
   }
 }
 
@@ -528,6 +903,9 @@ function mockCall(name, data = {}) {
             break
           case 'points':
             result = handlePoints(data, db)
+            break
+          case 'notification':
+            result = handleNotification(data, db)
             break
           default:
             throw { code: -1, message: `Unknown function: ${name}` }

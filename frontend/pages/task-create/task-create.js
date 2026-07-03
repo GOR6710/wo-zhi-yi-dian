@@ -1,5 +1,7 @@
 const { checkLogin } = require('../../utils/auth')
 const { taskApi } = require('../../services/api')
+const { requestSubscribeMessage } = require('../../utils/cloud')
+const { TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_DEADLINE } = require('../../config/notification')
 
 Page({
   data: {
@@ -60,6 +62,8 @@ Page({
         deadline: deadline || null
       })
       wx.showToast({ title: '发布成功', icon: 'success' })
+      // 领导发布任务时引导开启被认领/提交提醒
+      requestSubscribeMessage([TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_DEADLINE].filter(Boolean))
       setTimeout(() => wx.navigateBack(), 1500)
     } catch (err) {
       console.error('[handleSubmit] error:', err)

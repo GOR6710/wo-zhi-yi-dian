@@ -57,6 +57,12 @@ exports.main = async (event, context) => {
         return await submitTask(user, event)
       case 'listPending':
         return await listPendingTasks(user, event)
+      case 'update':
+        return await updateTask(user, event)
+      case 'cancel':
+        return await cancelTask(user, event)
+      case 'getSubmissionHistory':
+        return await getSubmissionHistory(user, event)
       default:
         return { code: -1, message: `未知 action: ${action}` }
     }
@@ -211,18 +217,16 @@ async function getTaskDetail(user, event) {
     return { code: -1, message: '任务不存在' }
   }
 
-  // 如果任务已提交，获取提交记录
-  let submission = null
-  if (task.status === TASK_STATUS.PENDING || task.status === TASK_STATUS.COMPLETED) {
-    const { data: subs } = await db.collection('task_submissions')
-      .where({ task_id: taskId })
-      .orderBy('created_at', 'desc')
-      .limit(1)
-      .get()
-    if (subs.length > 0) {
-      submission = subs[0]
-    }
-  }
+  // 获取该任务的全部提交记录，按 sequence 倒序
+  const { data: submissions } = await db.collection('task_submissions')
+    .where({ task_id: taskId })
+    .orderBy('sequence', 'desc')
+    .limit(50)
+    .get()
+
+  // 当前提交为最新一条（兼容 V0.0.1 无 sequence 的老数据）
+  const currentSubmission = submissions.length > 0 ? submissions[0] : null
+  const submissionHistory = submissions.map(formatSubmission)
 
   // 如果已完成，获取成就记录
   let achievement = null
@@ -240,12 +244,8 @@ async function getTaskDetail(user, event) {
     code: 0,
     data: {
       ...formatTask(task),
-      submission: submission ? {
-        id: submission._id,
-        content: submission.content,
-        images: submission.images || [],
-        submittedAt: submission.created_at
-      } : null,
+      submission: currentSubmission ? formatSubmission(currentSubmission) : null,
+      submissionHistory,
       achievement: achievement ? {
         id: achievement._id,
         score: achievement.score,
@@ -288,6 +288,13 @@ async function claimTask(user, event) {
       claimed_at: db.serverDate(),
       updated_at: db.serverDate()
     }
+  })
+
+  // 异步通知发布者（不阻塞主流程）
+  sendNotificationAsync('task_claimed', task, task.publisher_id, {
+    thing1: task.title,
+    name2: user.nickname || '员工',
+    time3: formatTime(new Date())
   })
 
   return {
@@ -336,7 +343,7 @@ async function unclaimTask(user, event) {
   }
 }
 
-// ========== 提交完成凭证 ==========
+// ========== 提交完成凭证（V0.0.2 支持多次提交） ==========
 
 async function submitTask(user, event) {
   const { taskId, content, images } = event
@@ -358,12 +365,18 @@ async function submitTask(user, event) {
     return { code: -1, message: '只能提交自己认领的任务' }
   }
 
-  if (task.status !== TASK_STATUS.IN_PROGRESS) {
+  // V0.0.2：进行中 或 待认证（被驳回后重新提交）均可追加提交
+  if (![TASK_STATUS.IN_PROGRESS, TASK_STATUS.PENDING].includes(task.status)) {
     return { code: -1, message: '任务当前状态不可提交' }
   }
 
-  // 0.0.1版本：一次提交即进入认证流程
   const imgList = Array.isArray(images) ? images.slice(0, 3) : []
+
+  // 计算本次是第几次提交
+  const { total: existingCount } = await db.collection('task_submissions')
+    .where({ task_id: taskId })
+    .count()
+  const sequence = existingCount + 1
 
   // 创建提交记录
   const { _id: submissionId } = await db.collection('task_submissions').add({
@@ -375,23 +388,37 @@ async function submitTask(user, event) {
       submitter_avatar: user.avatar || '',
       content: content.trim(),
       images: imgList,
+      sequence,
+      status: 'pending',
+      reject_reason: '',
+      rejected_at: null,
+      rejected_by: '',
+      rejected_by_name: '',
       created_at: db.serverDate()
     }
   })
 
-  // 更新任务状态
+  // 更新任务状态为待认证，并指向最新提交
   await db.collection('tasks').doc(taskId).update({
     data: {
       status: TASK_STATUS.PENDING,
+      current_submission_id: submissionId,
       submitted_at: db.serverDate(),
       updated_at: db.serverDate()
     }
   })
 
+  // 异步通知发布者
+  sendNotificationAsync('task_submitted', task, task.publisher_id, {
+    thing1: task.title,
+    name2: user.nickname || '员工',
+    time3: formatTime(new Date())
+  })
+
   return {
     code: 0,
     message: '提交成功，等待认证',
-    data: { submissionId }
+    data: { submissionId, sequence }
   }
 }
 
@@ -416,6 +443,142 @@ async function listPendingTasks(user, event) {
   }
 }
 
+// ========== 编辑任务（仅 open 状态）==========
+
+async function updateTask(user, event) {
+  if (user.role !== 'leader') {
+    return { code: -1, message: '只有领导可以编辑任务' }
+  }
+
+  const { taskId, title, description, starLevel, deadline, pointsReward } = event
+  if (!taskId) {
+    return { code: -1, message: '缺少 taskId' }
+  }
+
+  const { data: task } = await db.collection('tasks').doc(taskId).get()
+    .catch(() => ({ data: null }))
+
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+
+  if (task.publisher_id !== user._id) {
+    return { code: -1, message: '只能编辑自己发布的任务' }
+  }
+
+  if (task.status !== TASK_STATUS.OPEN) {
+    return { code: -1, message: '只有未认领的任务可以编辑' }
+  }
+
+  const updateData = {}
+  if (title !== undefined) updateData.title = title.trim()
+  if (description !== undefined) updateData.description = description.trim()
+  if (starLevel !== undefined) {
+    const star = parseInt(starLevel)
+    if (isNaN(star) || star < 1 || star > 5) {
+      return { code: -1, message: '星级必须是1-5的整数' }
+    }
+    updateData.star_level = star
+  }
+  if (deadline !== undefined) updateData.deadline = deadline ? new Date(deadline) : null
+  if (pointsReward !== undefined) {
+    const reward = parseInt(pointsReward)
+    if (isNaN(reward) || reward <= 0) {
+      return { code: -1, message: '积分奖励必须大于0' }
+    }
+    updateData.points_reward = reward
+  }
+
+  if (Object.keys(updateData).length === 0) {
+    return { code: -1, message: '没有需要更新的字段' }
+  }
+
+  updateData.updated_at = db.serverDate()
+
+  await db.collection('tasks').doc(taskId).update({ data: updateData })
+
+  return {
+    code: 0,
+    message: '任务更新成功',
+    data: { taskId }
+  }
+}
+
+// ========== 撤销任务 ==========
+
+async function cancelTask(user, event) {
+  if (user.role !== 'leader') {
+    return { code: -1, message: '只有领导可以撤销任务' }
+  }
+
+  const { taskId, reason } = event
+  if (!taskId) {
+    return { code: -1, message: '缺少 taskId' }
+  }
+
+  const { data: task } = await db.collection('tasks').doc(taskId).get()
+    .catch(() => ({ data: null }))
+
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+
+  if (task.publisher_id !== user._id) {
+    return { code: -1, message: '只能撤销自己发布的任务' }
+  }
+
+  if (![TASK_STATUS.OPEN, TASK_STATUS.IN_PROGRESS, TASK_STATUS.PENDING].includes(task.status)) {
+    return { code: -1, message: '任务当前状态不可撤销' }
+  }
+
+  await db.collection('tasks').doc(taskId).update({
+    data: {
+      status: TASK_STATUS.CANCELLED,
+      cancelled_at: db.serverDate(),
+      cancelled_reason: reason ? reason.trim() : '',
+      updated_at: db.serverDate()
+    }
+  })
+
+  return {
+    code: 0,
+    message: '任务已撤销',
+    data: { taskId, status: TASK_STATUS.CANCELLED }
+  }
+}
+
+// ========== 获取提交历史 ==========
+
+async function getSubmissionHistory(user, event) {
+  const { taskId } = event
+  if (!taskId) {
+    return { code: -1, message: '缺少 taskId' }
+  }
+
+  const { data: task } = await db.collection('tasks').doc(taskId).get()
+    .catch(() => ({ data: null }))
+
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+
+  // 仅任务相关方可查看
+  if (task.publisher_id !== user._id && task.claimer_id !== user._id) {
+    return { code: -1, message: '无权查看该任务的提交历史' }
+  }
+
+  const { data: submissions } = await db.collection('task_submissions')
+    .where({ task_id: taskId })
+    .orderBy('sequence', 'desc')
+    .limit(50)
+    .get()
+
+  return {
+    code: 0,
+    data: submissions.map(formatSubmission)
+  }
+}
+
 // ========== 格式化任务 ==========
 
 function formatTask(task) {
@@ -435,9 +598,62 @@ function formatTask(task) {
     claimerAvatar: task.claimer_avatar,
     orgId: task.org_id,
     orgName: task.org_name,
+    currentSubmissionId: task.current_submission_id || '',
+    rejectedCount: task.rejected_count || 0,
+    cancelledAt: task.cancelled_at || null,
+    cancelledReason: task.cancelled_reason || '',
     createdAt: task.created_at,
     claimedAt: task.claimed_at,
     submittedAt: task.submitted_at,
     completedAt: task.completed_at
   }
+}
+
+// ========== 格式化提交记录 ==========
+
+function formatSubmission(sub) {
+  return {
+    id: sub._id,
+    taskId: sub.task_id,
+    sequence: sub.sequence || 1,
+    content: sub.content,
+    images: sub.images || [],
+    status: sub.status || 'pending',
+    rejectReason: sub.reject_reason || '',
+    rejectedAt: sub.rejected_at || null,
+    rejectedBy: sub.rejected_by_name || '',
+    submittedAt: sub.created_at
+  }
+}
+
+// ========== 通知辅助 ==========
+
+async function sendNotificationAsync(scene, task, recipientUserId, data) {
+  if (!recipientUserId) return
+  try {
+    const { data: recipient } = await db.collection('users').doc(recipientUserId).get().catch(() => ({ data: null }))
+    if (!recipient || !recipient.openid) return
+
+    cloud.callFunction({
+      name: 'notification',
+      data: {
+        action: 'sendSubscribeMessage',
+        scene,
+        taskId: task._id,
+        touser: recipient.openid,
+        page: `/pages/task-detail/task-detail?id=${task._id}`,
+        data,
+        userId: recipientUserId
+      }
+    }).catch(err => console.error('[sendNotificationAsync] error:', err))
+  } catch (err) {
+    console.error('[sendNotificationAsync] error:', err)
+  }
+}
+
+function formatTime(date) {
+  if (!date) return ''
+  const d = date instanceof Date ? date : new Date(date)
+  if (isNaN(d.getTime())) return ''
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }

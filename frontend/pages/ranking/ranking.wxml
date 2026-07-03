@@ -1,0 +1,85 @@
+<!-- pages/ranking/ranking.wxml -->
+<view class="page-padded-top">
+  <!-- 类型 Tab -->
+  <view class="tab-bar type-tab">
+    <view
+      wx:for="{{typeList}}"
+      wx:key="value"
+      class="tab-item {{type === item.value ? 'tab-item--active' : ''}}"
+      bindtap="onTypeChange"
+      data-value="{{item.value}}"
+    >
+      {{item.label}}
+    </view>
+  </view>
+
+  <!-- 周期 Tab -->
+  <view class="tab-bar period-tab">
+    <view
+      wx:for="{{periodList}}"
+      wx:key="value"
+      class="tab-item {{period === item.value ? 'tab-item--active' : ''}}"
+      bindtap="onPeriodChange"
+      data-value="{{item.value}}"
+    >
+      {{item.label}}
+    </view>
+  </view>
+
+  <!-- 列表 -->
+  <skeleton wx:if="{{loading && list.length === 0}}" type="card" count="6"></skeleton>
+
+  <view class="rank-list" wx:if="{{!loading || list.length > 0}}">
+    <view
+      wx:for="{{list}}"
+      wx:key="userId"
+      class="rank-item {{item.userId === currentUserId ? 'rank-item--self' : ''}}"
+    >
+      <view class="rank-number">
+        <text wx:if="{{item.rank <= 3}}" class="rank-medal-emoji rank-medal-emoji--{{item.rank}}">
+          {{item.rank === 1 ? '🥇' : (item.rank === 2 ? '🥈' : '🥉')}}
+        </text>
+        <text wx:else>{{item.rank}}</text>
+      </view>
+
+      <image class="rank-avatar" src="{{item.avatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+
+      <view class="rank-info">
+        <view class="rank-name">{{item.nickname}}</view>
+      </view>
+
+      <view class="rank-score">
+        <text class="score-value">{{item.score}}</text>
+        <text class="score-unit">{{type === 'points' ? '积分' : '成就'}}</text>
+      </view>
+    </view>
+
+    <view class="loading-tip" wx:if="{{listLoading}}">加载中...</view>
+    <view class="loading-tip" wx:if="{{!hasMore && list.length > 0}}">— 已经到底了 —</view>
+  </view>
+
+  <empty-state
+    wx:if="{{!loading && list.length === 0}}"
+    icon="榜"
+    text="暂无排行榜数据"
+  ></empty-state>
+
+  <!-- 我的排名 -->
+  <view class="my-rank-bar" wx:if="{{myRank.rank > 0}}">
+    <view class="my-rank-item">
+      <view class="rank-number">
+        <text wx:if="{{myRank.rank <= 3}}" class="rank-medal-text rank-medal-text--{{myRank.rank}}">{{myRank.rank}}</text>
+        <text wx:else>{{myRank.rank}}</text>
+      </view>
+      <image class="rank-avatar" src="{{currentUser.avatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+      <view class="rank-info">
+        <view class="rank-name">{{currentUser.nickname || '我'}}</view>
+        <view class="rank-desc text-secondary">{{type === 'points' ? '我的积分' : '我的成就'}}</view>
+      </view>
+      <view class="rank-score">
+        <text class="score-value">{{myRank.score}}</text>
+        <text class="score-unit">{{type === 'points' ? '积分' : '成就'}}</text>
+      </view>
+    </view>
+  </view>
+</view>

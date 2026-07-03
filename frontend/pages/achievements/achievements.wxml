@@ -1,7 +1,9 @@
 <!-- pages/achievements/achievements.wxml · 严格对齐设计稿 -->
 <view>
 
-  <view class="section-header">我的成就</view>
+  <view class="section-header">我的成就
+    <text class="ranking-link" bindtap="goRanking">排行榜 ›</text>
+  </view>
 
   <!-- 统计卡片行 -->
   <view class="stats-row">
@@ -32,7 +34,7 @@
   <!-- 空状态 -->
   <empty-state
     wx:if="{{!loading && achievements.length === 0}}"
-    icon="成"
+    iconImage="/assets/icons/empty-achievements.png"
     text="还没有成就记录"
     subText="完成任务获得认证后，成就将显示在这里"
   ></empty-state>

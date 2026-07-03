@@ -1,0 +1,9 @@
+{
+  "name": "notification",
+  "version": "1.0.0",
+  "description": "订阅消息发送与截止提醒",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "^3.0.4"
+  }
+}

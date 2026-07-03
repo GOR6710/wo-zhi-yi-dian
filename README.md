@@ -21,7 +21,9 @@ wo-zhi-yi-dian/
 │   │   ├── task-submit/         # 提交完成凭证（员工端）
 │   │   ├── task-certify/        # 成就认证与评分（领导端）
 │   │   ├── achievements/        # 我的成就（tabbar）
-│   │   └── profile/             # 个人中心（tabbar）
+│   │   ├── profile/             # 个人中心（tabbar）
+│   │   ├── ranking/             # 排行榜（V0.0.2）
+│   │   └── achievement-detail/  # 成就详情与分享海报（V0.0.2）
 │   ├── components/              # 自定义组件
 │   │   ├── task-card/           # 任务卡片
 │   │   ├── achievement-card/    # 成就卡片
@@ -38,9 +40,10 @@ wo-zhi-yi-dian/
 │   ├── cloudfunctions/          # 云函数
 │   │   ├── init-database/       # 数据库初始化（首次部署运行）
 │   │   ├── auth/                # 微信登录与用户体系
-│   │   ├── tasks/               # 任务管理（发布/认领/提交/查询）
-│   │   ├── achievements/        # 成就认证与评分
-│   │   └── points/              # 积分记录与流水
+│   │   ├── tasks/               # 任务管理（发布/认领/提交/查询/编辑/撤销）
+│   │   ├── achievements/        # 成就认证、评分、驳回、分享卡片
+│   │   ├── points/              # 积分记录、流水、排行榜
+│   │   └── notification/        # 订阅消息发送与截止提醒（V0.0.2）
 │   └── database/
 │       └── init.js              # 集合与索引定义
 │
@@ -57,6 +60,27 @@ wo-zhi-yi-dian/
 | 后端 | 腾讯云 CloudBase | 云函数 + 云数据库 + 云存储 |
 | 认证 | 微信登录 | wx.cloud 自动注入 openid |
 | 存储 | CloudBase 云存储 | 提交凭证图片存储 |
+| 消息 | 微信订阅消息 | 关键节点任务提醒 |
+
+## 0.0.2 版本功能
+
+### 新增能力
+
+1. **任务驳回与重新提交** — 领导可驳回员工提交并填写原因，员工补充材料后再次提交
+2. **多次进度提交历史** — 一个任务支持多次提交，形成完整沟通记录
+3. **排行榜** — 积分榜 / 成就榜，支持本周 / 本月 / 总榜
+4. **成就分享海报** — 使用 canvas 生成成就卡片，支持保存相册和分享
+5. **订阅消息提醒** — 任务被认领、提交、驳回、认证通过及截止前 24 小时自动提醒
+6. **任务编辑 / 撤销** — 领导可编辑未认领任务，可撤销已发布任务
+
+### 0.0.2 前置条件
+
+- 在微信小程序后台申请以下订阅消息模板，并将模板 ID 填入 `frontend/config/notification.js` 与 `cloudbaserc.json` 环境变量：
+  - 任务被认领
+  - 任务被提交
+  - 任务被驳回
+  - 任务认证通过
+  - 任务即将截止
 
 ## 0.0.1 版本功能
 
@@ -110,9 +134,24 @@ tcb fn deploy auth
 tcb fn deploy tasks
 tcb fn deploy achievements
 tcb fn deploy points
+# 部署 notification 云函数（V0.0.2 新增）
+tcb fn deploy notification
 ```
 
-### 3. 初始化数据库
+### 3. 配置订阅消息模板（V0.0.2 新增）
+
+1. 登录 [微信小程序后台](https://mp.weixin.qq.com)
+2. 进入「功能」→「订阅消息」，申请以下模板：
+   - 任务被认领
+   - 任务被提交
+   - 任务被驳回
+   - 任务认证通过
+   - 任务即将截止
+3. 将模板 ID 填入：
+   - `frontend/config/notification.js`（前端授权用）
+   - `cloudbaserc.json` 中 `notification` 云函数的环境变量（后端发送用）
+
+### 4. 初始化数据库
 
 在 CloudBase 控制台或通过 CLI 运行 `init-database` 云函数，创建所有集合和索引。
 
@@ -161,9 +200,10 @@ tcb fn deploy points
 | organizations | 企业/组织表 |
 | users | 用户表（openid, role, points） |
 | tasks | 任务表（状态机驱动） |
-| task_submissions | 任务提交记录 |
+| task_submissions | 任务提交记录（支持多次提交，V0.0.2） |
 | achievements | 成就记录 |
 | point_transactions | 积分流水 |
+| notification_records | 订阅消息发送记录（V0.0.2） |
 
 ## 版本计划
 

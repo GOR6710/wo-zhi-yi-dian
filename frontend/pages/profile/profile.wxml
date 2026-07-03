@@ -48,30 +48,37 @@
 
   <!-- 菜单1 -->
   <view class="menu-list">
+    <view class="menu-item" bindtap="goRanking">
+      <view class="menu-left">
+        <image class="menu-icon" src="/assets/icons/menu-points.png" mode="aspectFit"></image>
+        <text class="menu-text">排行榜</text>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
     <view class="menu-item" bindtap="goPointsHistory">
       <view class="menu-left">
-        <view class="menu-icon" style="color:var(--color-primary);">积</view>
+        <image class="menu-icon" src="/assets/icons/menu-points.png" mode="aspectFit"></image>
         <text class="menu-text">积分记录</text>
       </view>
       <text class="menu-arrow">›</text>
     </view>
     <view class="menu-item" bindtap="goMyTasks" wx:if="{{user.role === 'leader'}}">
       <view class="menu-left">
-        <view class="menu-icon" style="color:var(--color-success);">任</view>
+        <image class="menu-icon" src="/assets/icons/menu-tasks.png" mode="aspectFit"></image>
         <text class="menu-text">我发布的任务</text>
       </view>
       <text class="menu-arrow">›</text>
     </view>
     <view class="menu-item" bindtap="goClaimedTasks" wx:if="{{user.role === 'employee'}}">
       <view class="menu-left">
-        <view class="menu-icon" style="color:var(--color-success);">任</view>
+        <image class="menu-icon" src="/assets/icons/menu-tasks.png" mode="aspectFit"></image>
         <text class="menu-text">我认领的任务</text>
       </view>
       <text class="menu-arrow">›</text>
     </view>
     <view class="menu-item" bindtap="goPending" wx:if="{{user.role === 'leader'}}">
       <view class="menu-left">
-        <view class="menu-icon" style="color:var(--color-warning);">认</view>
+        <image class="menu-icon" src="/assets/icons/menu-certify.png" mode="aspectFit"></image>
         <text class="menu-text">认证管理</text>
         <view class="badge-sm" wx:if="{{pendingCount > 0}}">{{pendingCount}}</view>
       </view>
@@ -83,14 +90,14 @@
   <view class="menu-list">
     <view class="menu-item" bindtap="editProfile">
       <view class="menu-left">
-        <view class="menu-icon" style="color:var(--color-info);">编</view>
+        <image class="menu-icon" src="/assets/icons/menu-edit.png" mode="aspectFit"></image>
         <text class="menu-text">编辑资料</text>
       </view>
       <text class="menu-arrow">›</text>
     </view>
     <view class="menu-item" bindtap="switchRole">
       <view class="menu-left">
-        <view class="menu-icon" style="color:var(--color-info);">切</view>
+        <image class="menu-icon" src="/assets/icons/menu-switch.png" mode="aspectFit"></image>
         <text class="menu-text">切换角色</text>
       </view>
       <text class="text-secondary">{{roleText}}</text>
@@ -98,7 +105,7 @@
     </view>
     <view class="menu-item" bindtap="goHelp">
       <view class="menu-left">
-        <view class="menu-icon" style="color:var(--color-info);">帮</view>
+        <image class="menu-icon" src="/assets/icons/menu-help.png" mode="aspectFit"></image>
         <text class="menu-text">帮助与反馈</text>
       </view>
       <text class="menu-arrow">›</text>
@@ -110,7 +117,7 @@
     <button class="btn-ghost" bindtap="handleLogout">退出登录</button>
   </view>
 
-  <view class="version-text text-placeholder">我值一点 v0.0.1</view>
+  <view class="version-text text-placeholder">我值一点 v0.0.2</view>
 
   </view>
 

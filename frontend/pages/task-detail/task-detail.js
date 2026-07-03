@@ -1,5 +1,7 @@
 const { checkLogin, getCurrentUser } = require('../../utils/auth')
 const { taskApi } = require('../../services/api')
+const { requestSubscribeMessage } = require('../../utils/cloud')
+const { TEMPLATE_REJECTED, TEMPLATE_DEADLINE } = require('../../config/notification')
 
 Page({
   data: {
@@ -9,12 +11,21 @@ Page({
     stars: '',
     statusInfo: {},
     deadlineText: '',
+    statusText: {
+      pending: '待认证',
+      rejected: '已驳回',
+      accepted: '已通过',
+      completed: '已完成'
+    },
     // 权限控制
     showActions: false,
     canClaim: false,
     canSubmit: false,
     canUnclaim: false,
-    canCertify: false
+    canCertify: false,
+    canResubmit: false,
+    canEdit: false,
+    canCancel: false
   },
 
   onLoad(options) {
@@ -65,21 +76,34 @@ Page({
     const isClaimer = task.claimerId === user.userId
 
     let canClaim = false, canSubmit = false, canUnclaim = false, canCertify = false
+    let canResubmit = false, canEdit = false, canCancel = false
 
     if (task.status === 'open' && !isPublisher) {
       canClaim = true
     }
     if (task.status === 'in_progress' && isClaimer) {
-      canSubmit = true
+      if (task.rejectedCount > 0) {
+        canResubmit = true
+      } else {
+        canSubmit = true
+      }
       canUnclaim = true
     }
     if (task.status === 'pending' && isPublisher) {
       canCertify = true
     }
+    // 领导可编辑未认领任务
+    if (task.status === 'open' && isPublisher) {
+      canEdit = true
+    }
+    // 领导可撤销未完成的任务
+    if (['open', 'in_progress', 'pending'].includes(task.status) && isPublisher) {
+      canCancel = true
+    }
 
     this.setData({
-      showActions: canClaim || canSubmit || canUnclaim || canCertify,
-      canClaim, canSubmit, canUnclaim, canCertify
+      showActions: canClaim || canSubmit || canUnclaim || canCertify || canResubmit || canEdit || canCancel,
+      canClaim, canSubmit, canUnclaim, canCertify, canResubmit, canEdit, canCancel
     })
   },
 
@@ -94,6 +118,8 @@ Page({
           await taskApi.claim(this.data.taskId)
           wx.hideLoading()
           wx.showToast({ title: '认领成功', icon: 'success' })
+          // 员工认领任务时引导开启任务状态变更提醒
+          requestSubscribeMessage([TEMPLATE_REJECTED, TEMPLATE_DEADLINE].filter(Boolean))
           this.loadTask()
         } catch (err) {
           wx.hideLoading()
@@ -125,15 +151,55 @@ Page({
     wx.navigateTo({ url: `/pages/task-submit/task-submit?id=${this.data.taskId}` })
   },
 
+  goResubmit() {
+    wx.navigateTo({ url: `/pages/task-submit/task-submit?id=${this.data.taskId}&resubmit=1` })
+  },
+
   goCertify() {
     wx.navigateTo({ url: `/pages/task-certify/task-certify?mode=certify&id=${this.data.taskId}` })
   },
 
+  goEdit() {
+    wx.navigateTo({ url: `/pages/task-create/task-create?mode=edit&id=${this.data.taskId}` })
+  },
+
+  handleCancel() {
+    wx.showModal({
+      title: '撤销任务',
+      editable: true,
+      placeholderText: '请输入撤销原因（可选）',
+      success: async (res) => {
+        if (!res.confirm) return
+        try {
+          wx.showLoading({ title: '处理中...' })
+          await taskApi.cancel(this.data.taskId, res.content || '')
+          wx.hideLoading()
+          wx.showToast({ title: '已撤销', icon: 'success' })
+          this.loadTask()
+        } catch (err) {
+          wx.hideLoading()
+        }
+      }
+    })
+  },
+
   previewImage(e) {
     const url = e.currentTarget.dataset.url
+    const submission = this.data.task.submission
     wx.previewImage({
       current: url,
-      urls: this.data.task.submission.images
+      urls: submission ? submission.images : []
+    })
+  },
+
+  previewHistoryImage(e) {
+    const { index, seq } = e.currentTarget.dataset
+    const history = this.data.task.submissionHistory || []
+    const item = history.find(h => String(h.sequence) === String(seq))
+    if (!item) return
+    wx.previewImage({
+      current: item.images[index],
+      urls: item.images
     })
   },
 
