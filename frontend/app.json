@@ -18,7 +18,12 @@
     "pages/pvp-create/pvp-create",
     "pages/pvp-detail/pvp-detail",
     "pages/pvp-rank/pvp-rank",
-    "pages/privacy/privacy"
+    "pages/privacy/privacy",
+    "pages/enterprise/overview/overview",
+    "pages/enterprise/tasks/tasks",
+    "pages/enterprise/approval/approval",
+    "pages/enterprise/ranking/ranking",
+    "pages/enterprise/ai/ai"
   ],
   "window": {
     "backgroundTextStyle": "light",

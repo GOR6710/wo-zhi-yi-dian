@@ -1,0 +1,64 @@
+<!--pages/enterprise/overview/overview.wxml-->
+<view class="container">
+  <!-- 头部 -->
+  <view class="header">
+    <view class="header-content">
+      <view class="title">让企业目标像游戏任务一样好玩</view>
+      <view class="subtitle">🏆 任务激励 × 📈 成长值 × 🥇 实体成就 × 🎯 目标市场 · 4 件套融合</view>
+    </view>
+    <view class="header-actions">
+      <button class="ai-btn" bindtap="onShowAIAdvice">🤖 AI 建议</button>
+      <button class="export-btn" bindtap="onExportReport">📥 导出报表</button>
+    </view>
+  </view>
+
+  <!-- 提示条 -->
+  <view class="hint">💡 提示：可点击侧栏 4 大模块切换，或右上角 🤖 AI 建议查看智能分析</view>
+
+  <!-- 标签页 -->
+  <view class="tabs">
+    <view class="tab {{activeTab === 'overview' ? 'active' : ''}}" data-tab="overview" bindtap="onTabChange">📊 数据总览</view>
+    <view class="tab {{activeTab === 'tasks' ? 'active' : ''}}" data-tab="tasks" bindtap="onTabChange">📋 任务管理</view>
+    <view class="tab {{activeTab === 'approval' ? 'active' : ''}}" data-tab="approval" bindtap="onTabChange">✅ 审批中心</view>
+    <view class="tab {{activeTab === 'ranking' ? 'active' : ''}}" data-tab="ranking" bindtap="onTabChange">🏆 排行榜</view>
+  </view>
+
+  <!-- KPI 网格 -->
+  <view class="kpi-grid">
+    <view wx:for="{{kpiData}}" wx:key="label" class="kpi-card {{item.color}}">
+      <view class="kpi-value">{{item.value}}</view>
+      <view class="kpi-label">{{item.label}}</view>
+      <view wx:if="{{item.subLabel}}" class="kpi-sub">{{item.subLabel}}</view>
+      <view class="kpi-trend {{item.trendType}}">{{item.trend}} vs 上周</view>
+    </view>
+  </view>
+
+  <!-- 图表网格 -->
+  <view class="chart-grid">
+    <!-- 任务完成趋势 -->
+    <view class="chart-card">
+      <view class="chart-title">📈 任务完成趋势（最近 7 天）</view>
+      <view class="chart-bars">
+        <view wx:for="{{taskTrend}}" wx:key="label" class="chart-bar">
+          <view class="chart-bar-fill" style="height: {{item.value / 125 * 100}}%;">
+            <view class="chart-bar-val">{{item.value}}</view>
+          </view>
+          <view class="chart-bar-label">{{item.label}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 成长值发放 -->
+    <view class="chart-card">
+      <view class="chart-title">💎 成长值发放（最近 6 月）</view>
+      <view class="chart-bars">
+        <view wx:for="{{growthTrend}}" wx:key="label" class="chart-bar">
+          <view class="chart-bar-fill purple" style="height: {{item.value / 70000 * 100}}%;">
+            <view class="chart-bar-val">{{Math.floor(item.value / 1000)}}k</view>
+          </view>
+          <view class="chart-bar-label">{{item.label}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

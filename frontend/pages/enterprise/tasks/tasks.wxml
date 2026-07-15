@@ -1,0 +1,50 @@
+<!--pages/enterprise/tasks/tasks.wxml-->
+<view class="container">
+  <!-- 头部 -->
+  <view class="header">
+    <view class="header-content">
+      <view class="title">让企业目标像游戏任务一样好玩</view>
+      <view class="subtitle">🏆 任务激励 × 📈 成长值 × 🥇 实体成就 × 🎯 目标市场 · 4 件套融合</view>
+    </view>
+    <view class="header-actions">
+      <button class="ai-btn" bindtap="onShowAIAdvice">🤖 AI 建议</button>
+      <button class="export-btn" bindtap="onExportReport">📥 导出报表</button>
+    </view>
+  </view>
+
+  <!-- 提示条 -->
+  <view class="hint">💡 提示：可点击侧栏 4 大模块切换，或右上角 🤖 AI 建议查看智能分析</view>
+
+  <!-- 标签页 -->
+  <view class="tabs">
+    <view class="tab {{activeTab === 'overview' ? 'active' : ''}}" data-tab="overview" bindtap="onTabChange">📊 数据总览</view>
+    <view class="tab {{activeTab === 'tasks' ? 'active' : ''}}" data-tab="tasks" bindtap="onTabChange">📋 任务管理</view>
+    <view class="tab {{activeTab === 'approval' ? 'active' : ''}}" data-tab="approval" bindtap="onTabChange">✅ 审批中心</view>
+    <view class="tab {{activeTab === 'ranking' ? 'active' : ''}}" data-tab="ranking" bindtap="onTabChange">🏆 排行榜</view>
+  </view>
+
+  <!-- 任务列表 -->
+  <view class="task-list">
+    <view wx:for="{{taskList}}" wx:key="id" class="task-item" data-id="{{item.id}}" bindtap="onViewTaskDetail">
+      <view class="task-header">
+        <view class="task-icon {{item.icon}}">{{item.icon === 'orange' ? '📋' : item.icon === 'green' ? '🌱' : item.icon === 'purple' ? '📚' : '🚀'}}</view>
+        <view class="task-meta">
+          <view class="task-name">{{item.name}}</view>
+          <view class="task-info">{{item.type}} · {{item.star}}星 · 发起人 {{item.initiator}}</view>
+        </view>
+        <view class="task-status {{item.status === '进行中' ? 'status-active' : 'status-done'}}">{{item.status}}</view>
+      </view>
+      <view class="task-progress">
+        <view class="progress-bar">
+          <view class="progress-fill" style="width: {{item.progress}}%;"></view>
+        </view>
+        <view class="progress-text">{{item.progressText}}</view>
+      </view>
+      <view class="task-footer">
+        <view class="task-reward">💰 {{item.reward}}</view>
+        <view class="task-participants">👥 {{item.participants}} 人认领</view>
+        <view class="task-time">⏰ {{item.remainingTime}}</view>
+      </view>
+    </view>
+  </view>
+</view>

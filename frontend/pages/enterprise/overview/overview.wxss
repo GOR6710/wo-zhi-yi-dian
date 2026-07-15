@@ -1,0 +1,238 @@
+/* pages/enterprise/overview/overview.wxss */
+
+/* 容器 */
+.container {
+  background-color: #fff;
+  min-height: 100vh;
+}
+
+/* 头部 */
+.header {
+  background: linear-gradient(135deg, #4c1d95, #7c3aed);
+  padding: 20rpx 30rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #fff;
+}
+
+.header-content {
+  flex: 1;
+  margin-right: 20rpx;
+}
+
+.title {
+  font-size: 32rpx;
+  font-weight: 700;
+  margin-bottom: 10rpx;
+}
+
+.subtitle {
+  font-size: 24rpx;
+  opacity: 0.9;
+}
+
+.header-actions {
+  display: flex;
+  gap: 20rpx;
+}
+
+.ai-btn {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  padding: 15rpx 30rpx;
+  border-radius: 8rpx;
+  font-size: 26rpx;
+  border: none;
+}
+
+.export-btn {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  padding: 15rpx 30rpx;
+  border-radius: 8rpx;
+  font-size: 26rpx;
+  border: none;
+}
+
+/* 提示条 */
+.hint {
+  background: rgba(255, 107, 53, 0.1);
+  border-left: 4rpx solid #ff6b35;
+  padding: 20rpx 30rpx;
+  font-size: 26rpx;
+  color: #fbbf24;
+  margin: 30rpx;
+  border-radius: 8rpx;
+}
+
+/* 标签页 */
+.tabs {
+  display: flex;
+  gap: 20rpx;
+  padding: 30rpx;
+  background: #fff;
+  margin: 0 30rpx;
+  border-radius: 12rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.05);
+}
+
+.tab {
+  padding: 20rpx 30rpx;
+  border-radius: 8rpx;
+  font-size: 26rpx;
+  color: #666;
+  background: #f5f5f7;
+  border: none;
+}
+
+.tab.active {
+  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* KPI 网格 */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30rpx;
+  padding: 30rpx;
+}
+
+.kpi-card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 40rpx 30rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
+  text-align: center;
+}
+
+.kpi-card.orange {
+  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+  color: #fff;
+}
+
+.kpi-card.purple {
+  background: linear-gradient(135deg, #7c3aed, #a78bfa);
+  color: #fff;
+}
+
+.kpi-card.green {
+  background: linear-gradient(135deg, #10b981, #34d399);
+  color: #fff;
+}
+
+.kpi-card.blue {
+  background: linear-gradient(135deg, #3b82f6, #60a5fa);
+  color: #fff;
+}
+
+.kpi-value {
+  font-size: 48rpx;
+  font-weight: 800;
+  margin-bottom: 10rpx;
+}
+
+.kpi-label {
+  font-size: 28rpx;
+  margin-bottom: 10rpx;
+}
+
+.kpi-sub {
+  font-size: 24rpx;
+  opacity: 0.8;
+  margin-bottom: 10rpx;
+}
+
+.kpi-trend {
+  font-size: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5rpx;
+}
+
+.kpi-trend.up {
+  color: #34d399;
+}
+
+.kpi-trend.down {
+  color: #ef4444;
+}
+
+/* 图表网格 */
+.chart-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30rpx;
+  padding: 30rpx;
+}
+
+.chart-card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
+}
+
+.chart-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-bottom: 40rpx;
+}
+
+.chart-bars {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  height: 300rpx;
+  gap: 20rpx;
+}
+
+.chart-bar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.chart-bar-fill {
+  width: 100%;
+  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+  border-radius: 8rpx 8rpx 0 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 20rpx;
+  position: relative;
+}
+
+.chart-bar-fill.purple {
+  background: linear-gradient(135deg, #7c3aed, #a78bfa);
+}
+
+.chart-bar-val {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #fff;
+  position: absolute;
+  top: -40rpx;
+}
+
+.chart-bar-label {
+  font-size: 22rpx;
+  color: #666;
+  margin-top: 20rpx;
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+  .kpi-grid,
+  .chart-grid {
+    grid-template-columns: 1fr;
+  }
+}

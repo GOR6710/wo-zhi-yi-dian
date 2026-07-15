@@ -1,0 +1,116 @@
+/* pages/enterprise/ai/ai.wxss */
+
+/* 容器 */
+.container {
+  background-color: #fff;
+  min-height: 100vh;
+}
+
+/* 头部 */
+.header {
+  background: linear-gradient(135deg, #4c1d95, #7c3aed);
+  padding: 20rpx 30rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #fff;
+}
+
+.header-content {
+  flex: 1;
+  margin-right: 20rpx;
+}
+
+.title {
+  font-size: 32rpx;
+  font-weight: 700;
+  margin-bottom: 10rpx;
+}
+
+.subtitle {
+  font-size: 24rpx;
+  opacity: 0.9;
+}
+
+.header-actions {
+  display: flex;
+  gap: 20rpx;
+}
+
+.refresh-btn {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  padding: 15rpx 30rpx;
+  border-radius: 8rpx;
+  font-size: 26rpx;
+  border: none;
+}
+
+/* 提示条 */
+.hint {
+  background: rgba(255, 107, 53, 0.1);
+  border-left: 4rpx solid #ff6b35;
+  padding: 20rpx 30rpx;
+  font-size: 26rpx;
+  color: #fbbf24;
+  margin: 30rpx;
+  border-radius: 8rpx;
+}
+
+/* AI 建议列表 */
+.ai-list {
+  padding: 30rpx;
+  display: grid;
+  gap: 30rpx;
+}
+
+.ai-item {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
+}
+
+.ai-item.analysis {
+  border-left: 8rpx solid #10b981;
+}
+
+.ai-item.suggestion {
+  border-left: 8rpx solid #ef4444;
+}
+
+.ai-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 20rpx;
+}
+
+.ai-content {
+  font-size: 26rpx;
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 30rpx;
+}
+
+.ai-detail-btn {
+  background: linear-gradient(135deg, #7c3aed, #a78bfa);
+  color: #fff;
+  padding: 20rpx 30rpx;
+  border-radius: 8rpx;
+  font-size: 26rpx;
+  border: none;
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20rpx;
+  }
+
+  .header-actions {
+    align-self: flex-end;
+  }
+}

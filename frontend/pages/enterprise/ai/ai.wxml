@@ -1,0 +1,25 @@
+<!--pages/enterprise/ai/ai.wxml-->
+<view class="container">
+  <!-- 头部 -->
+  <view class="header">
+    <view class="header-content">
+      <view class="title">让企业目标像游戏任务一样好玩</view>
+      <view class="subtitle">🏆 任务激励 × 📈 成长值 × 🥇 实体成就 × 🎯 目标市场 · 4 件套融合</view>
+    </view>
+    <view class="header-actions">
+      <button class="refresh-btn" bindtap="onRefresh">🔄 刷新</button>
+    </view>
+  </view>
+
+  <!-- 提示条 -->
+  <view class="hint">💡 提示：AI 会根据企业数据进行智能分析和建议，点击刷新获取最新分析结果</view>
+
+  <!-- AI 建议列表 -->
+  <view class="ai-list">
+    <view wx:for="{{aiAdvice}}" wx:key="id" class="ai-item {{item.type}}">
+      <view class="ai-title">{{item.title}}</view>
+      <view class="ai-content">{{item.content}}</view>
+      <button class="ai-detail-btn" data-id="{{item.id}}" bindtap="onShowDetail">查看详情</button>
+    </view>
+  </view>
+</view>
