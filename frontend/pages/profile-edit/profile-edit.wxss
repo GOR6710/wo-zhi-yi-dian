@@ -1,0 +1,84 @@
+/* pages/profile-edit/profile-edit.wxss */
+
+.edit-page {
+  padding: 40rpx 32rpx;
+}
+
+/* ===== 头像区 ===== */
+.avatar-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 48rpx;
+}
+
+.avatar-box {
+  position: relative;
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--color-primary-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-img {
+  width: 160rpx;
+  height: 160rpx;
+}
+
+.avatar-placeholder {
+  font-size: 64rpx;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.avatar-edit-badge {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.45);
+  color: #FFFFFF;
+  font-size: 22rpx;
+  text-align: center;
+  padding: 6rpx 0;
+}
+
+.avatar-tip {
+  font-size: 24rpx;
+  margin-top: 16rpx;
+}
+
+/* ===== 表单 ===== */
+.form-card {
+  background: var(--color-bg-card);
+  border-radius: var(--radius-xl);
+  padding: 32rpx;
+  box-shadow: var(--shadow-card);
+}
+
+.form-label {
+  font-size: 26rpx;
+  color: var(--color-text-secondary);
+  margin-bottom: 16rpx;
+}
+
+.form-input {
+  font-size: 32rpx;
+  color: var(--color-text);
+  background: var(--color-input-bg);
+  border-radius: var(--radius-sm);
+  padding: 20rpx 24rpx;
+}
+
+/* ===== 保存按钮 ===== */
+.save-wrap {
+  margin-top: 48rpx;
+}
+
+.save-btn {
+  width: 100%;
+}

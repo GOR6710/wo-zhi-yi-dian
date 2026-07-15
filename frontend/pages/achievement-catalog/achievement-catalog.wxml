@@ -1,0 +1,95 @@
+<!-- pages/achievement-catalog/achievement-catalog.wxml -->
+
+<!-- 收集进度 -->
+<view class="catalog-header">
+  <view class="catalog-progress">
+    <view class="catalog-progress__info">
+      <text class="catalog-progress__num">{{unlocked}}</text>
+      <text class="catalog-progress__sep">/</text>
+      <text class="catalog-progress__total">{{total}}</text>
+      <text class="catalog-progress__percent">{{percent}}%</text>
+    </view>
+    <view class="catalog-progress__bar">
+      <view class="catalog-progress__fill" style="width: {{percent}}%;"></view>
+    </view>
+  </view>
+
+  <!-- 稀有度统计 -->
+  <view class="rarity-row" wx:if="{{rarityStats.legend || rarityStats.epic || rarityStats.rare}}">
+    <view class="rarity-chip" wx:if="{{rarityStats.legend}}">
+      <text class="rarity-chip__dot" style="background: #FF9500;"></text>
+      <text>传说 {{rarityStats.legend.unlocked}}/{{rarityStats.legend.total}}</text>
+    </view>
+    <view class="rarity-chip" wx:if="{{rarityStats.epic}}">
+      <text class="rarity-chip__dot" style="background: #7C5CFC;"></text>
+      <text>史诗 {{rarityStats.epic.unlocked}}/{{rarityStats.epic.total}}</text>
+    </view>
+    <view class="rarity-chip" wx:if="{{rarityStats.rare}}">
+      <text class="rarity-chip__dot" style="background: #4A6CF7;"></text>
+      <text>稀有 {{rarityStats.rare.unlocked}}/{{rarityStats.rare.total}}</text>
+    </view>
+    <view class="rarity-chip" wx:if="{{rarityStats.common}}">
+      <text class="rarity-chip__dot" style="background: #9CA3AF;"></text>
+      <text>普通 {{rarityStats.common.unlocked}}/{{rarityStats.common.total}}</text>
+    </view>
+  </view>
+</view>
+
+<!-- 分类标签 -->
+<scroll-view class="category-tabs" scroll-x="true" enable-flex="true">
+  <view
+    class="category-tab {{activeCategory === item.key ? 'category-tab--active' : ''}}"
+    wx:for="{{categories}}"
+    wx:key="key"
+    data-key="{{item.key}}"
+    bindtap="switchCategory"
+  >
+    {{item.label}}
+  </view>
+</scroll-view>
+
+<!-- 成就网格 -->
+<view class="achievement-grid" wx:if="{{!loading}}">
+  <view
+    class="achievement-card {{!item.unlocked ? 'achievement-card--locked' : ''}}"
+    wx:for="{{filtered}}"
+    wx:key="_id"
+    data-item="{{item}}"
+    bindtap="onTapAchievement"
+  >
+    <!-- 图标区 -->
+    <view class="achievement-card__icon" style="background: {{item.unlocked ? item.rarityBg : '#F3F4F6'}};">
+      <text wx:if="{{item.unlocked}}">{{item.icon || '🏅'}}</text>
+      <text wx:else>🔒</text>
+    </view>
+
+    <!-- 稀有度标签 -->
+    <view class="achievement-card__rarity" style="color: {{item.unlocked ? item.rarityColor : '#9CA3AF'}}; background: {{item.unlocked ? item.rarityBg : '#F3F4F6'}};">
+      {{item.rarityLabel}}
+    </view>
+
+    <!-- 名称 -->
+    <view class="achievement-card__name">{{item.unlocked ? item.name : '???'}}</view>
+
+    <!-- 描述 -->
+    <view class="achievement-card__desc">
+      {{item.unlocked ? (item.description || '') : (item.unlock_condition || '未解锁')}}
+    </view>
+
+    <!-- 经验奖励 -->
+    <view class="achievement-card__exp" wx:if="{{item.unlocked && item.exp_reward}}">
+      +{{item.exp_reward}} EXP
+    </view>
+  </view>
+</view>
+
+<!-- 空状态 -->
+<view class="empty-state" wx:if="{{!loading && filtered.length === 0}}">
+  <view class="empty-state__icon">📭</view>
+  <view class="empty-state__text">暂无成就</view>
+</view>
+
+<!-- 加载中 -->
+<view class="loading-tip" wx:if="{{loading}}">加载中...</view>
+
+<view class="safe-bottom" style="height: 48rpx;"></view>

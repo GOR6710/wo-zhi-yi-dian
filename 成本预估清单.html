@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我值一点 · 成本预估清单</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --card-bg: #16213e;
+    --card-border: #0f3460;
+    --text: #e0e0e0;
+    --text-secondary: #a0a0b8;
+    --accent: #e94560;
+    --green: #00c853;
+    --orange: #ff9100;
+    --blue: #448aff;
+    --purple: #7c4dff;
+    --table-stripe: rgba(255,255,255,0.03);
+    --highlight: rgba(233, 69, 96, 0.1);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    padding: 40px 20px;
+  }
+  .container { max-width: 1000px; margin: 0 auto; }
+
+  h1 { font-size: 2rem; text-align: center; margin-bottom: 8px; color: #fff; }
+  .subtitle { text-align: center; color: var(--text-secondary); margin-bottom: 40px; font-size: 0.95rem; }
+
+  .section {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+  }
+  .section h2 {
+    font-size: 1.25rem;
+    color: #fff;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--accent);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section h3 {
+    font-size: 1.05rem;
+    color: var(--blue);
+    margin: 24px 0 12px;
+    padding-left: 12px;
+    border-left: 3px solid var(--blue);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 0.9rem;
+  }
+  th {
+    background: rgba(15, 52, 96, 0.5);
+    text-align: left;
+    padding: 10px 14px;
+    color: var(--blue);
+    font-weight: 600;
+    border-bottom: 2px solid var(--card-border);
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  tr:nth-child(even) td { background: var(--table-stripe); }
+  .price { color: var(--accent); font-weight: 700; white-space: nowrap; }
+  .price-green { color: var(--green); font-weight: 700; }
+  .price-orange { color: var(--orange); font-weight: 700; }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .badge-recommend { background: rgba(0,200,83,0.15); color: var(--green); }
+  .badge-minimum { background: rgba(255,145,0,0.15); color: var(--orange); }
+  .badge-note { background: rgba(124,77,255,0.15); color: var(--purple); }
+
+  .stage-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .stage-card {
+    background: rgba(15, 52, 96, 0.3);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+  }
+  .stage-card .stage-name { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 4px; }
+  .stage-card .stage-price { font-size: 1.6rem; font-weight: 800; color: var(--accent); margin: 8px 0; }
+  .stage-card .stage-desc { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; }
+
+  .summary-box {
+    background: linear-gradient(135deg, rgba(233,69,96,0.1), rgba(68,138,255,0.1));
+    border: 1px solid rgba(233,69,96,0.3);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-top: 16px;
+  }
+  .summary-box h3 { color: var(--accent); margin: 0 0 12px; padding: 0; border: none; }
+  .summary-box .big-price { font-size: 2.4rem; font-weight: 800; color: #fff; }
+  .summary-box .big-price small { font-size: 0.9rem; color: var(--text-secondary); font-weight: 400; }
+
+  .note-list { margin: 12px 0; padding-left: 20px; }
+  .note-list li { color: var(--text-secondary); font-size: 0.88rem; margin: 6px 0; }
+  .note-list li::marker { color: var(--accent); }
+
+  .fee-breakdown {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+  }
+  .fee-item {
+    flex: 1;
+    min-width: 160px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .fee-item .fee-label { font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px; }
+  .fee-item .fee-amount { font-size: 1.15rem; font-weight: 700; color: #fff; }
+
+  hr { border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 24px 0; }
+
+  @media (max-width: 768px) {
+    .stage-cards { grid-template-columns: 1fr; }
+    .fee-breakdown { flex-direction: column; }
+    .section { padding: 20px 16px; }
+    h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>💰 我值一点 · 上线成本预估清单</h1>
+  <p class="subtitle">覆盖 CloudBase 云服务、微信支付开通、付费功能及运维 —— 按发展阶段分档</p>
+
+  <!-- ===== 一、基础固定费用 ===== -->
+  <div class="section">
+    <h2>一、基础固定费用（不可省）</h2>
+    <table>
+      <tr>
+        <th>费用项目</th>
+        <th>金额</th>
+        <th>周期</th>
+        <th>说明</th>
+      </tr>
+      <tr>
+        <td>微信小程序认证费</td>
+        <td class="price">¥300</td>
+        <td>每年</td>
+        <td>微信官方强制收取，企业/个体工商户主体必需。未认证将影响被搜索和新版本发布。</td>
+      </tr>
+      <tr>
+        <td>域名注册（可选）</td>
+        <td class="price">¥60-100</td>
+        <td>每年</td>
+        <td>如需要 Web 管理后台或自定义 CDN 域名时需要。国内 .cn/.com.cn 域名。</td>
+      </tr>
+      <tr>
+        <td>SSL 证书（可选）</td>
+        <td class="price-green">免费</td>
+        <td>每年</td>
+        <td>CloudBase 自带 HTTPS，如使用自定义域名可从腾讯云申请免费 DV 证书。</td>
+      </tr>
+    </table>
+
+    <div class="fee-breakdown" style="margin-top:16px">
+      <div class="fee-item">
+        <div class="fee-label">第一年基础固定费用</div>
+        <div class="fee-amount">¥300 - 400</div>
+      </div>
+      <div class="fee-item">
+        <div class="fee-label">后续每年</div>
+        <div class="fee-amount">¥360 - 400</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 二、CloudBase 云服务 ===== -->
+  <div class="section">
+    <h2>二、CloudBase 云服务费用</h2>
+
+    <h3>2.1 套餐对比</h3>
+    <table>
+      <tr>
+        <th>对比维度</th>
+        <th><span class="badge badge-minimum">个人版</span></th>
+        <th><span class="badge badge-recommend">标准版 ★推荐</span></th>
+        <th>企业版</th>
+      </tr>
+      <tr>
+        <td>月费</td>
+        <td class="price-green">¥19.9</td>
+        <td class="price">¥199</td>
+        <td class="price">¥999</td>
+      </tr>
+      <tr>
+        <td>年费</td>
+        <td class="price-green">¥238.8</td>
+        <td class="price">¥2,388</td>
+        <td class="price">¥11,988</td>
+      </tr>
+      <tr>
+        <td>API 调用次数</td>
+        <td>20 万次/月</td>
+        <td>800 万次/月</td>
+        <td>5,000 万次/月</td>
+      </tr>
+      <tr>
+        <td>云存储容量</td>
+        <td>3 GB</td>
+        <td>100 GB</td>
+        <td>500 GB</td>
+      </tr>
+      <tr>
+        <td>云函数计算资源</td>
+        <td>15 万 CU/月</td>
+        <td>60 万 CU/月</td>
+        <td>150 万 CU/月</td>
+      </tr>
+      <tr>
+        <td>CDN 流量</td>
+        <td>10 GB/月</td>
+        <td>120 GB/月</td>
+        <td>600 GB/月</td>
+      </tr>
+      <tr>
+        <td>QPS</td>
+        <td>500</td>
+        <td>500</td>
+        <td>1,000</td>
+      </tr>
+      <tr>
+        <td>日志保存</td>
+        <td>2 小时</td>
+        <td>3 天</td>
+        <td>7 天</td>
+      </tr>
+      <tr>
+        <td style="color: var(--accent);">微信支付连接器</td>
+        <td style="color: var(--accent);">❌ 不支持</td>
+        <td style="color: var(--green);">✅ 支持</td>
+        <td style="color: var(--green);">✅ 支持</td>
+      </tr>
+      <tr>
+        <td style="color: var(--accent);">小程序手机号登录</td>
+        <td style="color: var(--accent);">❌ 不支持</td>
+        <td style="color: var(--green);">✅ 支持</td>
+        <td style="color: var(--green);">✅ 支持</td>
+      </tr>
+      <tr>
+        <td>企业身份源/自定义登录</td>
+        <td>❌</td>
+        <td>部分支持</td>
+        <td>✅</td>
+      </tr>
+      <tr>
+        <td>数据回档</td>
+        <td>❌</td>
+        <td>14 天</td>
+        <td>14 天</td>
+      </tr>
+      <tr>
+        <td>VPC 连接</td>
+        <td>❌</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+    </table>
+
+    <div class="note-list">
+      <li><strong>关键结论：开通微信支付至少需要标准版</strong>，个人版不支持微信支付连接器。</li>
+      <li>当前处于免费环境（3,000 资源点/月），小程序发布后需要在 15 天内转为付费套餐。</li>
+    </div>
+
+    <h3>2.2 超限按量付费单价（超出套餐后的费用）</h3>
+    <table>
+      <tr><th>计费项</th><th>单价</th></tr>
+      <tr><td>调用次数</td><td>¥0.5 / 万次</td></tr>
+      <tr><td>存储容量</td><td>¥0.1 / GB / 天</td></tr>
+      <tr><td>CDN 流量</td><td>¥0.21 / GB</td></tr>
+      <tr><td>外网出流量</td><td>¥0.8 / GB</td></tr>
+      <tr><td>CDN 回源流量</td><td>¥0.15 / GB</td></tr>
+      <tr><td>计算资源 (CU)</td><td>¥0.00011108 / CU</td></tr>
+    </table>
+  </div>
+
+  <!-- ===== 三、微信支付 ===== -->
+  <div class="section">
+    <h2>三、微信支付相关费用</h2>
+
+    <h3>3.1 开通微信支付</h3>
+    <table>
+      <tr><th>费用项目</th><th>金额</th><th>说明</th></tr>
+      <tr>
+        <td>微信支付商户入驻</td>
+        <td class="price-green">免费</td>
+        <td>开通商户号无需费用，但需企业资质（营业执照、对公账户等）。</td>
+      </tr>
+      <tr>
+        <td>商户号年费</td>
+        <td class="price-green">免费</td>
+        <td>微信支付商户号无年费。</td>
+      </tr>
+    </table>
+
+    <h3>3.2 交易手续费</h3>
+    <table>
+      <tr>
+        <th>场景</th>
+        <th>标准费率</th>
+        <th>优惠费率</th>
+        <th>适用说明</th>
+      </tr>
+      <tr>
+        <td>小程序内虚拟支付<br><small>（积分充值、会员订阅等）</small></td>
+        <td class="price">0.6%</td>
+        <td class="price-green">0.3% ~ 0.38%</td>
+        <td>根据行业类目不同，可申请优惠费率。教育/企业服务类目通常可低至 0.38%。</td>
+      </tr>
+      <tr>
+        <td>企业转账到用户<br><small>（积分提现等，需要时开通）</small></td>
+        <td class="price">0.1%</td>
+        <td>—</td>
+        <td>最低 ¥0.1/笔，单笔最高 ¥25。企业付款到零钱需额外开通。</td>
+      </tr>
+    </table>
+
+    <h3>3.3 手续费成本测算</h3>
+    <div class="fee-breakdown">
+      <div class="fee-item">
+        <div class="fee-label">月流水 ¥5,000（初期）</div>
+        <div class="fee-amount">¥15 - 30<span style="font-size:0.7rem;font-weight:400;color:var(--text-secondary)"> / 月</span></div>
+      </div>
+      <div class="fee-item">
+        <div class="fee-label">月流水 ¥5 万（增长期）</div>
+        <div class="fee-amount">¥150 - 300<span style="font-size:0.7rem;font-weight:400;color:var(--text-secondary)"> / 月</span></div>
+      </div>
+      <div class="fee-item">
+        <div class="fee-label">月流水 ¥50 万（成熟期）</div>
+        <div class="fee-amount">¥1,500 - 3,000<span style="font-size:0.7rem;font-weight:400;color:var(--text-secondary)"> / 月</span></div>
+      </div>
+    </div>
+
+    <div class="note-list">
+      <li>结算周期一般为 T+1（第二个工作日到账）。</li>
+      <li>手续费按实际交易金额计算，无交易则不产生费用。</li>
+      <li>建议在入驻时申请优惠费率（0.38%），可显著降低运营成本。</li>
+    </div>
+  </div>
+
+  <!-- ===== 四、按阶段分档预估 ===== -->
+  <div class="section">
+    <h2>四、按发展阶段分档预估</h2>
+
+    <div class="stage-cards">
+      <div class="stage-card">
+        <div class="stage-name">🚀 初期（0-3个月）</div>
+        <div class="stage-price">¥740<span style="font-size:0.8rem;font-weight:400"> / 年</span></div>
+        <div class="stage-desc">
+          个人版 + 微信认证<br>
+          10-50 家企业试用<br>
+          不含微信支付
+        </div>
+      </div>
+      <div class="stage-card">
+        <div class="stage-name">📈 增长期（3-12个月）</div>
+        <div class="stage-price">¥3,100<span style="font-size:0.8rem;font-weight:400"> / 年</span></div>
+        <div class="stage-desc">
+          标准版 + 微信认证<br>
+          微信支付开通<br>
+          100-500 家企业
+        </div>
+      </div>
+      <div class="stage-card">
+        <div class="stage-name">🏢 成熟期（1年+）</div>
+        <div class="stage-price">¥13,300<span style="font-size:0.8rem;font-weight:400"> / 年</span></div>
+        <div class="stage-desc">
+          企业版 + 微信认证<br>
+          数据回档 / VPC<br>
+          1000+ 家企业
+        </div>
+      </div>
+    </div>
+
+    <h3>详细分档预估</h3>
+    <table>
+      <tr>
+        <th>费用项目</th>
+        <th>初期（MVP/内测）</th>
+        <th>增长期（上线运营）</th>
+        <th>成熟期（规模化）</th>
+      </tr>
+      <tr>
+        <td>CloudBase 套餐</td>
+        <td>个人版 ¥238.8/年</td>
+        <td>标准版 ¥2,388/年</td>
+        <td>企业版 ¥11,988/年</td>
+      </tr>
+      <tr>
+        <td>微信小程序认证</td>
+        <td>¥300/年</td>
+        <td>¥300/年</td>
+        <td>¥300/年</td>
+      </tr>
+      <tr>
+        <td>域名（管理后台）</td>
+        <td>暂不需要 ¥0</td>
+        <td>¥60-100/年</td>
+        <td>¥100/年</td>
+      </tr>
+      <tr>
+        <td>微信支付手续费<br><small>（按月流水 ¥5,000 估算）</small></td>
+        <td>未开通 ¥0</td>
+        <td>¥180-360/年</td>
+        <td>按流水递增</td>
+      </tr>
+      <tr>
+        <td>短信资源包<br><small>（验证码/通知，可选）</small></td>
+        <td>¥0</td>
+        <td>¥0-470/年<br><small>（1000条起 ¥50）</small></td>
+        <td>¥470-4,200/年</td>
+      </tr>
+      <tr style="background: rgba(233,69,96,0.08);">
+        <td><strong>合计（年费）</strong></td>
+        <td class="price-green"><strong>≈ ¥540</strong></td>
+        <td class="price"><strong>≈ ¥3,100</strong></td>
+        <td class="price"><strong>≈ ¥15,000+</strong></td>
+      </tr>
+      <tr style="background: rgba(233,69,96,0.08);">
+        <td><strong>折合月均</strong></td>
+        <td class="price-green"><strong>≈ ¥45</strong></td>
+        <td class="price"><strong>≈ ¥258</strong></td>
+        <td class="price"><strong>≈ ¥1,250+</strong></td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- ===== 五、付费功能开发相关 ===== -->
+  <div class="section">
+    <h2>五、付费功能开发相关成本</h2>
+
+    <table>
+      <tr><th>付费功能</th><th>依赖条件</th><th>额外云服务成本</th><th>说明</th></tr>
+      <tr>
+        <td>积分充值（微信支付）</td>
+        <td>标准版套餐 + 微信商户号</td>
+        <td class="price-green">无额外固定成本</td>
+        <td>手续费 0.38%-0.6%。需开发支付云函数 + 前端收银台页面。</td>
+      </tr>
+      <tr>
+        <td>企业 SaaS 订阅付费</td>
+        <td>标准版套餐 + 微信商户号</td>
+        <td class="price-green">无额外固定成本</td>
+        <td>按企业按月/按年收费。需开发订阅管理 + 到期提醒 + 自动续费。</td>
+      </tr>
+      <tr>
+        <td>企业 Web 管理后台</td>
+        <td>标准版套餐（VPC 连接）</td>
+        <td>CloudRun 容器约 ¥0.055/核·时</td>
+        <td>如需独立后端服务，使用 CloudRun 部署。2核4G 月均约 ¥80。</td>
+      </tr>
+      <tr>
+        <td>短信验证码</td>
+        <td>标准版套餐</td>
+        <td>¥50/1000条</td>
+        <td>登录验证、重要通知。初期可不需要，用微信授权即可。</td>
+      </tr>
+      <tr>
+        <td>AI 能力（智能认证/推荐）</td>
+        <td>标准版套餐</td>
+        <td>按 Token 计费</td>
+        <td>CloudBase 内置模型。例如混元：¥0.5/百万 Token 输入，轻度使用月均几元。</td>
+      </tr>
+      <tr>
+        <td>证书/勋章图片生成</td>
+        <td>任何版本</td>
+        <td class="price-green">无额外成本</td>
+        <td>前端 Canvas 生成（已实现的分享海报），不消耗云资源。</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- ===== 六、成本优化建议 ===== -->
+  <div class="section">
+    <h2>六、成本优化建议</h2>
+    <table>
+      <tr><th>优化方向</th><th>措施</th><th>预估节省</th></tr>
+      <tr>
+        <td>利用免费额度</td>
+        <td>新账号可创建1个免费环境（3000资源点/月）。MVP 阶段先用免费环境跑通流程。</td>
+        <td class="price-green">¥240-2,400/年</td>
+      </tr>
+      <tr>
+        <td>申请优惠费率</td>
+        <td>微信支付商户入驻时申请优惠费率（目标 0.38%），可降低 37% 手续费。</td>
+        <td class="price-green">约 ¥1,100/年<br><small>（月流水5万时）</small></td>
+      </tr>
+      <tr>
+        <td>开启静默资源</td>
+        <td>个人版 MySQL 数据库默认自动暂停，按需开启可减少闲置消耗。</td>
+        <td class="price-green">少量</td>
+      </tr>
+      <tr>
+        <td>用 CDN 缓存</td>
+        <td>前端资源和图片走 CDN，减少云函数调用和回源流量。</td>
+        <td class="price-green">30-50% 流量费</td>
+      </tr>
+      <tr>
+        <td>按需升级</td>
+        <td>不要在用户量起来之前急着升级套餐。从个人版→标准版→企业版逐步升级。</td>
+        <td class="price-green">避免提前支出</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- ===== 汇总 ===== -->
+  <div class="summary-box">
+    <h3>📊 总结</h3>
+    <p style="color: var(--text-secondary); margin-bottom: 16px;">
+      以下是「我值一点」小程序从开发到上线运营的完整成本预估（不含人工开发成本）：
+    </p>
+
+    <table>
+      <tr>
+        <td style="border:none; padding:6px 14px; color: var(--text-secondary);">MVP 内测阶段（不含微信支付）</td>
+        <td style="border:none; padding:6px 14px;" class="big-price">≈ ¥45<span style="font-size:1rem;font-weight:400"> / 月</span></td>
+      </tr>
+      <tr>
+        <td style="border:none; padding:6px 14px; color: var(--text-secondary);">正式上线 + 微信支付</td>
+        <td style="border:none; padding:6px 14px;" class="big-price">≈ ¥258<span style="font-size:1rem;font-weight:400"> / 月</span></td>
+      </tr>
+      <tr>
+        <td style="border:none; padding:6px 14px; color: var(--text-secondary);">规模化运营（企业版）</td>
+        <td style="border:none; padding:6px 14px;" class="big-price">≈ ¥1,250+<span style="font-size:1rem;font-weight:400"> / 月</span></td>
+      </tr>
+    </table>
+
+    <hr>
+    <div class="note-list">
+      <li><strong>最低启动成本：</strong>第一年约 ¥540（个人版 + 微信认证），不含微信支付。</li>
+      <li><strong>含微信支付启动成本：</strong>第一年约 ¥3,100（标准版 + 微信认证 + 域名）。</li>
+      <li><strong>最大变量：</strong>微信支付手续费随流水增长，属可变成本。费率可从标准 0.6% 申请优惠至 0.38%。</li>
+      <li><strong>当前状态：</strong>项目使用免费环境（cloud1-d9g1vi6iq988ea801），小程序发布前需转为付费套餐。</li>
+      <li>以上不含：人工开发成本、设计成本、运营推广成本、ICP 备案费用（如有需要）。</li>
+    </div>
+  </div>
+
+  <p style="text-align:center; color: var(--text-secondary); font-size:0.82rem; margin-top: 32px;">
+    生成时间：2026年7月6日 · 基于腾讯云 CloudBase 及微信支付官方最新定价
+  </p>
+</div>
+
+</body>
+</html>

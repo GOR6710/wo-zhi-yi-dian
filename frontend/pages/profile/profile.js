@@ -1,61 +1,259 @@
-const { checkLogin, getCurrentUser, logout, updateRole, setProfile } = require('../../utils/auth')
-const { authApi, taskApi, achievementApi, pointApi } = require('../../services/api')
-const { uploadFile } = require('../../utils/cloud')
+// pages/profile/profile.js - V0.0.3 养成游戏风格个人中心
+const { checkLogin, getCurrentUser, requireLogin, logout, updateRole } = require('../../utils/auth')
+const { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi } = require('../../services/api')
+
+// 等级称号映射
+const LEVEL_TITLES = [
+  { min: 1, title: '新手学徒' },
+  { min: 5, title: '初级达人' },
+  { min: 10, title: '中级达人' },
+  { min: 20, title: '高级达人' },
+  { min: 35, title: '资深专家' },
+  { min: 50, title: '宗师' },
+  { min: 80, title: '传奇' }
+]
+
+function getTitleByLevel(level) {
+  let title = '新手学徒'
+  for (const item of LEVEL_TITLES) {
+    if (level >= item.min) title = item.title
+  }
+  return title
+}
+
+// 升级所需经验公式: level * 100
+function expNeededForLevel(level) {
+  return level * 100
+}
 
 Page({
   data: {
+    isGuest: true,
     user: {},
     roleText: '',
+    // 养成数据
+    level: 1,
+    title: '新手学徒',
+    currentExp: 0,
+    expNeeded: 100,
+    expPercent: 0,
+    consecutiveDays: 0,
+    // 签到数据
+    signedToday: false,
+    weekDays: [],        // 本周签到状态
+    // 战绩数据
     publishedCount: 0,
     claimedCount: 0,
     achievementCount: 0,
     pendingCount: 0,
-    statsLoadedAt: 0
+    completedCount: 0,  // 已完成认证的任务数
+    points: 0,
+    // 图鉴进度
+    catalogTotal: 0,
+    catalogUnlocked: 0,
+    catalogPercent: 0,
+    // UI
+    statsLoadedAt: 0,
+    signingIn: false
   },
 
   onLoad() {
-    if (!checkLogin()) return
-    this.refreshData(true)
+    const loggedIn = checkLogin()
+    this.setData({ isGuest: !loggedIn })
+    if (loggedIn) this.refreshData(true)
   },
 
   onShow() {
-    if (!checkLogin()) return
-    // 30 秒内重复进入复用缓存，超过或首次则刷新
-    this.refreshData()
+    const loggedIn = checkLogin()
+    this.setData({ isGuest: !loggedIn })
+    if (loggedIn) {
+      this.refreshData()
+    }
   },
 
   refreshData(force = false) {
     const user = getCurrentUser()
+    if (!user) return
+
+    const level = user.level || 1
+    const currentExp = user.exp || 0
+    const expNeeded = expNeededForLevel(level)
+    const title = getTitleByLevel(level)
+
     this.setData({
       user,
-      roleText: user.role === 'leader' ? '领导' : '员工'
+      roleText: user.role === 'leader' ? '领导' : '员工',
+      level,
+      title,
+      currentExp,
+      expNeeded,
+      expPercent: Math.min(100, Math.round((currentExp / expNeeded) * 100)),
+      statsLoadedAt: this.data.statsLoadedAt || Date.now()
     })
 
     const now = Date.now()
     const stale = !this.data.statsLoadedAt || now - this.data.statsLoadedAt > 30000
     if (!force && !stale) return Promise.resolve()
 
-    return this.loadStats()
+    // 首次加载顺序执行（避免多函数同时冷启动超时），后续并行
+    if (!this._warmedUp) {
+      this._warmedUp = true
+      return this.loadSequential()
+    }
+
+    return Promise.all([
+      this.loadStats(),
+      this.loadExpInfo(),
+      this.loadSignInData(),
+      this.loadCatalogProgress()
+    ])
+  },
+
+  // 顺序加载：先加载核心数据，再加载次要数据
+  async loadSequential() {
+    // 1. 先加载统计（auth 函数，通常已热）
+    await this.loadStats()
+    // 2. 加载经验信息（exp 函数，触发冷启动）
+    await this.loadExpInfo()
+    // 3. 加载签到（exp 函数已热，快速返回）
+    await this.loadSignInData()
+    // 4. 加载图鉴进度（catalog 函数，触发冷启动）
+    await this.loadCatalogProgress()
   },
 
   async loadStats() {
     try {
       const stats = await authApi.getStats()
       this.setData({
-        'user.points': stats.points || 0,
+        points: stats.points || 0,
         publishedCount: stats.publishedCount || 0,
         claimedCount: stats.claimedCount || 0,
         achievementCount: stats.achievementCount || 0,
         pendingCount: stats.pendingCount || 0,
-        statsLoadedAt: Date.now()
+        completedCount: stats.completedCount || stats.achievementCount || 0
       })
     } catch (err) {
       console.error('[loadStats] error:', err)
     }
   },
 
+  async loadExpInfo() {
+    try {
+      const res = await expApi.getExpInfo()
+      if (res && res.level) {
+        const level = res.level
+        const currentExp = res.currentExp || 0
+        const expNeeded = expNeededForLevel(level)
+        const title = res.title || getTitleByLevel(level)
+
+        this.setData({
+          level,
+          title,
+          currentExp,
+          expNeeded,
+          expPercent: Math.min(100, Math.round((currentExp / expNeeded) * 100)),
+          consecutiveDays: res.consecutiveDays || 0
+        })
+
+        // 同步更新缓存中的用户信息
+        const app = getApp()
+        if (app.globalData.userInfo) {
+          app.globalData.userInfo.level = level
+          app.globalData.userInfo.exp = currentExp
+          app.globalData.userInfo.title = title
+        }
+      }
+    } catch (err) {
+      console.error('[loadExpInfo] error:', err)
+    }
+  },
+
+  async loadSignInData() {
+    try {
+      const res = await expApi.getSignInCalendar()
+      if (res) {
+        this.setData({
+          signedToday: res.signedToday || false,
+          weekDays: res.weekDays || [],
+          consecutiveDays: res.consecutiveDays || this.data.consecutiveDays
+        })
+      }
+    } catch (err) {
+      console.error('[loadSignInData] error:', err)
+      // 使用默认值
+      this.buildDefaultWeek()
+    }
+  },
+
+  buildDefaultWeek() {
+    const days = ['日', '一', '二', '三', '四', '五', '六']
+    const today = new Date().getDay()
+    const weekDays = days.map((d, i) => ({
+      label: d,
+      signed: false,
+      isToday: i === today
+    }))
+    this.setData({ weekDays })
+  },
+
+  async loadCatalogProgress() {
+    try {
+      const res = await catalogApi.getProgress()
+      if (res) {
+        const total = res.total || 0
+        const unlocked = res.unlocked || 0
+        this.setData({
+          catalogTotal: total,
+          catalogUnlocked: unlocked,
+          catalogPercent: total > 0 ? Math.round((unlocked / total) * 100) : 0
+        })
+      }
+    } catch (err) {
+      console.error('[loadCatalogProgress] error:', err)
+    }
+  },
+
+  async handleSignIn() {
+    if (this.data.signedToday || this.data.signingIn) return
+    this.setData({ signingIn: true })
+    try {
+      const res = await expApi.signIn()
+      wx.showToast({
+        title: res && res.leveledUp ? '签到成功！升级了！' : '签到成功 +10EXP',
+        icon: res && res.leveledUp ? 'none' : 'success'
+      })
+
+      // 刷新数据
+      await Promise.all([
+        this.loadExpInfo(),
+        this.loadSignInData()
+      ])
+
+      // 如果升级了，额外提示
+      if (res && res.leveledUp) {
+        setTimeout(() => {
+          wx.showToast({
+            title: `恭喜升到 Lv.${res.newLevel}！`,
+            icon: 'none',
+            duration: 2000
+          })
+        }, 1500)
+      }
+    } catch (err) {
+      console.error('[handleSignIn] error:', err)
+      wx.showToast({ title: '签到失败，请重试', icon: 'none' })
+    } finally {
+      this.setData({ signingIn: false })
+    }
+  },
+
+  // ========== 导航 ==========
+
+  goLogin() {
+    wx.navigateTo({ url: '/pages/login/login' })
+  },
+
   goMyTasks() {
-    // 0.0.1版本暂在任务广场展示，这里可扩展独立页面
     wx.switchTab({ url: '/pages/task-square/task-square' })
   },
 
@@ -64,19 +262,49 @@ Page({
   },
 
   goPending() {
-    wx.navigateTo({ url: '/pages/task-certify/task-certify?mode=list' })
+    if (requireLogin()) {
+      wx.navigateTo({ url: '/pages/task-certify/task-certify?mode=list' })
+    }
   },
 
   goPointsHistory() {
-    wx.navigateTo({ url: '/pages/points-history/points-history' })
+    if (requireLogin()) {
+      wx.navigateTo({ url: '/pages/points-history/points-history' })
+    }
   },
 
   goRanking() {
     wx.navigateTo({ url: '/pages/ranking/ranking' })
   },
 
+  goAchievementCatalog() {
+    if (requireLogin()) {
+      wx.navigateTo({ url: '/pages/achievement-catalog/achievement-catalog' })
+    }
+  },
+
+  goHeatmap() {
+    if (requireLogin()) {
+      wx.navigateTo({ url: '/pages/heatmap/heatmap' })
+    }
+  },
+
+  goPVP() {
+    if (requireLogin()) {
+      wx.navigateTo({ url: '/pages/pvp-home/pvp-home' })
+    }
+  },
+
   goHelp() {
     wx.showToast({ title: '帮助与反馈功能开发中', icon: 'none' })
+  },
+
+  goPrivacy() {
+    wx.navigateTo({ url: '/pages/privacy/privacy?type=privacy' })
+  },
+
+  goAgreement() {
+    wx.navigateTo({ url: '/pages/privacy/privacy?type=agreement' })
   },
 
   goAchievements() {
@@ -102,33 +330,8 @@ Page({
   },
 
   editProfile() {
-    // 0.0.1版本通过微信获取头像昵称
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image'],
-      sourceType: ['album'],
-      success: (res) => {
-        const tempPath = res.tempFiles[0].tempFilePath
-        this.uploadAvatar(tempPath)
-      }
-    })
-  },
-
-  async uploadAvatar(filePath) {
-    try {
-      wx.showLoading({ title: '上传中...' })
-      const ext = filePath.split('.').pop() || 'png'
-      const cloudPath = `avatars/${this.data.user.userId}/${Date.now()}.${ext}`
-      const { fileID } = await uploadFile(cloudPath, filePath)
-
-      await setProfile(null, fileID)
-      wx.hideLoading()
-      wx.showToast({ title: '头像更新成功', icon: 'success' })
-      this.refreshData(true)
-    } catch (err) {
-      wx.hideLoading()
-      console.error('[uploadAvatar] error:', err)
-    }
+    if (this.data.isGuest) return requireLogin()
+    wx.navigateTo({ url: '/pages/profile-edit/profile-edit' })
   },
 
   handleLogout() {
@@ -141,5 +344,14 @@ Page({
         }
       }
     })
+  },
+
+  onShareAppMessage() {
+    const user = this.data.user
+    return {
+      title: `${user.nickname || '我'}在「我值一点」达到了 Lv.${this.data.level} ${this.data.title}！`,
+      path: '/pages/profile/profile',
+      imageUrl: ''
+    }
   }
 })

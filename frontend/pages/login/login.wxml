@@ -13,15 +13,31 @@
     每一个成就都值得被铭记
   </view>
 
+  <!-- 协议勾选 -->
+  <view class="agreement-section">
+    <view class="agreement-check" bindtap="toggleAgree">
+      <view class="check-box {{agreed ? 'check-active' : ''}}">
+        <text wx:if="{{agreed}}" class="check-icon">✓</text>
+      </view>
+      <text class="agreement-text">我已阅读并同意</text>
+      <text class="agreement-link" catchtap="goAgreement">《服务协议》</text>
+      <text class="agreement-text">和</text>
+      <text class="agreement-link" catchtap="goPrivacy">《隐私政策》</text>
+    </view>
+  </view>
+
   <!-- 微信登录按钮 -->
-  <button class="login-btn" bindtap="handleLogin" loading="{{loading}}">
+  <button class="login-btn {{!agreed ? 'login-btn-disabled' : ''}}" bindtap="handleLogin" loading="{{loading}}">
     微信一键登录
   </button>
+
+  <!-- 拒绝登录入口：微信审核要求必须提供可取消/拒绝按钮 -->
+  <button class="skip-login-btn" bindtap="skipLogin">暂不登录，先逛逛</button>
 
   <!-- 角色选择区（新用户） -->
   <view class="role-select" wx:if="{{showRoleSelect}}">
     <view class="role-title">选择你的角色</view>
-    <view class="role-desc text-secondary">0.0.1版本需手动选择角色，后续版本将自动关联企业组织</view>
+    <view class="role-desc text-secondary">首次登录需手动选择角色，后续版本将自动关联企业组织</view>
 
     <view class="role-options">
       <view class="role-option {{selectedRole === 'leader' ? 'role-active' : ''}}" bindtap="selectRole" data-role="leader">
@@ -41,8 +57,11 @@
     </button>
   </view>
 
-  <!-- 协议 -->
+  <!-- 底部提示 -->
   <view class="login-footer">
-    <text>登录即代表同意服务协议和隐私政策</text>
+    <text>登录即代表您已阅读并同意相关协议</text>
   </view>
+
+  <!-- 隐私授权弹窗（处理隐私接口调用） -->
+  <privacy-popup id="privacy-popup" />
 </view>

@@ -1,5 +1,5 @@
 // pages/points-history/points-history.js - 积分流水记录
-const { checkLogin } = require('../../utils/auth')
+const { checkLogin, requireLogin } = require('../../utils/auth')
 const { pointApi } = require('../../services/api')
 
 Page({
@@ -14,12 +14,12 @@ Page({
   },
 
   onLoad() {
-    if (!checkLogin()) return
+    if (!requireLogin(() => {})) { wx.navigateBack(); return }
     this.refreshData(true)
   },
 
   onShow() {
-    if (!checkLogin()) return
+    if (!requireLogin(() => {})) { wx.navigateBack(); return }
     this.refreshData()
   },
 

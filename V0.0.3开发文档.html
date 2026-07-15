@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我值一点 V0.0.3 开发文档</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.8; max-width: 960px; margin: 40px auto; padding: 0 24px; color: #333; background: #fff; }
+    h1 { font-size: 28px; border-bottom: 3px solid #6C5CE7; padding-bottom: 12px; margin-bottom: 8px; }
+    h1 + p { color: #666; font-size: 14px; margin-bottom: 24px; }
+    h2 { font-size: 22px; margin-top: 40px; color: #1f2937; border-left: 4px solid #6C5CE7; padding-left: 12px; }
+    h3 { font-size: 18px; margin-top: 28px; color: #374151; }
+    h4 { font-size: 15px; margin-top: 20px; color: #4b5563; }
+    table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
+    th, td { border: 1px solid #e5e7eb; padding: 10px 12px; text-align: left; vertical-align: top; }
+    th { background: #f3f4f6; font-weight: 600; }
+    tr:nth-child(even) { background: #fafafa; }
+    code { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; font-family: "SF Mono", "Consolas", monospace; font-size: 13px; }
+    pre { background: #1f2937; color: #e5e7eb; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+    pre code { background: none; padding: 0; }
+    .prototype { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; font-family: "SF Mono", "Consolas", monospace; white-space: pre; overflow-x: auto; margin: 12px 0; font-size: 12px; line-height: 1.6; }
+    .note { background: #eff6ff; border-left: 4px solid #3b82f6; padding: 12px 16px; margin: 16px 0; color: #1e40af; border-radius: 0 8px 8px 0; }
+    .warning { background: #fff7ed; border-left: 4px solid #f97316; padding: 12px 16px; margin: 16px 0; color: #9a3412; border-radius: 0 8px 8px 0; }
+    .success { background: #f0fdf4; border-left: 4px solid #22c55e; padding: 12px 16px; margin: 16px 0; color: #166534; border-radius: 0 8px 8px 0; }
+    .danger { background: #fef2f2; border-left: 4px solid #ef4444; padding: 12px 16px; margin: 16px 0; color: #991b1b; border-radius: 0 8px 8px 0; }
+    ul, ol { margin: 8px 0 8px 24px; }
+    ul li, ol li { margin: 6px 0; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    .badge-p0 { background: #fee2e2; color: #991b1b; }
+    .badge-p1 { background: #fef3c7; color: #92400e; }
+    .badge-p2 { background: #dbeafe; color: #1e40af; }
+    .badge-p3 { background: #f3e8ff; color: #6b21a8; }
+    .version-tag { display: inline-block; padding: 4px 12px; background: #6C5CE7; color: #fff; border-radius: 6px; font-size: 13px; font-weight: 600; }
+    .toc { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+    .toc h3 { margin-top: 0; color: #6C5CE7; }
+    .toc ol { margin-left: 20px; }
+    .toc a { color: #6C5CE7; text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    .card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; }
+    .card h4 { margin-top: 0; }
+    .footer { margin-top: 60px; padding-top: 20px; border-top: 1px solid #e5e7eb; color: #9ca3af; font-size: 13px; text-align: center; }
+    .phase-marker { display: flex; align-items: center; gap: 8px; margin: 16px 0; }
+    .phase-marker .line { flex: 1; height: 2px; background: #e5e7eb; }
+    .phase-marker .label { font-size: 14px; font-weight: 600; color: #6b7280; white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+<h1>我值一点 V0.0.3 开发文档</h1>
+<p>
+  <span class="version-tag">v0.0.3</span> &nbsp;
+  <strong>版本目标：</strong>引入游戏化体验层，从「工具型应用」升级为「成长型游戏化平台」，让用户从「被动完成任务」变成「主动追求成长」。
+</p>
+
+<ul>
+  <li><strong>版本号：</strong> v0.0.3</li>
+  <li><strong>开发周期：</strong> 7-8 周</li>
+  <li><strong>交付目标：</strong> PVP 对战模式、活动热力图、养成类游戏风格界面、V0.0.2 收尾上线</li>
+  <li><strong>依赖版本：</strong> v0.0.2（代码已完成，需收尾部署）</li>
+  <li><strong>文档日期：</strong> 2026-07-09</li>
+</ul>
+
+<div class="toc">
+  <h3>目录</h3>
+  <ol>
+    <li><a href="#bg">背景与现状分析</a></li>
+    <li><a href="#scope">开发范围</a></li>
+    <li><a href="#phase0">Phase 0：V0.0.2 收尾与生产部署</a></li>
+    <li><a href="#phase1">Phase 1：养成类游戏风格界面</a></li>
+    <li><a href="#phase2">Phase 2：活动热力图</a></li>
+    <li><a href="#phase3">Phase 3：PVP 对战模式</a></li>
+    <li><a href="#data">数据结构扩展</a></li>
+    <li><a href="#api">接口清单扩展</a></li>
+    <li><a href="#schedule">开发排期</a></li>
+    <li><a href="#acceptance">验收标准</a></li>
+    <li><a href="#risks">风险与应对</a></li>
+    <li><a href="#roadmap">后续版本路线图</a></li>
+  </ol>
+</div>
+
+<hr id="bg">
+
+<h2>一、背景与现状分析</h2>
+
+<h3>1.1 V0.0.2 完成状态</h3>
+
+<p>V0.0.2 六大功能模块代码已全部完成，但存在以下收尾事项需在 V0.0.3 Phase 0 中处理：</p>
+
+<table>
+  <tr><th>功能模块</th><th>代码状态</th><th>收尾事项</th><th>优先级</th></tr>
+  <tr><td>任务驳回 + 多次提交</td><td>✅ 完整</td><td>无</td><td>-</td></tr>
+  <tr><td>排行榜</td><td>✅ 完整</td><td>无</td><td>-</td></tr>
+  <tr><td>成就分享海报</td><td>✅ 完整</td><td>低端安卓机 Canvas 性能验证</td><td>P2</td></tr>
+  <tr><td>订阅消息</td><td>⚠️ 代码完整</td><td>模板 ID 未配置、云函数未部署、定时触发器未配置</td><td><span class="badge badge-p0">P0</span></td></tr>
+  <tr><td>任务编辑/撤销</td><td>✅ 完整</td><td>无</td><td>-</td></tr>
+  <tr><td>Mock 模式</td><td>⚠️ 仍在 Mock</td><td><code>app.js</code> 中 <code>mockMode: true</code>，需切换到正式云函数</td><td><span class="badge badge-p0">P0</span></td></tr>
+</table>
+
+<h3>1.2 三阶段文档与当前产品的差异</h3>
+
+<p>三个阶段文档（MVP核心功能 / 目标追踪 / 认证流程与成就系统）描述了一个<strong>OKR 驱动的目标认领 → 追踪 → 认证</strong>的完整产品愿景，而当前 V0.0.1-V0.0.2 实现的是<strong>任务驱动</strong>的简化闭环。差异如下：</p>
+
+<table>
+  <tr><th>维度</th><th>三阶段文档愿景</th><th>当前实现</th><th>V0.0.3 桥接策略</th></tr>
+  <tr><td>任务模型</td><td>OKR 模板 + 目标框架 + 关键结果</td><td>简单任务（标题/描述/星级/积分）</td><td>保持任务模型不变，通过游戏化层增强体验</td></tr>
+  <tr><td>追踪方式</td><td>进度更新 + 里程碑 + 趋势图</td><td>提交凭证 + 驳回/重新提交</td><td>热力图提供活动追踪可视化</td></tr>
+  <tr><td>认证流程</td><td>多步审核 + 区块链存证</td><td>领导直接评分认证</td><td>暂不引入，V1.0 再考虑</td></tr>
+  <tr><td>成就展示</td><td>成就树 + 简历导出</td><td>成就列表 + 分享海报</td><td>养成界面提供成长可视化</td></tr>
+  <tr><td>激励方式</td><td>认证权益 + 招聘推荐</td><td>积分 + 排行榜</td><td>PVP 对战 + 等级系统增强激励</td></tr>
+</table>
+
+<div class="note">
+  <strong>策略说明：</strong>V0.0.3 不重构核心数据模型，而是在现有任务闭环之上叠加<strong>游戏化体验层</strong>，通过 PVP、热力图、养成界面让产品更有趣、更上瘾，为后续 V0.1.0 的企业化运营打好用户活跃基础。
+</div>
+
+<hr id="scope">
+
+<h2>二、开发范围</h2>
+
+<h3>2.1 功能模块清单</h3>
+
+<table>
+  <tr><th>阶段</th><th>模块</th><th>功能</th><th>优先级</th><th>工作量</th><th>说明</th></tr>
+  <tr><td>Phase 0</td><td>V0.0.2 收尾</td><td>生产部署 + 订阅消息配置</td><td><span class="badge badge-p0">P0</span></td><td>3 天</td><td>切换 mockMode、部署云函数、申请订阅模板</td></tr>
+  <tr><td>Phase 0</td><td>V0.0.2 收尾</td><td>真机测试 + Bug 修复</td><td><span class="badge badge-p0">P0</span></td><td>2 天</td><td>iOS/Android 全功能验证</td></tr>
+  <tr><td>Phase 1</td><td>养成界面</td><td>用户等级与经验值系统</td><td><span class="badge badge-p0">P0</span></td><td>4 天</td><td>等级/经验值/称号体系，后端 + 前端</td></tr>
+  <tr><td>Phase 1</td><td>养成界面</td><td>角色形象与成长可视化</td><td><span class="badge badge-p1">P1</span></td><td>5 天</td><td>动态角色卡片 + 等级进度条 + 称号展示</td></tr>
+  <tr><td>Phase 1</td><td>养成界面</td><td>每日签到与连续登录奖励</td><td><span class="badge badge-p1">P1</span></td><td>3 天</td><td>签到日历 + 连续奖励 + 积分发放</td></tr>
+  <tr><td>Phase 1</td><td>养成界面</td><td>成就图鉴与收集系统</td><td><span class="badge badge-p2">P2</span></td><td>4 天</td><td>成就分类图鉴 + 收集进度 + 稀有度标识</td></tr>
+  <tr><td>Phase 2</td><td>热力图</td><td>个人活动热力图</td><td><span class="badge badge-p1">P1</span></td><td>4 天</td><td>GitHub 风格贡献热力图，展示每日活跃度</td></tr>
+  <tr><td>Phase 2</td><td>热力图</td><td>团队热力图概览</td><td><span class="badge badge-p2">P2</span></td><td>3 天</td><td>领导视角查看团队成员活跃度</td></tr>
+  <tr><td>Phase 2</td><td>热力图</td><td>活动统计面板</td><td><span class="badge badge-p2">P2</span></td><td>2 天</td><td>周/月活动统计 + 趋势对比</td></tr>
+  <tr><td>Phase 3</td><td>PVP 对战</td><td>1v1 任务竞速对战</td><td><span class="badge badge-p0">P0</span></td><td>6 天</td><td>双方同时认领同一对战任务，先完成且认证通过者获胜</td></tr>
+  <tr><td>Phase 3</td><td>PVP 对战</td><td>积分押注与奖池</td><td><span class="badge badge-p1">P1</span></td><td>3 天</td><td>双方押注积分，胜者获得对方押注</td></tr>
+  <tr><td>Phase 3</td><td>PVP 对战</td><td>对战记录与战绩</td><td><span class="badge badge-p1">P1</span></td><td>3 天</td><td>对战历史 + 胜率统计 + 段位保护</td></tr>
+  <tr><td>Phase 3</td><td>PVP 对战</td><td>对战邀请与匹配</td><td><span class="badge badge-p2">P2</span></td><td>3 天</td><td>邀请好友对战 + 随机匹配同段位对手</td></tr>
+  <tr><td colspan="2"><strong>合计</strong></td><td></td><td colspan="3"><strong>约 45 天（7-8 周，含测试与上线）</strong></td></tr>
+</table>
+
+<h3>2.2 不包含功能</h3>
+
+<ul>
+  <li>企业注册流程（V0.1.0）</li>
+  <li>企业管理后台 Web 版（V0.1.0）</li>
+  <li>积分兑换 / 微信支付（V0.1.0）</li>
+  <li>OKR 模板与目标框架体系（V1.0 评估）</li>
+  <li>区块链存证（V1.0 评估）</li>
+  <li>AI 目标建议、行业对标数据（V1.x）</li>
+  <li>成就树 / 简历导出（V1.0 评估）</li>
+</ul>
+
+<hr id="phase0">
+
+<h2>三、Phase 0：V0.0.2 收尾与生产部署</h2>
+
+<p><strong>目标：</strong> 将 V0.0.2 代码部署到生产环境，完成订阅消息配置，进行真机全功能测试，确保 V0.0.2 可正式提交审核。</p>
+
+<h3>3.1 部署清单</h3>
+
+<table>
+  <tr><th>任务</th><th>操作</th><th>验证标准</th></tr>
+  <tr><td>切换 Mock 模式</td><td><code>frontend/app.js</code> 中 <code>mockMode: false</code></td><td>所有页面数据来自云函数</td></tr>
+  <tr><td>部署云函数</td><td>使用 CloudBase CLI zip 模式部署全部 6 个云函数</td><td>云函数可正常调用，返回正确数据</td></tr>
+  <tr><td>初始化数据库</td><td>运行 <code>init-database</code> 云函数创建集合与索引</td><td>7 个集合均存在，索引正确</td></tr>
+  <tr><td>申请订阅消息模板</td><td>微信小程序后台申请 5 个订阅消息模板</td><td>获得 5 个模板 ID</td></tr>
+  <tr><td>配置模板 ID</td><td>填入 <code>frontend/config/notification.js</code> 和云函数环境变量</td><td>订阅消息可正常发送</td></tr>
+  <tr><td>配置定时触发器</td><td>为 <code>notification</code> 云函数配置每 2 小时定时触发</td><td>截止提醒按时发送</td></tr>
+  <tr><td>写入种子数据</td><td>确认演示企业、测试用户数据已写入</td><td>可正常登录和使用</td></tr>
+</table>
+
+<h3>3.2 真机测试清单</h3>
+
+<table>
+  <tr><th>测试项</th><th>iOS</th><th>Android</th><th>说明</th></tr>
+  <tr><td>登录 + 角色选择</td><td>☐</td><td>☐</td><td>隐私协议勾选 → 微信授权 → 角色选择</td></tr>
+  <tr><td>发布任务</td><td>☐</td><td>☐</td><td>含编辑/撤销流程</td></tr>
+  <tr><td>认领 + 取消认领</td><td>☐</td><td>☐</td><td></td></tr>
+  <tr><td>提交凭证 + 重新提交</td><td>☐</td><td>☐</td><td>含被驳回后重新提交</td></tr>
+  <tr><td>认证 + 驳回</td><td>☐</td><td>☐</td><td>评分 + 评语 + 驳回原因</td></tr>
+  <tr><td>排行榜</td><td>☐</td><td>☐</td><td>积分/成就 × 周/月/总</td></tr>
+  <tr><td>成就海报生成与保存</td><td>☐</td><td>☐</td><td>Canvas 绘制 + 保存相册</td></tr>
+  <tr><td>订阅消息收发</td><td>☐</td><td>☐</td><td>5 种场景消息</td></tr>
+  <tr><td>积分流水</td><td>☐</td><td>☐</td><td></td></tr>
+  <tr><td>分享给好友/朋友圈</td><td>☐</td><td>☐</td><td>onShareAppMessage + onShareTimeline</td></tr>
+</table>
+
+<div class="warning">
+  <strong>注意：</strong>Phase 0 完成后应提交 V0.0.2 版本审核。V0.0.3 的新功能在 V0.0.2 审核通过后合并开发，或在 V0.0.2 审核期间并行开发但分开提交。
+</div>
+
+<hr id="phase1">
+
+<h2>四、Phase 1：养成类游戏风格界面</h2>
+
+<p><strong>目标：</strong> 引入等级、经验值、签到、称号、成就图鉴等 RPG 养成元素，让用户感受到「我的角色在成长」，增强长期留存动力。</p>
+
+<h3>4.1 用户等级与经验值系统</h3>
+
+<h4>等级体系设计</h4>
+
+<table>
+  <tr><th>等级区间</th><th>称号</th><th>所需经验值</th><th>升级来源</th></tr>
+  <tr><td>Lv.1-3</td><td>初心者</td><td>0 / 100 / 300</td><td>完成任务、认证通过</td></tr>
+  <tr><td>Lv.4-6</td><td>进取者</td><td>600 / 1000 / 1500</td><td>完成任务、认证通过、签到</td></tr>
+  <tr><td>Lv.7-9</td><td>突破者</td><td>2200 / 3000 / 4000</td><td>+ PVP 对战胜利</td></tr>
+  <tr><td>Lv.10-12</td><td>卓越者</td><td>5500 / 7000 / 9000</td><td>+ 成就收集奖励</td></tr>
+  <tr><td>Lv.13+</td><td>传奇者</td><td>每级 +2000</td><td>全部来源</td></tr>
+</table>
+
+<h4>经验值获取规则</h4>
+
+<table>
+  <tr><th>行为</th><th>经验值</th><th>每日上限</th><th>说明</th></tr>
+  <tr><td>任务认证通过</td><td>任务星级 × 20</td><td>无上限</td><td>5星任务 = 100 经验</td></tr>
+  <tr><td>每日签到</td><td>10 + 连续天数 × 2</td><td>每日 1 次</td><td>连续 7 天 = 84 经验</td></tr>
+  <tr><td>任务被认领（发布者）</td><td>5</td><td>50</td><td>鼓励发布任务</td></tr>
+  <tr><td>任务提交（认领者）</td><td>5</td><td>50</td><td>鼓励积极提交</td></tr>
+  <tr><td>PVP 对战胜利</td><td>30</td><td>150</td><td>每日最多 5 场</td></tr>
+  <tr><td>成就解锁</td><td>20</td><td>无上限</td><td>每个新成就</td></tr>
+  <tr><td>分享成就海报</td><td>10</td><td>10</td><td>每日 1 次</td></tr>
+</table>
+
+<h4>数据结构</h4>
+
+<pre>// users 集合新增字段
+{
+  ...existing,
+  level: 1,              // 当前等级
+  exp: 0,                // 当前经验值
+  exp_to_next: 100,      // 升级所需经验值
+  total_exp: 0,          // 累计经验值（用于总榜）
+  title: '初心者',        // 当前称号
+  consecutive_days: 0,   // 连续签到天数
+  last_sign_in: null,    // 上次签到日期
+  total_sign_ins: 0,     // 累计签到次数
+}</pre>
+
+<h4>后端实现</h4>
+
+<pre>// 新增 exp 云函数
+// actions: getExpInfo / addExp / levelUp / signIn / getSignInCalendar
+
+// addExp 逻辑（在 certify / signIn / pvpWin 等场景调用）
+async function addExp(db, userId, amount, reason) {
+  const userRef = db.collection('users').doc(userId);
+  const user = (await userRef.get()).data;
+  const newExp = user.exp + amount;
+  const newTotalExp = user.total_exp + amount;
+  let levelUp = false;
+  let newLevel = user.level;
+  let newTitle = user.title;
+
+  // 检查升级
+  while (newExp >= user.exp_to_next) {
+    newLevel++;
+    newTitle = getTitleByLevel(newLevel);
+    levelUp = true;
+    // 记录升级日志
+    await db.collection('exp_logs').add({
+      user_id: userId,
+      type: 'level_up',
+      from_level: newLevel - 1,
+      to_level: newLevel,
+      amount: 0,
+      reason: 'level_up',
+      created_at: new Date()
+    });
+  }
+
+  const remainingExp = newExp - (levelUp ? user.exp_to_next : 0);
+  const expToNext = getExpToNext(newLevel);
+
+  await userRef.update({
+    exp: remainingExp,
+    total_exp: newTotalExp,
+    level: newLevel,
+    title: newTitle,
+    exp_to_next: expToNext
+  });
+
+  return { levelUp, newLevel, newTitle };
+}</pre>
+
+<h3>4.2 角色形象与成长可视化</h3>
+
+<h4>个人中心改造原型</h4>
+
+<div class="prototype">┌─────────────────────────────────────────┐
+│  个人中心                                │
+├─────────────────────────────────────────┤
+│  ┌─────────────────────────────────┐   │
+│  │  ╭───────────╮                  │   │
+│  │  │  [角色形象] │  测试员工        │   │
+│  │  │   Lv.7     │  突破者          │   │
+│  │  │  [头像]     │                 │   │
+│  │  ╰───────────╯  积分：1250      │   │
+│  │                  成就：8 个       │   │
+│  │  ████████████░░░░ 3200/4000     │   │
+│  │  距 Lv.8 还需 800 经验           │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  今日签到                               │
+│  ┌─────────────────────────────────┐   │
+│  │  日 一 二 三 四 五 六            │   │
+│  │  ✓  ✓  ✓  ✓  ✓  ·  ·            │   │
+│  │  连续签到 5 天  今日 +20 经验    │   │
+│  │           [签到]                 │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  我的战绩                               │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐│
+│  │ 任务完成  │ │ PVP胜率  │ │ 连续签到 ││
+│  │   23 个   │ │   67%    │ │  12 天   ││
+│  └──────────┘ └──────────┘ └──────────┘│
+│                                         │
+│  功能菜单                               │
+│  ├── 我的任务                           │
+│  ├── 成就图鉴              [8/24]      │
+│  ├── 活动热力图                         │
+│  ├── PVP 对战               3 待战      │
+│  ├── 排行榜                             │
+│  ├── 积分记录                           │
+│  └── ...                                │
+└─────────────────────────────────────────┘</div>
+
+<h4>角色形象方案</h4>
+
+<table>
+  <tr><th>等级段</th><th>形象风格</th><th>实现方式</th></tr>
+  <tr><td>Lv.1-3</td><td>简约线条小人 + 棕色边框</td><td>SVG 矢量图</td></tr>
+  <tr><td>Lv.4-6</td><td>蓝色系 + 光效装饰</td><td>SVG + 渐变</td></tr>
+  <tr><td>Lv.7-9</td><td>紫色系 + 王冠/翅膀元素</td><td>SVG + 粒子动画</td></tr>
+  <tr><td>Lv.10-12</td><td>金色系 + 皇冠 + 光环</td><td>SVG + Lottie 动画</td></tr>
+  <tr><td>Lv.13+</td><td>彩虹流光 + 专属特效</td><td>Lottie 动画</td></tr>
+</table>
+
+<div class="note">
+  <strong>实现建议：</strong>角色形象使用 SVG 矢量图 + CSS 动画实现，不引入 Lottie 以控制包体积。等级提升时触发全屏升级动画（粒子飞散 + 等级数字放大 + 音效）。
+</div>
+
+<h4>升级动画原型</h4>
+
+<div class="prototype">┌─────────────────────────────────────────┐
+│                                         │
+│           ✨  ✨  ✨  ✨  ✨              │
+│         ✨  ╭─────────╮  ✨             │
+│         ✨  │  Lv.7   │  ✨             │
+│         ✨  │ 突破者! │  ✨             │
+│         ✨  ╰─────────╯  ✨             │
+│           ✨  ✨  ✨  ✨  ✨              │
+│                                         │
+│         恭喜升级！获得：                 │
+│         ★ 新称号：突破者                │
+│         ★ 50 积分奖励                   │
+│         ★ 解锁 PVP 对战功能             │
+│                                         │
+│            [太棒了]                     │
+└─────────────────────────────────────────┘</div>
+
+<h3>4.3 每日签到系统</h3>
+
+<h4>签到规则</h4>
+
+<table>
+  <tr><th>连续天数</th><th>经验奖励</th><th>积分奖励</th><th>特殊奖励</th></tr>
+  <tr><td>第 1 天</td><td>10</td><td>5</td><td>-</td></tr>
+  <tr><td>第 2 天</td><td>12</td><td>5</td><td>-</td></tr>
+  <tr><td>第 3 天</td><td>14</td><td>10</td><td>-</td></tr>
+  <tr><td>第 5 天</td><td>18</td><td>15</td><td>-</td></tr>
+  <tr><td>第 7 天</td><td>24</td><td>30</td><td>★ 随机成就碎片 × 1</td></tr>
+  <tr><td>第 14 天</td><td>38</td><td>50</td><td>★ 限定称号「坚持者」</td></tr>
+  <tr><td>第 30 天</td><td>70</td><td>100</td><td>★ 限定角色形象</td></tr>
+</table>
+
+<div class="warning">
+  <strong>断签规则：</strong>连续签到中断后重新从第 1 天开始计算。但保留累计签到次数（<code>total_sign_ins</code>）用于永久成就解锁。
+</div>
+
+<h4>签到日历原型</h4>
+
+<div class="prototype">┌─────────────────────────────────────────┐
+│  签到日历                  2026年7月    │
+├─────────────────────────────────────────┤
+│  日  一  二  三  四  五  六            │
+│           1   2   3   4                │
+│          ✓   ✓   ✓   ✓                │
+│   5   6   7   8   9  10  11            │
+│  ✓   ✓   ✓   ○   ·   ·   ·            │
+│  12  13  14  15  16  17  18            │
+│  ·   ·   ·   ·   ·   ·   ·            │
+│                                         │
+│  ○ = 今日   ✓ = 已签到   · = 未到      │
+│                                         │
+│  连续签到：7 天                         │
+│  累计签到：23 天                        │
+│  今日奖励：24 经验 + 30 积分 + 碎片×1   │
+│                                         │
+│  下个里程碑：14天 → 限定称号「坚持者」  │
+│                                         │
+│            [立即签到]                   │
+└─────────────────────────────────────────┘</div>
+
+<h4>数据接口</h4>
+
+<pre>// exp 云函数
+{ action: 'signIn' }
+// 返回
+{
+  code: 0,
+  data: {
+    signed: true,
+    consecutiveDays: 7,
+    totalDays: 23,
+    rewards: {
+      exp: 24,
+      points: 30,
+      fragment: 'ach_frag_001'
+    },
+    // 升级信息（如果签到导致升级）
+    levelUp: {
+      from: 6, to: 7,
+      newTitle: '突破者',
+      unlockedFeatures: ['pvp_battle']
+    }
+  }
+}
+
+{ action: 'getSignInCalendar', month: '2026-07' }
+// 返回
+{
+  code: 0,
+  data: {
+    consecutiveDays: 7,
+    totalDays: 23,
+    calendar: [
+      { date: '2026-07-01', signed: true },
+      { date: '2026-07-02', signed: true },
+      ...
+    ],
+    nextMilestone: { days: 14, reward: '限定称号「坚持者」' }
+  }
+}</pre>
+
+<h3>4.4 成就图鉴与收集系统</h3>
+
+<h4>成就分类</h4>
+
+<table>
+  <tr><th>分类</th><th>成就示例</th><th>稀有度</th><th>解锁条件</th></tr>
+  <tr><td>任务达人</td><td>初出茅庐 / 百任务成 / 速度之王</td><td>普通 / 稀有 / 史诗</td><td>完成 1/100/最快完成任务</td></tr>
+  <tr><td>认证之星</td><td>五星好评 / 连续五星 / 零驳回</td><td>稀有 / 史诗 / 传说</td><td>获得5星 / 连续10次5星 / 从未被驳回</td></tr>
+  <tr><td>签到达人</td><td>坚持7天 / 半月不停 / 月度满勤</td><td>普通 / 稀有 / 史诗</td><td>连续 7/14/30 天</td></tr>
+  <tr><td>PVP 战神</td><td>初战告捷 / 十连胜 / 段位王者</td><td>稀有 / 传说 / 传说</td><td>首胜 / 10连胜 / 达到最高段位</td></tr>
+  <tr><td>社交达人</td><td>分享之星 / 邀请达人 / 人气王</td><td>普通 / 稀有 / 史诗</td><td>分享 1/10/50 次</td></tr>
+  <tr><td>成长之路</td><td>等级 milestones</td><td>普通~史诗</td><td>达到 Lv.5/10/15</td></tr>
+</table>
+
+<h4>图鉴页原型</h4>
+
+<div class="prototype">┌─────────────────────────────────────────┐
+│  成就图鉴                    8/24       │
+├─────────────────────────────────────────┤
+│  [全部] [任务] [认证] [签到] [PVP] [社交]│
+│                                         │
+│  ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐      │
+│  │ ★☆☆ │ │ ★★☆ │ │ ★★★ │ │ 🔒  │      │
+│  │初出  │ │五星  │ │十连  │ │ ???  │      │
+│  │茅庐  │ │好评  │ │胜    │ │      │      │
+│  │ 普通 │ │ 稀有 │ │传说  │ │ ???  │      │
+│  └─────┘ └─────┘ └─────┘ └─────┘      │
+│                                         │
+│  ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐      │
+│  │ ★☆☆ │ │ 🔒  │ │ 🔒  │ │ 🔒  │      │
+│  │坚持  │ │ ???  │ │ ???  │ │ ???  │      │
+│  │7天   │ │      │ │      │ │      │      │
+│  │ 普通 │ │ ???  │ │ ???  │ │ ???  │      │
+│  └─────┘ └─────┘ └─────┘ └─────┘      │
+│                                         │
+│  收集进度：8/24 (33%)                   │
+│  ████████░░░░░░░░░░░░░░░░ 33%          │
+│                                         │
+│  稀有度统计：                           │
+│  普通 5/10  稀有 2/8  史诗 1/4  传说 0/2│
+└─────────────────────────────────────────┘</div>
+
+<h4>数据结构</h4>
+
+<pre>// 新增 achievement_catalog 集合 — 成就图鉴定义
+{
+  _id: 'cat_xxx',
+  code: 'first_task',          // 成就编码
+  name: '初出茅庐',
+  description: '完成你的第一个任务',
+  category: 'task',             // task / certify / sign_in / pvp / social / growth
+  rarity: 'common',             // common / rare / epic / legendary
+  icon: '🏆',
+  condition: {
+    type: 'task_completed',
+    threshold: 1
+  },
+  rewards: {
+    exp: 20,
+    points: 10,
+    title: ''                    // 解锁称号（可选）
+  },
+  is_hidden: false,              // 是否隐藏成就
+  sort_order: 1
+}
+
+// users 集合新增字段
+{
+  ...existing,
+  unlocked_achievements: ['cat_xxx', ...],  // 已解锁图鉴成就 ID
+  achievement_fragments: [],                 // 成就碎片
+}</pre>
+
+<hr id="phase2">
+
+<h2>五、Phase 2：活动热力图</h2>
+
+<p><strong>目标：</strong> 提供 GitHub 风格的活动热力图，让用户直观看到自己的活跃趋势，同时为领导提供团队活跃度概览。</p>
+
+<h3>5.1 个人活动热力图</h3>
+
+<h4>页面路径</h4>
+<p><code>/pages/heatmap/heatmap</code>（从个人中心进入）</p>
+
+<h4>页面原型</h4>
+
+<div class="prototype">┌─────────────────────────────────────────┐
+│  活动热力图                    ←        │
+├─────────────────────────────────────────┤
+│  2026年活动                             │
+│                                         │
+│  1月  2月  3月  4月  5月  6月  7月     │
+│  ┌─────────────────────────────┐       │
+│  │ □ □ ▣ ▢ ▣ □ ▣ ▢ ▣ ▣ □ ▣   │ 1月   │
+│  │ ▣ ▢ ▣ ▣ ▢ ▣ ▢ ▣ ▣ ▣ ▢ ▣   │ 2月   │
+│  │ ▢ ▣ ▣ ▣ ▢ ▣ ▣ ▣ ▢ ▣ ▣ ▣   │ 3月   │
+│  │ ▣ ▣ ▢ ▣ ▣ ▣ ▢ ▣ ▣ ▣ ▣ ▣   │ 4月   │
+│  │ ▢ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▢ ▣ ▣ □   │ 5月   │
+│  │ ▣ ▣ ▣ ▣ ▢ ▣ ▣ ▣ ▣ ▣ ▣ ▣   │ 6月   │
+│  │ ▣ ▣ ▣ ▢ ▣ □ □ □ □ □ □ □   │ 7月   │
+│  └─────────────────────────────┘       │
+│  少 □ ▢ ▣ ▣ 多  (活动强度)             │
+│                                         │
+│  本年统计                               │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐│
+│  │ 活跃天数  │ │ 总活动数  │ │ 最长连续 ││
+│  │   156天   │ │   283次   │ │   23天   ││
+│  └──────────┘ └──────────┘ └──────────┘│
+│                                         │
+│  活动分布                               │
+│  ● 任务提交    89 次 (31%)             │
+│  ● 任务认证    67 次 (24%)             │
+│  ● 每日签到    71 次 (25%)             │
+│  ● PVP 对战    34 次 (12%)             │
+│  ● 成就解锁    22 次  (8%)             │
+│                                         │
+│  本月趋势                               │
+│  ┌─────────────────────────────┐       │
+│  │     ╱╲      ╱╲               │       │
+│  │   ╱   ╲   ╱   ╲   ╱╲        │       │
+│  │ ╱      ╲_╱      ╲_╱  ╲_     │       │
+│  └─────────────────────────────┘       │
+│  W1   W2   W3   W4                     │
+└─────────────────────────────────────────┘</div>
+
+<h4>热力图颜色等级</h4>
+
+<table>
+  <tr><th>等级</th><th>活动次数</th><th>颜色</th><th>说明</th></tr>
+  <tr><td>0</td><td>0 次</td><td>#ebedf0（浅灰）</td><td>无活动</td></tr>
+  <tr><td>1</td><td>1-2 次</td><td>#c6e48b（浅绿）</td><td>轻度活跃</td></tr>
+  <tr><td>2</td><td>3-5 次</td><td>#7bc96f（中绿）</td><td>中度活跃</td></tr>
+  <tr><td>3</td><td>6-9 次</td><td>#239a3b（深绿）</td><td>高度活跃</td></tr>
+  <tr><td>4</td><td>10+ 次</td><td>#196127（暗绿）</td><td>极度活跃</td></tr>
+</table>
+
+<h4>活动类型与权重</h4>
+
+<table>
+  <tr><th>活动类型</th><th>权重</th><th>数据来源</th></tr>
+  <tr><td>任务提交</td><td>2</td><td>task_submissions.created_at</td></tr>
+  <tr><td>任务认证通过</td><td>2</td><td>achievements.created_at</td></tr>
+  <tr><td>任务驳回</td><td>1</td><td>task_submissions.status=rejected</td></tr>
+  <tr><td>每日签到</td><td>1</td><td>exp_logs(type=sign_in)</td></tr>
+  <tr><td>PVP 对战</td><td>2</td><td>pvp_battles.created_at</td></tr>
+  <tr><td>成就解锁</td><td>3</td><td>achievement_catalog_unlocked</td></tr>
+  <tr><td>分享成就</td><td>1</td><td>exp_logs(type=share)</td></tr>
+</table>
+
+<h4>技术实现方案</h4>
+
+<ol>
+  <li><strong>前端渲染：</strong>使用 CSS Grid 布局，每个格子为一个 <code>view</code>，根据活动强度设置背景色</li>
+  <li><strong>数据请求：</strong>按月请求，每次获取一个月的日活动数据，滚动加载</li>
+  <li><strong>性能优化：</strong>最多展示 12 个月（364 个格子），使用纯数据字段（<code>pureData</code>）存储中间计算结果</li>
+  <li><strong>趋势图：</strong>使用 Canvas 绘制简单的折线图，展示最近 4 周的活动趋势</li>
+</ol>
+
+<h4>数据接口</h4>
+
+<pre>// exp 云函数新增 action
+{ action: 'getHeatmap', year: 2026 }
+// 返回
+{
+  code: 0,
+  data: {
+    year: 2026,
+    days: [
+      { date: '2026-01-01', level: 0, activities: [] },
+      { date: '2026-01-02', level: 2, activities: [
+        { type: 'task_submit', count: 1 },
+        { type: 'sign_in', count: 1 }
+      ]},
+      ...
+    ],
+    summary: {
+      activeDays: 156,
+      totalActivities: 283,
+      maxStreak: 23,
+      typeBreakdown: {
+        task_submit: 89,
+        certify: 67,
+        sign_in: 71,
+        pvp: 34,
+        achievement: 22
+      }
+    }
+  }
+}
+
+// 按月请求（减少单次数据量）
+{ action: 'getHeatmapMonth', year: 2026, month: 7 }
+// 返回该月的日活动数据</pre>
+
+<h3>5.2 团队热力图概览（领导专属）</h3>
+
+<h4>页面原型</h4>
+
+<div class="prototype">┌─────────────────────────────────────────┐
+│  团队活跃度                  ←          │
+├─────────────────────────────────────────┤
+│  [本周] [本月] [本季度]                │
+│                                         │
+│  团队活跃度排行                         │
+│  ┌─────────────────────────────────┐   │
+│  │ 1  张三  ████████████  42次     │   │
+│  │ 2  李四  ██████████    35次     │   │
+│  │ 3  王五  ████████      28次     │   │
+│  │ 4  赵六  █████         18次     │   │
+│  │ 5  孙七  ██             5次     │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  团队热力图                             │
+│  ┌─────────────────────────────┐       │
+│  │     张三 李四 王五 赵六 孙七│       │
+│  │ 周一 ▣   ▣   ▢   □   □     │       │
+│  │ 周二 ▣   ▢   ▣   ▢   □     │       │
+│  │ 周三 ▣   ▣   ▣   □   □     │       │
+│  │ 周四 ▢   ▣   ▢   ▢   □     │       │
+│  │ 周五 ▣   ▣   ▣   ▣   ▢     │       │
+│  │ 周六 □   □   □   □   □     │       │
+│  │ 周日 □   □   ▢   □   □     │       │
+│  └─────────────────────────────┘       │
+│                                         │
+│  ⚠️ 孙七 本周活跃度较低，建议关注       │
+│                                         │
+│  团队统计                               │
+│  本周总活动：128 次                     │
+│  人均活跃：25.6 次                      │
+│  最活跃日：周五                         │
+└─────────────────────────────────────────┘</div>
+
+<h4>数据接口</h4>
+
+<pre>// 新增 team 云函数（或 exp 云函数新增 action）
+{ action: 'getTeamHeatmap', period: 'week' }
+// 返回
+{
+  code: 0,
+  data: {
+    members: [
+      { userId: 'xxx', nickname: '张三', avatar: '...', totalActivities: 42, dailyBreakdown: [...] }
+    ],
+    teamStats: {
+      totalActivities: 128,
+      avgPerMember: 25.6,
+      mostActiveDay: '周五',
+      lowActivityMembers: ['孙七']
+    }
+  }
+}</pre>
+
+<hr id="phase3">
+
+<h2>六、Phase 3：PVP 对战模式</h2>
+
+<p><strong>目标：</strong> 引入 1v1 任务竞速对战，让两名员工同时认领同一对战任务，先完成且认证通过者获胜，获得对方押注的积分。这是 V0.0.3 最核心的差异化功能。</p>
+
+<h3>6.1 对战任务创建与匹配</h3>
+
+<h4>对战任务类型</h4>
+
+<table>
+  <tr><th>类型</th><th>发起方</th><th>匹配方式</th><th>押注积分</th><th>说明</th></tr>
+  <tr><td>邀请对战</td><td>员工 A 邀请员工 B</td><td>定向邀请</td><td>双方各押 50-200</td><td>A 发起邀请，B 接受后开始</td></tr>
+  <tr><td>随机匹配</td><td>系统匹配</td><td>同段位随机</td><td>系统设定 50</td><td>匹配池等待 30 秒超时</td></tr>
+  <tr><td>擂台赛</td><td>领导发布</td><td>多人抢擂</td><td>无押注，领导设奖励</td><td>领导设任务+奖励，前2名认领者对战</td></tr>
+</table>
+
+<h4>发起对战原型</h4>
+
+<div class="prototype">┌─────────────────────────────────────────┐
+│  PVP 对战                   ←           │
+├─────────────────────────────────────────┤
+│  选择对战模式                           │
+│                                         │
+│  ┌─────────────────────────────────┐   │
+│  │ ⚔️  邀请对战                    │   │
+│  │ 邀请好友 1v1 任务竞速           │   │
+│  │ 押注：双方各 50-200 积分        │   │
+│  │              [发起邀请]          │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  ┌─────────────────────────────────┐   │
+│  │ 🎲  随机匹配                    │   │
+│  │ 系统匹配同段位对手               │   │
+│  │ 押注：系统固定 50 积分          │   │
+│  │              [开始匹配]          │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  ┌─────────────────────────────────┐   │
+│  │ 🏟️  擂台赛                      │   │
+│  │ 领导发布的特别对战任务           │   │
+│  │ 无押注，额外奖励                │   │
+│  │        [查看擂台赛]              │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  我的战绩                               │
+│  胜 12  负 6  胜率 67%  段位：白银II    │
+│                                         │
+│  对战记录                               │
+│  ┌─────────────────────────────────┐   │
+│  │ ⚔ vs 李四  胜  +50分  07-08    │   │
+│  │ ⚔ vs 王五  负  -50分  07-07    │   │
+│  │ ⚔ vs 赵六  胜  +50分  07-05    │   │
+│  └─────────────────────────────────┘   │
+└─────────────────────────────────────────┘</div>
+
+<h4>创建对战任务原型</h4>
+
+<div class="prototype">┌─────────────────────────────────────────┐
+│  创建对战任务               ←           │
+├─────────────────────────────────────────┤
+│  任务标题                               │
+│  ┌─────────────────────────────────┐   │
+│  │ 完成竞品分析报告                │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  任务描述                               │
+│  ┌─────────────────────────────────┐   │
+│  │ 对市面上3个竞品进行深度分析...  │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  完成要求                               │
+│  ┌─────────────────────────────────┐   │
+│  │ 提交分析报告 PDF + 关键发现摘要 │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  任务星级    ⭐⭐⭐⭐☆                  │
+│                                         │
+│  截止时间    2026-07-12 18:00          │
+│                                         │
+│  押注积分                               │
+│  ● 50  ○ 100  ○ 150  ○ 200            │
+│  (双方各押注相同积分，胜者获得全部)     │
+│                                         │
+│  认证人    测试领导 ✓                   │
+│  (对战任务由指定领导认证)               │
+│                                         │
+│  邀请对手                               │
+│  ┌─────────────────────────────────┐   │
+│  │ 🔍 搜索对手昵称...              │   │
+│  │                                 │   │
+│  │ 👤 李四  Lv.6  白银I  [邀请]    │   │
+│  │ 👤 王五  Lv.5  青铜I  [邀请]    │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  [ ] 同意 PVP 对战规则                  │
+│                                         │
+│            [发起对战]                   │
+└─────────────────────────────────────────┘</div>
+
+<h4>对战状态机</h4>
+
+<pre>// PVP 对战状态流转
+//
+// created → invited → accepted → in_progress → first_submit → completed → settled
+//    │          │         │            │             │
+//    │          ↓         ↓            ↓             ↓
+//    │      declined   expired     both_submit    certified
+//    │          ↓         ↓            ↓             ↓
+//    ↓      cancelled  cancelled   evaluating     finished
+// cancelled
+//
+// 状态说明：
+// created     - 对战任务已创建
+// invited     - 已邀请对手
+// accepted    - 对手已接受，双方可开始
+// in_progress - 双方进行中
+// first_submit - 一方已提交
+// both_submit - 双方已提交
+// evaluating  - 领导认证中
+// finished    - 认证完成，有胜者
+// settled     - 积分已结算
+// declined    - 对手拒绝
+// expired     - 超时未接受
+// cancelled   - 发起者取消</pre>
+
+<h3>6.2 对战进行与结算</h3>
+
+<h4>对战进行中页面</h4>
+
+<div class="prototype">┌─────────────────────────────────────────┐
+│  ⚔️ 对战进行中              ←          │
+├─────────────────────────────────────────┤
+│  完成竞品分析报告                       │
+│  截止：2026-07-12 18:00 (还剩 2天3小时)│
+│  押注：各 100 积分  奖池：200 积分     │
+│                                         │
+│  ┌──────────────┬──────────────┐      │
+│  │   我 (Lv.7)   │  李四 (Lv.6) │      │
+│  │   白银II      │   白银I       │      │
+│  │   [头像]      │   [头像]      │      │
+│  │               │               │      │
+│  │  状态：进行中  │  状态：进行中 │      │
+│  │  提交：0 次    │  提交：0 次   │      │
+│  │  驳回：0 次    │  驳回：0 次   │      │
+│  └──────────────┴──────────────┘      │
+│                                         │
+│  VS                                     │
+│                                         │
+│  💡 先完成且认证通过者获胜！            │
+│                                         │
+│  对战日志                               │
+│  ┌─────────────────────────────────┐   │
+│  │ 07-09 10:00 对战开始            │   │
+│  │ 07-09 10:00 双方已就绪          │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  [提交完成凭证]                         │
+└─────────────────────────────────────────┘</div>
+
+<h4>对战结算页面</h4>
+
+<div class="prototype">┌─────────────────────────────────────────┐
+│  ⚔️ 对战结果                ←          │
+├─────────────────────────────────────────┤
+│                                         │
+│              🎉 胜利！                  │
+│                                         │
+│  ┌──────────────┬──────────────┐      │
+│  │   我 (胜)     │  李四 (负)    │      │
+│  │   [头像] 🏆   │   [头像]      │      │
+│  │  提交：07-10  │  提交：07-11  │      │
+│  │  认证：5★     │  认证：4★     │      │
+│  │  评分：95分   │  评分：82分   │      │
+│  └──────────────┴──────────────┘      │
+│                                         │
+│  奖励结算                               │
+│  ┌─────────────────────────────────┐   │
+│  │ 💰 获得押注积分  +100           │   │
+│  │ ⭐ PVP 经验值    +30            │   │
+│  │ 🏆 连胜           3 连胜         │   │
+│  │ 📈 段位进度       +20 分         │   │
+│  │ 🎖️ 成就解锁      「三连胜」      │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  段位变化                               │
+│  白银II (320) ──→ 白银II (340)         │
+│  距黄金I 还需 160 分                    │
+│                                         │
+│  [分享战绩]  [再来一局]  [返回]        │
+└─────────────────────────────────────────┘</div>
+
+<h3>6.3 积分押注与段位系统</h3>
+
+<h4>段位体系</h4>
+
+<table>
+  <tr><th>段位</th><th>区间</th><th>晋级所需</th><th>特权</th></tr>
+  <tr><td>青铜 III-II-I</td><td>0-299 / 300-599 / 600-999</td><td>100/300/400</td><td>解锁 PVP</td></tr>
+  <tr><td>白银 III-II-I</td><td>1000-1399 / 1400-1799 / 1800-2199</td><td>400/400/400</td><td>押注上限 100</td></tr>
+  <tr><td>黄金 III-II-I</td><td>2200-2699 / 2700-3199 / 3200-3799</td><td>500/500/600</td><td>押注上限 200，擂台赛优先</td></tr>
+  <tr><td>铂金 III-II-I</td><td>3800-4499 / 4500-5199 / 5200-5999</td><td>700/700/800</td><td>押注上限 300，专属形象</td></tr>
+  <tr><td>钻石 III-II-I</td><td>6000+</td><td>1000/1000/1000</td><td>全特权 + 限定称号</td></tr>
+</table>
+
+<h4>押注规则</h4>
+
+<div class="warning">
+  <strong>防沉迷设计：</strong>
+  <ul>
+    <li>每日最多参与 5 场 PVP 对战</li>
+    <li>押注积分不能超过当前余额的 50%</li>
+    <li>连续失败 3 场后强制冷却 2 小时</li>
+    <li>积分余额低于 100 时无法参与押注对战（可参加无押注的擂台赛）</li>
+    <li>新用户（Lv.4 以下）只能参加无押注的体验对战</li>
+  </ul>
+</div>
+
+<h4>结算逻辑</h4>
+
+<pre>// PVP 结算规则
+// 1. 先提交且认证通过的一方为胜者
+// 2. 如果双方都未在截止时间前完成，对战作废，退还押注
+// 3. 如果一方提交但被驳回，另一方仍可继续提交
+// 4. 如果双方都已提交，先认证通过的为胜
+// 5. 如果双方同一天提交且都通过，评分高者胜
+// 6. 评分也相同则同时认证通过的时间早者胜
+
+async function settleBattle(db, battleId) {
+  const battle = await db.collection('pvp_battles').doc(battleId).get();
+  const { challenger_id, opponent_id, bet_amount, status } = battle.data;
+
+  // 胜者获得对方押注积分
+  const winnerId = battle.data.winner_id;
+  const loserId = winnerId === challenger_id ? opponent_id : challenger_id;
+
+  // 扣除败者押注积分
+  await db.collection('point_transactions').add({
+    user_id: loserId,
+    type: 'pvp_loss',
+    amount: -bet_amount,
+    description: `PVP对战失败，扣除押注积分`,
+    related_id: battleId,
+    created_at: new Date()
+  });
+
+  // 奖励胜者
+  await db.collection('point_transactions').add({
+    user_id: winnerId,
+    type: 'pvp_win',
+    amount: bet_amount,
+    description: `PVP对战胜利，获得对方押注积分`,
+    related_id: battleId,
+    created_at: new Date()
+  });
+
+  // 更新段位分
+  const rankChange = calculateRankChange(winnerId, loserId, battle.data);
+  // ... 更新段位
+
+  // 记录战绩
+  await db.collection('pvp_records').add({
+    battle_id: battleId,
+    winner_id: winnerId,
+    loser_id: loserId,
+    bet_amount: bet_amount,
+    rank_change: rankChange,
+    settled_at: new Date()
+  });
+}</pre>
+
+<h3>6.4 对战记录与战绩</h3>
+
+<h4>战绩页原型</h4>
+
+<div class="prototype">┌─────────────────────────────────────────┐
+│  PVP 战绩                   ←          │
+├─────────────────────────────────────────┤
+│  ┌─────────────────────────────────┐   │
+│  │         ⚔️  战绩总览             │   │
+│  │                                 │   │
+│  │   胜 12    负 6    胜率 67%     │   │
+│  │                                 │   │
+│  │   段位：白银II (340)            │   │
+│  │   最高连胜：5                    │   │
+│  │   当前连胜：3                    │   │
+│  │                                 │   │
+│  │   ████████████████░░░░ 67%     │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  [对战记录] [段位变化] [对手分析]      │
+│                                         │
+│  最近对战                               │
+│  ┌─────────────────────────────────┐   │
+│  │ 🏆 vs 李四  胜  +100分 +30exp  │   │
+│  │ 竞品分析报告  07-10            │   │
+│  ├─────────────────────────────────┤   │
+│  │ ❌ vs 王五  负  -50分          │   │
+│  │ 市场调研方案  07-07            │   │
+│  ├─────────────────────────────────┤   │
+│  │ 🏆 vs 赵六  胜  +50分 +30exp  │   │
+│  │ 技术方案设计  07-05            │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  段位走势                               │
+│  ┌─────────────────────────────┐       │
+│  │      ╱─╮     ╱─╮             │       │
+│  │   ╱─╯  ╲___╱   ╲___         │       │
+│  │ ╱                     ╲─     │       │
+│  └─────────────────────────────┘       │
+│  6/20    6/27    7/4     7/9           │
+│                                         │
+│  上拉加载更多...                        │
+└─────────────────────────────────────────┘</div>
+
+<hr id="data">
+
+<h2>七、数据结构扩展</h2>
+
+<h3>7.1 users 集合扩展</h3>
+
+<pre>{
+  ...existing,
+  // 等级系统
+  level: 1,
+  exp: 0,
+  exp_to_next: 100,
+  total_exp: 0,
+  title: '初心者',
+
+  // 签到系统
+  consecutive_days: 0,
+  last_sign_in: null,
+  total_sign_ins: 0,
+
+  // 成就图鉴
+  unlocked_achievements: [],
+  achievement_fragments: [],
+
+  // PVP 段位
+  pvp_rank: 'bronze_iii',
+  pvp_rank_score: 0,
+  pvp_wins: 0,
+  pvp_losses: 0,
+  pvp_max_streak: 0,
+  pvp_current_streak: 0,
+  pvp_last_battle_at: null,
+
+  // PVP 冷却
+  pvp_cooldown_until: null,     // 连败冷却
+  pvp_today_count: 0,           // 今日对战次数
+  pvp_today_date: '',           // 今日日期（用于每日重置）
+}</pre>
+
+<h3>7.2 新增 exp_logs 集合</h3>
+
+<pre>{
+  _id: 'exp_xxx',
+  user_id: 'user_xxx',
+  type: 'task_certified',    // task_certified / sign_in / pvp_win / achievement_unlock / share / level_up
+  amount: 100,               // 经验值变化量
+  reason: '任务认证通过',
+  related_id: 'task_xxx',    // 关联的任务/对战/成就 ID
+  created_at: Date
+}
+// 索引：idx_user_created (user_id, created_at)</pre>
+
+<h3>7.3 新增 achievement_catalog 集合</h3>
+
+<pre>{
+  _id: 'cat_xxx',
+  code: 'first_task',
+  name: '初出茅庐',
+  description: '完成你的第一个任务',
+  category: 'task',           // task / certify / sign_in / pvp / social / growth
+  rarity: 'common',           // common / rare / epic / legendary
+  icon: '🏆',
+  condition: {
+    type: 'task_completed',   // 条件类型
+    threshold: 1              // 阈值
+  },
+  rewards: {
+    exp: 20,
+    points: 10,
+    title: ''
+  },
+  is_hidden: false,
+  sort_order: 1,
+  created_at: Date
+}
+// 索引：idx_category_sort (category, sort_order)</pre>
+
+<h3>7.4 新增 sign_in_records 集合</h3>
+
+<pre>{
+  _id: 'sir_xxx',
+  user_id: 'user_xxx',
+  sign_in_date: '2026-07-09',
+  consecutive_days: 7,
+  rewards: {
+    exp: 24,
+    points: 30,
+    fragment: 'ach_frag_001'
+  },
+  created_at: Date
+}
+// 索引：idx_user_date (user_id, sign_in_date) unique</pre>
+
+<h3>7.5 新增 pvp_battles 集合</h3>
+
+<pre>{
+  _id: 'pvp_xxx',
+  type: 'invite',             // invite / random_match / arena
+  challenger_id: 'user_xxx',  // 发起者
+  opponent_id: 'user_yyy',    // 对手
+  certifier_id: 'user_zzz',   // 认证人（领导）
+
+  // 任务信息
+  task_title: '完成竞品分析报告',
+  task_description: '...',
+  task_requirements: '...',
+  star_level: 4,
+  deadline: Date,
+
+  // 押注
+  bet_amount: 100,            // 每方押注积分
+  reward_pool: 200,           // 总奖池
+
+  // 状态
+  status: 'created',          // created/invited/accepted/in_progress/first_submit/both_submit/evaluating/finished/settled/declined/expired/cancelled
+  winner_id: null,
+  loser_id: null,
+
+  // 对战日志
+  battle_log: [
+    { event: 'created', at: Date, user: 'challenger' },
+    { event: 'accepted', at: Date, user: 'opponent' },
+    { event: 'submit', at: Date, user: 'challenger' },
+    { event: 'certified', at: Date, user: 'challenger', score: 95 },
+    { event: 'finished', at: Date, winner: 'challenger' }
+  ],
+
+  // 结算
+  settled_at: null,
+  rank_change_winner: 0,
+  rank_change_loser: 0,
+
+  // 提交引用
+  challenger_submission_id: null,
+  opponent_submission_id: null,
+
+  created_at: Date,
+  updated_at: Date
+}
+// 索引：idx_challenger (challenger_id, status)
+// 索引：idx_opponent (opponent_id, status)
+// 索引：idx_certifier (certifier_id, status)
+// 索引：idx_status_created (status, created_at)</pre>
+
+<h3>7.6 新增 pvp_records 集合</h3>
+
+<pre>{
+  _id: 'pvr_xxx',
+  battle_id: 'pvp_xxx',
+  winner_id: 'user_xxx',
+  loser_id: 'user_yyy',
+  bet_amount: 100,
+  rank_change_winner: 20,
+  rank_change_loser: -15,
+  winner_exp: 30,
+  task_title: '完成竞品分析报告',
+  winner_score: 95,
+  loser_score: 82,
+  settled_at: Date
+}
+// 索引：idx_winner (winner_id, settled_at)
+// 索引：idx_loser (loser_id, settled_at)</pre>
+
+<hr id="api">
+
+<h2>八、接口清单扩展</h2>
+
+<h3>8.1 新增 exp 云函数</h3>
+
+<table>
+  <tr><th>action</th><th>角色</th><th>说明</th><th>参数</th></tr>
+  <tr><td><code>getExpInfo</code></td><td>全部</td><td>获取等级、经验值、称号信息</td><td>无（自动取当前用户）</td></tr>
+  <tr><td><code>addExp</code></td><td>系统</td><td>增加经验值（内部调用）</td><td><code>userId, amount, type, reason, relatedId</code></td></tr>
+  <tr><td><code>signIn</code></td><td>全部</td><td>每日签到</td><td>无</td></tr>
+  <tr><td><code>getSignInCalendar</code></td><td>全部</td><td>获取签到日历</td><td><code>month</code>（可选，默认当月）</td></tr>
+  <tr><td><code>getHeatmap</code></td><td>全部</td><td>获取年度热力图数据</td><td><code>year</code>（可选，默认当年）</td></tr>
+  <tr><td><code>getHeatmapMonth</code></td><td>全部</td><td>获取月度热力图数据</td><td><code>year, month</code></td></tr>
+  <tr><td><code>getTeamHeatmap</code></td><td>leader</td><td>获取团队热力图</td><td><code>period</code>（week/month/quarter）</td></tr>
+</table>
+
+<h3>8.2 新增 catalog 云函数（成就图鉴）</h3>
+
+<table>
+  <tr><th>action</th><th>角色</th><th>说明</th><th>参数</th></tr>
+  <tr><td><code>list</code></td><td>全部</td><td>获取成就图鉴列表</td><td><code>category</code>（可选筛选）</td></tr>
+  <tr><td><code>getProgress</code></td><td>全部</td><td>获取图鉴收集进度</td><td>无</td></tr>
+  <tr><td><code>checkUnlock</code></td><td>系统</td><td>检查并解锁成就（内部调用）</td><td><code>userId, conditionType, currentValue</code></td></tr>
+</table>
+
+<h3>8.3 新增 pvp 云函数</h3>
+
+<table>
+  <tr><th>action</th><th>角色</th><th>说明</th><th>参数</th></tr>
+  <tr><td><code>createBattle</code></td><td>employee</td><td>创建邀请对战</td><td><code>taskTitle, description, requirements, starLevel, deadline, betAmount, opponentId, certifierId</code></td></tr>
+  <tr><td><code>acceptBattle</code></td><td>employee</td><td>接受对战邀请</td><td><code>battleId</code></td></tr>
+  <tr><td><code>declineBattle</code></td><td>employee</td><td>拒绝对战邀请</td><td><code>battleId</code></td></tr>
+  <tr><td><code>cancelBattle</code></td><td>employee</td><td>取消对战（仅 created/invited 状态）</td><td><code>battleId</code></td></tr>
+  <tr><td><code>submitBattle</code></td><td>employee</td><td>提交对战凭证</td><td><code>battleId, content, images</code></td></tr>
+  <tr><td><code>certifyBattle</code></td><td>leader</td><td>认证对战提交</td><td><code>battleId, userId, score, comment, pass</code></td></tr>
+  <tr><td><code>getBattleDetail</code></td><td>全部</td><td>获取对战详情</td><td><code>battleId</code></td></tr>
+  <tr><td><code>listMyBattles</code></td><td>全部</td><td>获取我的对战列表</td><td><code>status, page, pageSize</code></td></tr>
+  <tr><td><code>getRecord</code></td><td>全部</td><td>获取战绩统计</td><td>无</td></tr>
+  <tr><td><code>listRecords</code></td><td>全部</td><td>获取对战记录列表</td><td><code>page, pageSize</code></td></tr>
+  <tr><td><code>randomMatch</code></td><td>employee</td><td>随机匹配对战</td><td><code>betAmount</code></td></tr>
+  <tr><td><code>createArena</code></td><td>leader</td><td>创建擂台赛</td><td><code>taskTitle, description, requirements, starLevel, deadline, rewardPoints</code></td></tr>
+  <tr><td><code>joinArena</code></td><td>employee</td><td>报名擂台赛</td><td><code>battleId</code></td></tr>
+</table>
+
+<h3>8.4 现有云函数修改</h3>
+
+<table>
+  <tr><th>云函数</th><th>修改内容</th></tr>
+  <tr><td><code>achievements.certify</code></td><td>认证通过后调用 <code>exp.addExp</code> 增加经验值，调用 <code>catalog.checkUnlock</code> 检查成就解锁</td></tr>
+  <tr><td><code>tasks.claim</code></td><td>认领后调用 <code>exp.addExp</code> 给发布者加经验</td></tr>
+  <tr><td><code>tasks.submit</code></td><td>提交后调用 <code>exp.addExp</code> 给认领者加经验</td></tr>
+  <tr><td><code>auth.getStats</code></td><td>返回数据增加 level / exp / title / pvpRank 等字段</td></tr>
+</table>
+
+<hr id="schedule">
+
+<h2>九、开发排期</h2>
+
+<div class="phase-marker">
+  <span class="label">Phase 0：V0.0.2 收尾（Week 1）</span>
+  <span class="line"></span>
+</div>
+
+<h3>Week 1：部署 + 真机测试</h3>
+
+<table>
+  <tr><th>任务</th><th>工作量</th></tr>
+  <tr><td>切换 mockMode、部署全部云函数、初始化数据库</td><td>0.5 天</td></tr>
+  <tr><td>微信后台申请 5 个订阅消息模板，填入配置</td><td>0.5 天</td></tr>
+  <tr><td>配置 notification 定时触发器</td><td>0.5 天</td></tr>
+  <tr><td>iOS 真机全功能测试</td><td>1 天</td></tr>
+  <tr><td>Android 真机全功能测试</td><td>1 天</td></tr>
+  <tr><td>Bug 修复 + 提交 V0.0.2 审核</td><td>1.5 天</td></tr>
+</table>
+
+<div class="phase-marker">
+  <span class="label">Phase 1：养成类游戏风格界面（Week 2-3）</span>
+  <span class="line"></span>
+</div>
+
+<h3>Week 2：等级系统 + 签到</h3>
+
+<table>
+  <tr><th>任务</th><th>工作量</th></tr>
+  <tr><td>users 集合扩展字段 + 数据迁移</td><td>0.5 天</td></tr>
+  <tr><td>新增 exp_logs / sign_in_records 集合</td><td>0.5 天</td></tr>
+  <tr><td>exp 云函数：getExpInfo / addExp / signIn / getSignInCalendar</td><td>2 天</td></tr>
+  <tr><td>修改 achievements.certify：认证通过加经验</td><td>0.5 天</td></tr>
+  <tr><td>修改 tasks.claim / tasks.submit：加经验</td><td>0.5 天</td></tr>
+  <tr><td>前端：个人中心角色卡片 UI + 等级进度条</td><td>1.5 天</td></tr>
+</table>
+
+<h3>Week 3：签到 UI + 成就图鉴</h3>
+
+<table>
+  <tr><th>任务</th><th>工作量</th></tr>
+  <tr><td>前端：签到日历 UI + 签到动画</td><td>1.5 天</td></tr>
+  <tr><td>前端：升级动画（粒子飞散 + 数字放大）</td><td>1 天</td></tr>
+  <tr><td>新增 achievement_catalog 集合 + 种子数据（24 个成就）</td><td>1 天</td></tr>
+  <tr><td>新增 catalog 云函数：list / getProgress / checkUnlock</td><td>1.5 天</td></tr>
+  <tr><td>前端：成就图鉴页 UI</td><td>1.5 天</td></tr>
+  <tr><td>联调 + 测试</td><td>0.5 天</td></tr>
+</table>
+
+<div class="phase-marker">
+  <span class="label">Phase 2：活动热力图（Week 4-5）</span>
+  <span class="line"></span>
+</div>
+
+<h3>Week 4：个人热力图</h3>
+
+<table>
+  <tr><th>任务</th><th>工作量</th></tr>
+  <tr><td>exp 云函数：getHeatmap / getHeatmapMonth</td><td>1.5 天</td></tr>
+  <tr><td>前端：热力图页面 UI（CSS Grid 布局）</td><td>2 天</td></tr>
+  <tr><td>前端：活动统计面板 + 类型分布</td><td>1 天</td></tr>
+  <tr><td>前端：月度趋势折线图（Canvas）</td><td>1 天</td></tr>
+  <tr><td>联调 + 测试</td><td>0.5 天</td></tr>
+</table>
+
+<h3>Week 5：团队热力图 + 优化</h3>
+
+<table>
+  <tr><th>任务</th><th>工作量</th></tr>
+  <tr><td>exp 云函数：getTeamHeatmap（领导视角）</td><td>1 天</td></tr>
+  <tr><td>前端：团队热力图 UI + 排行</td><td>1.5 天</td></tr>
+  <tr><td>低活跃成员预警提示</td><td>0.5 天</td></tr>
+  <tr><td>个人中心新增入口（热力图 / 图鉴 / PVP）</td><td>0.5 天</td></tr>
+  <tr><td>Phase 1-2 集成测试 + Bug 修复</td><td>1.5 天</td></tr>
+</table>
+
+<div class="phase-marker">
+  <span class="label">Phase 3：PVP 对战模式（Week 5-8）</span>
+  <span class="line"></span>
+</div>
+
+<h3>Week 5-6：PVP 后端核心</h3>
+
+<table>
+  <tr><th>任务</th><th>工作量</th></tr>
+  <tr><td>pvp_battles / pvp_records 集合 + 索引</td><td>0.5 天</td></tr>
+  <tr><td>users 集合扩展 PVP 字段 + 段位初始化</td><td>0.5 天</td></tr>
+  <tr><td>pvp 云函数：createBattle / acceptBattle / declineBattle</td><td>1.5 天</td></tr>
+  <tr><td>pvp 云函数：submitBattle / certifyBattle</td><td>1.5 天</td></tr>
+  <tr><td>pvp 云函数：结算逻辑 + 段位计算</td><td>1.5 天</td></tr>
+  <tr><td>pvp 云函数：getBattleDetail / listMyBattles</td><td>1 天</td></tr>
+  <tr><td>pvp 云函数：getRecord / listRecords</td><td>0.5 天</td></tr>
+</table>
+
+<h3>Week 6-7：PVP 前端开发</h3>
+
+<table>
+  <tr><th>任务</th><th>工作量</th></tr>
+  <tr><td>前端：PVP 首页（模式选择 + 战绩概览）</td><td>1.5 天</td></tr>
+  <tr><td>前端：创建对战任务页</td><td>1.5 天</td></tr>
+  <tr><td>前端：对战进行中页（实时状态 + 对战日志）</td><td>2 天</td></tr>
+  <tr><td>前端：对战结算页（胜/负 + 奖励展示）</td><td>1.5 天</td></tr>
+  <tr><td>前端：战绩详情页（记录 + 段位走势图）</td><td>1.5 天</td></tr>
+  <tr><td>前端：对战邀请分享卡片</td><td>1 天</td></tr>
+</table>
+
+<h3>Week 7：PVP 高级功能</h3>
+
+<table>
+  <tr><th>任务</th><th>工作量</th></tr>
+  <tr><td>pvp 云函数：randomMatch（匹配池逻辑）</td><td>1 天</td></tr>
+  <tr><td>pvp 云函数：createArena / joinArena（擂台赛）</td><td>1 天</td></tr>
+  <tr><td>前端：随机匹配 UI + 等待动画</td><td>0.5 天</td></tr>
+  <tr><td>前端：擂台赛列表 + 报名 UI</td><td>1 天</td></tr>
+  <tr><td>PVP 防沉迷逻辑（每日限额 + 冷却）</td><td>0.5 天</td></tr>
+  <tr><td>认证页改造：支持 PVP 对战认证</td><td>1 天</td></tr>
+</table>
+
+<h3>Week 8：测试与上线</h3>
+
+<table>
+  <tr><th>任务</th><th>工作量</th></tr>
+  <tr><td>全功能集成测试（含 PVP 完整流程）</td><td>2 天</td></tr>
+  <tr><td>边界情况测试（超时/弃权/同分/连败冷却等）</td><td>1 天</td></tr>
+  <tr><td>性能优化（热力图渲染 + PVP 状态轮询）</td><td>1 天</td></tr>
+  <tr><td>Bug 修复</td><td>1.5 天</td></tr>
+  <tr><td>部署 + 提交审核</td><td>0.5 天</td></tr>
+</table>
+
+<hr id="acceptance">
+
+<h2>十、验收标准</h2>
+
+<h3>10.1 功能验收</h3>
+
+<ul>
+  <li>[ ] V0.0.2 全部功能在生产环境正常运行</li>
+  <li>[ ] 订阅消息 5 种场景均可正常发送</li>
+  <li>[ ] 用户等级、经验值正确累计，升级触发动画</li>
+  <li>[ ] 每日签到功能正常，连续签到奖励正确发放</li>
+  <li>[ ] 成就图鉴正确展示已解锁/未解锁状态，收集进度准确</li>
+  <li>[ ] 个人热力图正确展示 12 个月活动数据，颜色等级准确</li>
+  <li>[ ] 团队热力图仅领导可见，数据正确</li>
+  <li>[ ] PVP 邀请对战全流程可用（创建→邀请→接受→提交→认证→结算）</li>
+  <li>[ ] PVP 押注积分正确扣除和发放</li>
+  <li>[ ] PVP 段位分正确变化，段位晋升/降级正常</li>
+  <li>[ ] PVP 防沉迷机制生效（每日限额、连败冷却）</li>
+  <li>[ ] PVP 战绩页面正确展示胜负记录和段位走势</li>
+</ul>
+
+<h3>10.2 性能验收</h3>
+
+<ul>
+  <li>[ ] 个人中心首屏加载 ≤ 1.5 秒（含等级信息）</li>
+  <li>[ ] 签到响应时间 ≤ 1 秒</li>
+  <li>[ ] 热力图年度数据加载 ≤ 2 秒</li>
+  <li>[ ] PVP 创建对战 ≤ 2 秒</li>
+  <li>[ ] PVP 对战状态刷新 ≤ 1 秒</li>
+  <li>[ ] 升级动画流畅，无卡顿（30fps+）</li>
+  <li>[ ] 主包体积不超过 2MB（PVP 页面放subpackage）</li>
+</ul>
+
+<h3>10.3 兼容性验收</h3>
+
+<ul>
+  <li>[ ] iOS 12+ 正常运行</li>
+  <li>[ ] Android 8.0+ 正常运行</li>
+  <li>[ ] 热力图在小屏幕（375px 宽度）正常展示</li>
+  <li>[ ] PVP 对战分享卡片正常显示</li>
+</ul>
+
+<h3>10.4 安全验收</h3>
+
+<ul>
+  <li>[ ] PVP 押注积分扣除和发放原子性保证</li>
+  <li>[ ] 无法通过前端篡改押注金额</li>
+  <li>[ ] 对战状态机不可跳转（不能从 created 直接到 finished）</li>
+  <li>[ ] 每日 PVP 次数限制在后端强制校验</li>
+  <li>[ ] 连败冷却在后端强制校验</li>
+</ul>
+
+<hr id="risks">
+
+<h2>十一、风险与应对</h2>
+
+<h3>11.1 技术风险</h3>
+
+<div class="grid-2">
+  <div class="card">
+    <h4>风险：PVP 状态轮询性能</h4>
+    <p><strong>描述：</strong>对战进行中页需要实时刷新双方状态，频繁轮询可能导致云函数调用次数激增。</p>
+    <p><strong>应对：</strong></p>
+    <ul>
+      <li>轮询间隔 15 秒，页面不可见时停止轮询</li>
+      <li>使用 onShow 触发立即刷新</li>
+      <li>V1.0 评估引入 WebSocket 长连接</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>风险：热力图渲染性能</h4>
+    <p><strong>描述：</strong>364 个格子的热力图在低端安卓机上可能渲染缓慢。</p>
+    <p><strong>应对：</strong></p>
+    <ul>
+      <li>使用 CSS Grid 替代 flex 布局</li>
+      <li>格子使用纯色背景，不用图片</li>
+      <li>按月懒加载，首屏只渲染当月</li>
+    </ul>
+  </div>
+</div>
+
+<h3>11.2 产品风险</h3>
+
+<div class="grid-2">
+  <div class="card">
+    <h4>风险：PVP 引发内部矛盾</h4>
+    <p><strong>描述：</strong>对战可能让失败方产生挫败感，影响团队氛围。</p>
+    <p><strong>应对：</strong></p>
+    <ul>
+      <li>强调「切磋」而非「竞争」的文案</li>
+      <li>失败方也有经验值安慰奖（10 经验）</li>
+      <li>连败保护：3 连败后冷却 + 鼓励提示</li>
+      <li>领导可关闭团队 PVP 功能</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>风险：积分经济通胀</h4>
+    <p><strong>描述：</strong>PVP 押注和签到奖励可能导致积分通胀。</p>
+    <p><strong>应对：</strong></p>
+    <ul>
+      <li>签到积分奖励控制在低位</li>
+      <li>PVP 押注是零和博弈（不产生新积分）</li>
+      <li>V0.1.0 引入积分兑换消费场景</li>
+    </ul>
+  </div>
+</div>
+
+<h3>11.3 审核风险</h3>
+
+<div class="warning">
+  <strong>微信审核注意事项：</strong>
+  <ul>
+    <li>PVP 押注功能需明确说明「虚拟积分，不涉及真实金钱交易」，避免被判定为赌博</li>
+    <li>签到功能不应强制每日打开，用户可跳过</li>
+    <li>热力图涉及用户活动数据展示，需在隐私政策中声明</li>
+    <li>PVP 对战邀请分享需符合微信分享规范</li>
+  </ul>
+</div>
+
+<hr id="roadmap">
+
+<h2>十二、后续版本路线图</h2>
+
+<table>
+  <tr><th>版本</th><th>核心功能</th><th>预计周期</th><th>依赖</th></tr>
+  <tr><td><strong>V0.0.3</strong></td><td>PVP 对战、热力图、养成界面</td><td>7-8 周</td><td>V0.0.2 上线</td></tr>
+  <tr><td><strong>V0.1.0</strong></td><td>企业注册流程、企业管理后台 Web 版、积分兑换、微信支付</td><td>10-12 周</td><td>V0.0.3 稳定运行</td></tr>
+  <tr><td><strong>V0.2.0</strong></td><td>三阶段文档落地：OKR 模板、目标追踪、里程碑、多步认证</td><td>12-16 周</td><td>V0.1.0 企业体系完成</td></tr>
+  <tr><td><strong>V1.0</strong></td><td>区块链存证、成就树、简历导出、AI 目标建议</td><td>16+ 周</td><td>V0.2.0 认证体系完成</td></tr>
+</table>
+
+<h3>V0.0.3 与三阶段文档的桥接</h3>
+
+<p>V0.0.3 的养成系统（等级/经验值/成就图鉴）为三阶段文档中的以下功能铺路：</p>
+
+<ul>
+  <li><strong>等级系统 → 成就等级</strong>：三阶段文档中的「成就等级」可以基于 V0.0.3 的等级系统</li>
+  <li><strong>成就图鉴 → 成就树</strong>：V0.0.3 的图鉴是平铺展示，V0.2.0 可升级为树状结构</li>
+  <li><strong>PVP 段位 → 认证段位</strong>：PVP 段位系统可作为未来认证段位的基础</li>
+  <li><strong>热力图 → 进度追踪</strong>：热力图的数据采集为未来的目标进度追踪提供基础设施</li>
+</ul>
+
+<div class="note">
+  <strong>总结：</strong>V0.0.3 是从「工具型」向「游戏化平台」转型的关键版本。通过养成系统提升留存，通过 PVP 提升活跃，通过热力图提供数据可视化。这三个功能相互支撑：养成系统让用户有长期目标，PVP 提供短期刺激，热力图让成长可见。
+</div>
+
+<div class="footer">
+  我值一点 · V0.0.3 开发文档 · 2026-07-09<br>
+  基于 V0.0.2 开发文档、现有项目代码、三阶段开发文档综合规划
+</div>
+
+</body>
+</html>

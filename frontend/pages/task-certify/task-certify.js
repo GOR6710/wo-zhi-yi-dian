@@ -1,4 +1,4 @@
-const { checkLogin } = require('../../utils/auth')
+const { checkLogin, requireLogin } = require('../../utils/auth')
 const { taskApi, achievementApi } = require('../../services/api')
 
 Page({
@@ -18,7 +18,7 @@ Page({
   },
 
   onLoad(options) {
-    if (!checkLogin()) return
+    if (!requireLogin(() => {})) { wx.navigateBack(); return }
     const mode = options.mode || 'list'
     this.setData({ mode })
 

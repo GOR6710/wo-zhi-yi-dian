@@ -1,0 +1,30 @@
+<!-- components/privacy-popup/privacy-popup.wxml -->
+<view class="privacy-mask" wx:if="{{visible}}" catchtouchmove="true">
+  <view class="privacy-dialog">
+    <!-- 标题 -->
+    <view class="privacy-dialog-title">隐私保护提示</view>
+
+    <!-- 内容 -->
+    <view class="privacy-dialog-body">
+      <text class="privacy-dialog-text">
+        在使用头像上传、任务证明提交、成就证书保存等功能前，请阅读并同意
+      </text>
+      <view class="privacy-link-wrap">
+        <text class="privacy-link" bindtap="viewPrivacy">《用户隐私保护指引》</text>
+      </view>
+      <text class="privacy-dialog-text">
+        如同意，请点击「同意并继续」。
+      </text>
+    </view>
+
+    <!-- 按钮区 -->
+    <view class="privacy-dialog-actions">
+      <button class="privacy-btn-disagree" bindtap="handleDisagree">拒绝</button>
+      <button
+        class="privacy-btn-agree"
+        open-type="agreePrivacyAuthorization"
+        bindagreeprivacyauthorization="handleAgree"
+      >同意并继续</button>
+    </view>
+  </view>
+</view>

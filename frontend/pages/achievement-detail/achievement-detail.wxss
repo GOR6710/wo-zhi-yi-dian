@@ -8,13 +8,18 @@
 .achievement-icon {
   width: 120rpx;
   height: 120rpx;
-  line-height: 120rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  color: #fff;
-  font-size: 48rpx;
-  font-weight: 700;
+  background: linear-gradient(135deg, #E8EDFE, #F5F7FF);
   margin: 0 auto 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.achievement-icon-img {
+  width: 72rpx;
+  height: 72rpx;
 }
 
 .achievement-title {

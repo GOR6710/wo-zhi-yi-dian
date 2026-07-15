@@ -1,84 +1,166 @@
-<!-- pages/profile/profile.wxml · 严格对齐设计稿 -->
-<view>
+<!-- pages/profile/profile.wxml · V0.0.3 养成游戏风格 -->
 
-  <!-- 加载骨架屏 -->
-  <view wx:if="{{!statsLoadedAt}}">
-    <skeleton type="avatar"></skeleton>
-    <view class="stats-row">
-      <skeleton type="stat" wx:for="[1,2,3]" wx:key="*this" style="flex:1"></skeleton>
-    </view>
-    <view class="menu-list">
-      <skeleton type="menu" wx:for="[1,2,3]" wx:key="*this"></skeleton>
-    </view>
-    <view class="menu-list">
-      <skeleton type="menu" wx:for="[1,2,3]" wx:key="*this"></skeleton>
+<!-- 游客引导 -->
+<view class="guest-login-card" wx:if="{{isGuest}}">
+  <view class="guest-login-icon">👤</view>
+  <view class="guest-login-title">个人中心</view>
+  <view class="guest-login-desc text-secondary">登录后开启你的成长之旅</view>
+  <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录</button>
+</view>
+
+<!-- 已登录 · 养成游戏风格 -->
+<view wx:else>
+
+  <!-- ========== 角色卡片 ========== -->
+  <view class="hero-card">
+    <view class="hero-card__bg"></view>
+    <view class="hero-card__content">
+      <view class="hero-card__top">
+        <view class="hero-avatar" bindtap="editProfile">
+          <image wx:if="{{user.avatar}}" class="hero-avatar__img" src="{{user.avatar}}" mode="aspectFill"></image>
+          <view wx:else class="hero-avatar__inner">{{user.nickname ? user.nickname[0] : '我'}}</view>
+          <view class="hero-avatar__ring"></view>
+        </view>
+        <view class="hero-info">
+          <view class="hero-name">{{user.nickname || '未设置昵称'}}</view>
+          <view class="hero-title-badge">
+            <text class="hero-title-badge__star">★</text>
+            <text>{{title}}</text>
+          </view>
+          <view class="hero-meta">
+            <text class="hero-meta__item">{{user.orgName || '我值一点'}}</text>
+            <text class="hero-meta__sep">·</text>
+            <text class="hero-meta__item">{{roleText}}</text>
+          </view>
+        </view>
+        <view class="hero-level-badge">
+          <text class="hero-level-badge__num">{{level}}</text>
+          <text class="hero-level-badge__label">LV</text>
+        </view>
+      </view>
+
+      <!-- 经验进度条 -->
+      <view class="exp-bar-wrap">
+        <view class="exp-bar-info">
+          <text class="exp-bar-info__current">EXP {{currentExp}}</text>
+          <text class="exp-bar-info__needed">/ {{expNeeded}}</text>
+        </view>
+        <view class="exp-bar">
+          <view class="exp-bar__fill" style="width: {{expPercent}}%;"></view>
+        </view>
+      </view>
     </view>
   </view>
 
-  <!-- 真实内容 -->
-  <view wx:if="{{statsLoadedAt}}">
-
-  <!-- 头像信息区 -->
-  <view class="profile-header">
-    <view class="flex-row" style="gap:24rpx;">
-      <view class="avatar" bindtap="editProfile">{{user.nickname ? user.nickname[0] : '我'}}</view>
+  <!-- ========== 签到卡片 ========== -->
+  <view class="sign-in-card">
+    <view class="sign-in-card__header">
       <view>
-        <view class="profile-name">{{user.nickname || '未设置昵称'}}</view>
-        <view class="text-secondary" style="margin-top:4rpx;">{{user.orgName || '我值一点'}} · {{roleText}}</view>
-        <view class="text-placeholder" style="margin-top:4rpx;">ID: WZYD-{{user.userId || '001'}}</view>
+        <view class="sign-in-card__title">每日签到</view>
+        <view class="sign-in-card__streak" wx:if="{{consecutiveDays > 0}}">
+          🔥 已连续签到 {{consecutiveDays}} 天
+        </view>
+        <view class="sign-in-card__streak text-placeholder" wx:else>
+          今天还没签到哦
+        </view>
+      </view>
+      <button
+        class="sign-in-btn {{signedToday ? 'sign-in-btn--done' : ''}}"
+        bindtap="handleSignIn"
+        disabled="{{signedToday || signingIn}}"
+      >
+        {{signedToday ? '已签到' : '签到'}}
+      </button>
+    </view>
+
+    <!-- 本周签到 -->
+    <view class="week-calendar">
+      <view
+        class="week-day"
+        wx:for="{{weekDays}}"
+        wx:key="label"
+      >
+        <view class="week-day__label">{{item.label}}</view>
+        <view class="week-day__dot {{item.signed ? 'week-day__dot--signed' : ''}} {{item.isToday ? 'week-day__dot--today' : ''}}">
+          <text wx:if="{{item.signed}}">✓</text>
+        </view>
       </view>
     </view>
   </view>
 
-  <!-- 数据卡片行 -->
-  <view class="stats-row">
-    <view class="stat-card">
-      <view class="stat-value stat-value--primary">{{user.points || 0}}</view>
-      <view class="stat-label">总积分</view>
+  <!-- ========== 战绩概览 ========== -->
+  <view class="combat-stats">
+    <view class="combat-stat">
+      <view class="combat-stat__value combat-stat__value--primary">{{points}}</view>
+      <view class="combat-stat__label">总积分</view>
     </view>
-    <view class="stat-card">
-      <view class="stat-value stat-value--success">{{achievementCount}}</view>
-      <view class="stat-label">成就数</view>
+    <view class="combat-stat__divider"></view>
+    <view class="combat-stat">
+      <view class="combat-stat__value combat-stat__value--success">{{completedCount}}</view>
+      <view class="combat-stat__label">成就数</view>
     </view>
-    <view class="stat-card">
-      <view class="stat-value stat-value--info">{{publishedCount || 0}}</view>
-      <view class="stat-label">发布任务</view>
+    <view class="combat-stat__divider"></view>
+    <view class="combat-stat">
+      <view class="combat-stat__value combat-stat__value--info">{{claimedCount}}</view>
+      <view class="combat-stat__label">认领任务</view>
+    </view>
+    <view class="combat-stat__divider"></view>
+    <view class="combat-stat">
+      <view class="combat-stat__value combat-stat__value--warning">{{consecutiveDays}}</view>
+      <view class="combat-stat__label">连续签到</view>
     </view>
   </view>
 
-  <!-- 菜单1 -->
+  <!-- ========== 游戏化功能入口 ========== -->
+  <view class="feature-grid">
+    <view class="feature-item card-tap" bindtap="goAchievementCatalog">
+      <view class="feature-item__icon feature-item__icon--purple">📖</view>
+      <view class="feature-item__label">成就图鉴</view>
+      <view class="feature-item__sub">{{catalogUnlocked}}/{{catalogTotal}}</view>
+    </view>
+    <view class="feature-item card-tap" bindtap="goHeatmap">
+      <view class="feature-item__icon feature-item__icon--green">📊</view>
+      <view class="feature-item__label">活动热力图</view>
+      <view class="feature-item__sub">查看足迹</view>
+    </view>
+    <view class="feature-item card-tap" bindtap="goPVP">
+      <view class="feature-item__icon feature-item__icon--red">⚔️</view>
+      <view class="feature-item__label">PVP对战</view>
+      <view class="feature-item__sub">竞技场</view>
+    </view>
+    <view class="feature-item card-tap" bindtap="goRanking">
+      <view class="feature-item__icon feature-item__icon--blue">🏆</view>
+      <view class="feature-item__label">排行榜</view>
+      <view class="feature-item__sub">查看排名</view>
+    </view>
+  </view>
+
+  <!-- ========== 菜单组1：任务相关 ========== -->
   <view class="menu-list">
-    <view class="menu-item" bindtap="goRanking">
-      <view class="menu-left">
-        <image class="menu-icon" src="/assets/icons/menu-points.png" mode="aspectFit"></image>
-        <text class="menu-text">排行榜</text>
-      </view>
-      <text class="menu-arrow">›</text>
-    </view>
     <view class="menu-item" bindtap="goPointsHistory">
       <view class="menu-left">
-        <image class="menu-icon" src="/assets/icons/menu-points.png" mode="aspectFit"></image>
+        <view class="menu-emoji">💰</view>
         <text class="menu-text">积分记录</text>
       </view>
       <text class="menu-arrow">›</text>
     </view>
     <view class="menu-item" bindtap="goMyTasks" wx:if="{{user.role === 'leader'}}">
       <view class="menu-left">
-        <image class="menu-icon" src="/assets/icons/menu-tasks.png" mode="aspectFit"></image>
+        <view class="menu-emoji">📋</view>
         <text class="menu-text">我发布的任务</text>
       </view>
       <text class="menu-arrow">›</text>
     </view>
     <view class="menu-item" bindtap="goClaimedTasks" wx:if="{{user.role === 'employee'}}">
       <view class="menu-left">
-        <image class="menu-icon" src="/assets/icons/menu-tasks.png" mode="aspectFit"></image>
+        <view class="menu-emoji">📋</view>
         <text class="menu-text">我认领的任务</text>
       </view>
       <text class="menu-arrow">›</text>
     </view>
     <view class="menu-item" bindtap="goPending" wx:if="{{user.role === 'leader'}}">
       <view class="menu-left">
-        <image class="menu-icon" src="/assets/icons/menu-certify.png" mode="aspectFit"></image>
+        <view class="menu-emoji">✅</view>
         <text class="menu-text">认证管理</text>
         <view class="badge-sm" wx:if="{{pendingCount > 0}}">{{pendingCount}}</view>
       </view>
@@ -86,26 +168,40 @@
     </view>
   </view>
 
-  <!-- 菜单2 -->
+  <!-- ========== 菜单组2：设置 ========== -->
   <view class="menu-list">
     <view class="menu-item" bindtap="editProfile">
       <view class="menu-left">
-        <image class="menu-icon" src="/assets/icons/menu-edit.png" mode="aspectFit"></image>
+        <view class="menu-emoji">✏️</view>
         <text class="menu-text">编辑资料</text>
       </view>
       <text class="menu-arrow">›</text>
     </view>
     <view class="menu-item" bindtap="switchRole">
       <view class="menu-left">
-        <image class="menu-icon" src="/assets/icons/menu-switch.png" mode="aspectFit"></image>
+        <view class="menu-emoji">🔄</view>
         <text class="menu-text">切换角色</text>
       </view>
       <text class="text-secondary">{{roleText}}</text>
       <text class="menu-arrow">›</text>
     </view>
+    <view class="menu-item" bindtap="goPrivacy">
+      <view class="menu-left">
+        <view class="menu-emoji">🔒</view>
+        <text class="menu-text">隐私政策</text>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="goAgreement">
+      <view class="menu-left">
+        <view class="menu-emoji">📄</view>
+        <text class="menu-text">服务协议</text>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
     <view class="menu-item" bindtap="goHelp">
       <view class="menu-left">
-        <image class="menu-icon" src="/assets/icons/menu-help.png" mode="aspectFit"></image>
+        <view class="menu-emoji">❓</view>
         <text class="menu-text">帮助与反馈</text>
       </view>
       <text class="menu-arrow">›</text>
@@ -117,8 +213,9 @@
     <button class="btn-ghost" bindtap="handleLogout">退出登录</button>
   </view>
 
-  <view class="version-text text-placeholder">我值一点 v0.0.2</view>
-
-  </view>
+  <view class="version-text text-placeholder">我值一点 v0.0.3</view>
 
 </view>
+
+<!-- 隐私授权弹窗 -->
+<privacy-popup id="privacy-popup" />

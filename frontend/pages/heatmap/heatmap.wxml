@@ -1,0 +1,116 @@
+<!-- pages/heatmap/heatmap.wxml -->
+
+<!-- 年份切换 -->
+<view class="year-bar">
+  <view class="year-arrow" data-delta="prev" bindtap="switchYear">‹</view>
+  <text class="year-bar__text">{{year}}年</text>
+  <view class="year-arrow" data-delta="next" bindtap="switchYear">›</view>
+</view>
+
+<!-- 年度统计 -->
+<view class="year-stats">
+  <view class="year-stat">
+    <view class="year-stat__value">{{activeDays}}</view>
+    <view class="year-stat__label">活跃天数</view>
+  </view>
+  <view class="year-stat__divider"></view>
+  <view class="year-stat">
+    <view class="year-stat__value">{{totalActivities}}</view>
+    <view class="year-stat__label">总活动数</view>
+  </view>
+  <view class="year-stat__divider"></view>
+  <view class="year-stat">
+    <view class="year-stat__value">{{maxStreak}}</view>
+    <view class="year-stat__label">最长连续</view>
+  </view>
+</view>
+
+<!-- 热力图 -->
+<view class="heatmap-section">
+  <view class="heatmap-scroll" wx:if="{{!loading}}">
+    <!-- 月份标签 -->
+    <view class="heatmap-month-row">
+      <view class="heatmap-weekday-spacer"></view>
+      <view class="heatmap-months">
+        <view class="heatmap-month-label" wx:for="{{monthLabels}}" wx:key="week" style="left: {{item.week * 28}}rpx;">
+          {{item.label}}
+        </view>
+      </view>
+    </view>
+
+    <!-- 热力图主体 -->
+    <view class="heatmap-body">
+      <!-- 星期标签 -->
+      <view class="heatmap-weekdays">
+        <view class="heatmap-weekday"></view>
+        <view class="heatmap-weekday">一</view>
+        <view class="heatmap-weekday"></view>
+        <view class="heatmap-weekday">三</view>
+        <view class="heatmap-weekday"></view>
+        <view class="heatmap-weekday">五</view>
+        <view class="heatmap-weekday"></view>
+      </view>
+
+      <!-- 格子网格 -->
+      <view class="heatmap-grid">
+        <view class="heatmap-week" wx:for="{{heatmapData}}" wx:for-item="week" wx:key="*this" wx:for-index="weekIdx">
+          <view
+            class="heatmap-cell {{item.empty ? 'heatmap-cell--empty' : ''}}"
+            wx:for="{{week}}"
+            wx:for-item="item"
+            wx:key="date"
+            data-item="{{item}}"
+            bindtap="onTapDay"
+            style="background: {{item.empty ? 'transparent' : ['#Ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'][item.level]}};"
+          ></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 图例 -->
+    <view class="heatmap-legend">
+      <text class="heatmap-legend__text">少</text>
+      <view class="heatmap-cell heatmap-cell--legend" style="background: #Ebedf0;"></view>
+      <view class="heatmap-cell heatmap-cell--legend" style="background: #9be9a8;"></view>
+      <view class="heatmap-cell heatmap-cell--legend" style="background: #40c463;"></view>
+      <view class="heatmap-cell heatmap-cell--legend" style="background: #30a14e;"></view>
+      <view class="heatmap-cell heatmap-cell--legend" style="background: #216e39;"></view>
+      <text class="heatmap-legend__text">多</text>
+    </view>
+  </view>
+
+  <view class="loading-tip" wx:if="{{loading}}">加载中...</view>
+</view>
+
+<!-- 活动类型分布 -->
+<view class="section-card" wx:if="{{activityTypes.length > 0}}">
+  <view class="section-card__title">活动类型分布</view>
+  <view class="activity-type-list">
+    <view class="activity-type" wx:for="{{activityTypes}}" wx:key="label">
+      <view class="activity-type__header">
+        <text class="activity-type__label">{{item.label}}</text>
+        <text class="activity-type__count">{{item.count}} 次 · {{item.percent}}%</text>
+      </view>
+      <view class="activity-type__bar">
+        <view class="activity-type__fill" style="width: {{item.percent}}%;"></view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 月度趋势 -->
+<view class="section-card" wx:if="{{monthlyTrend.length > 0}}">
+  <view class="section-card__title">月度趋势</view>
+  <view class="trend-chart">
+    <view class="trend-bars">
+      <view class="trend-bar" wx:for="{{monthlyTrend}}" wx:key="label" wx:for-item="item">
+        <view class="trend-bar__col" style="height: {{item.count > 0 ? (item.count / monthlyMax * 100) : 2}}%;">
+          <view class="trend-bar__fill"></view>
+        </view>
+        <view class="trend-bar__label">{{item.label}}</view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<view class="safe-bottom" style="height: 48rpx;"></view>

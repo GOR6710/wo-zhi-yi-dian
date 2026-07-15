@@ -7,6 +7,10 @@ Component({
     showFooter: {
       type: Boolean,
       value: true
+    },
+    canClaim: {
+      type: Boolean,
+      value: false
     }
   },
 

@@ -77,12 +77,15 @@ async function sendSubscribeMessage(event) {
     created_at: db.serverDate()
   }
 
+  // 用 buildTemplateData 将裸值包装为 { value: xxx } 格式
+  const wrappedData = buildTemplateData(scene, data || {})
+
   try {
     const result = await cloud.openapi.subscribeMessage.send({
       touser,
       templateId,
       page: page || '',
-      data: data || {}
+      data: wrappedData
     })
 
     recordData.result = result
@@ -171,8 +174,8 @@ async function sendDeadlineReminders() {
 
 async function getUserById(userId) {
   if (!userId) return null
-  const { data: users } = await db.collection('users').doc(userId).get().catch(() => ({ data: null }))
-  return users
+  const { data: user } = await db.collection('users').doc(userId).get().catch(() => ({ data: null }))
+  return user
 }
 
 async function checkAlreadySent(taskId, scene) {

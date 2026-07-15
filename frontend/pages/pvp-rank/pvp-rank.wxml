@@ -1,0 +1,70 @@
+<!-- pages/pvp-rank/pvp-rank.wxml -->
+<view class="pvp-rank" wx:if="{{!loading && rankInfo}}">
+
+  <!-- 当前段位 -->
+  <view class="tier-hero">
+    <view class="tier-hero__icon">{{rankInfo.tier.icon}}</view>
+    <view class="tier-hero__name">{{rankInfo.tier.name}}</view>
+    <view class="tier-hero__score">{{rankInfo.score}} 分</view>
+    <view class="tier-hero__next text-placeholder" wx:if="{{rankInfo.tier.next}}">距 {{rankInfo.tier.next.name}} 还差 {{rankInfo.tier.toNext}} 分</view>
+    <view class="tier-hero__next text-placeholder" wx:else>已达最高段位 🎉</view>
+  </view>
+
+  <!-- 数据概览 -->
+  <view class="stats-row">
+    <view class="stat-card">
+      <view class="stat-value stat-value--success">{{rankInfo.wins}}</view>
+      <view class="stat-label">胜场</view>
+    </view>
+    <view class="stat-card">
+      <view class="stat-value stat-value--warning">{{rankInfo.losses}}</view>
+      <view class="stat-label">负场</view>
+    </view>
+    <view class="stat-card">
+      <view class="stat-value stat-value--info">{{rankInfo.winRate}}%</view>
+      <view class="stat-label">胜率</view>
+    </view>
+    <view class="stat-card">
+      <view class="stat-value stat-value--primary">{{rankInfo.streak}}</view>
+      <view class="stat-label">连胜</view>
+    </view>
+  </view>
+
+  <!-- 胜负走势 -->
+  <view class="card">
+    <view class="card-title">近 14 天胜负走势</view>
+    <view class="trend" wx:if="{{trend.length > 0}}">
+      <view class="trend-col" wx:for="{{trend}}" wx:key="date">
+        <view class="trend-bars">
+          <view class="trend-bar trend-bar--win" style="height: {{item.win / maxTrend * 120}}rpx;" wx:if="{{item.win > 0}}"></view>
+          <view class="trend-bar trend-bar--lose" style="height: {{item.lose / maxTrend * 120}}rpx;" wx:if="{{item.lose > 0}}"></view>
+        </view>
+        <view class="trend-date">{{item.date.slice(5)}}</view>
+      </view>
+    </view>
+    <view class="text-placeholder" wx:else>暂无对战记录</view>
+  </view>
+
+  <!-- 段位阶梯 -->
+  <view class="card">
+    <view class="card-title">段位阶梯</view>
+    <view class="ladder">
+      <view
+        class="ladder-item {{currentTierKey === item.key ? 'ladder-item--current' : ''}}"
+        wx:for="{{ranks}}"
+        wx:key="key"
+      >
+        <text class="ladder-item__icon">{{item.icon}}</text>
+        <view class="ladder-item__main">
+          <view class="ladder-item__name">{{item.name}}</view>
+          <view class="ladder-item__min">需 {{item.min}} 分</view>
+        </view>
+        <view class="ladder-item__badge" wx:if="{{currentTierKey === item.key}}">当前</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="safe-bottom"></view>
+</view>
+
+<view class="loading-tip" wx:elif="{{loading}}">加载中...</view>

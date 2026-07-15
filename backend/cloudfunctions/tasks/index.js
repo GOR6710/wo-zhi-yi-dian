@@ -88,7 +88,7 @@ async function createTask(user, event) {
     return { code: -1, message: '只有领导可以发布任务' }
   }
 
-  const { title, description, starLevel, deadline, pointsReward } = event
+  const { title, description, requirement, starLevel, deadline, pointsReward } = event
 
   // 参数校验
   if (!title || !title.trim()) {
@@ -123,6 +123,7 @@ async function createTask(user, event) {
   const taskData = {
     title: title.trim(),
     description: description.trim(),
+    requirement: (requirement || '').trim(),
     star_level: star,
     deadline: deadline ? new Date(deadline) : null,
     points_reward: reward,
@@ -297,6 +298,9 @@ async function claimTask(user, event) {
     time3: formatTime(new Date())
   })
 
+  // V0.0.3: 给发布者加经验值（任务被认领 +5）
+  addExpAsync(task.publisher_id, 5, 'task_claimed', `任务「${task.title}」被认领`)
+
   return {
     code: 0,
     message: '认领成功'
@@ -415,6 +419,9 @@ async function submitTask(user, event) {
     time3: formatTime(new Date())
   })
 
+  // V0.0.3: 给认领者加经验值（任务提交 +5）
+  addExpAsync(user._id, 5, 'task_submit', `提交任务「${task.title}」凭证`)
+
   return {
     code: 0,
     message: '提交成功，等待认证',
@@ -450,7 +457,7 @@ async function updateTask(user, event) {
     return { code: -1, message: '只有领导可以编辑任务' }
   }
 
-  const { taskId, title, description, starLevel, deadline, pointsReward } = event
+  const { taskId, title, description, requirement, starLevel, deadline, pointsReward } = event
   if (!taskId) {
     return { code: -1, message: '缺少 taskId' }
   }
@@ -473,6 +480,7 @@ async function updateTask(user, event) {
   const updateData = {}
   if (title !== undefined) updateData.title = title.trim()
   if (description !== undefined) updateData.description = description.trim()
+  if (requirement !== undefined) updateData.requirement = (requirement || '').trim()
   if (starLevel !== undefined) {
     const star = parseInt(starLevel)
     if (isNaN(star) || star < 1 || star > 5) {
@@ -586,6 +594,7 @@ function formatTask(task) {
     id: task._id,
     title: task.title,
     description: task.description,
+    requirement: task.requirement || '',
     starLevel: task.star_level,
     deadline: task.deadline,
     pointsReward: task.points_reward,
@@ -648,6 +657,26 @@ async function sendNotificationAsync(scene, task, recipientUserId, data) {
     }).catch(err => console.error('[sendNotificationAsync] error:', err))
   } catch (err) {
     console.error('[sendNotificationAsync] error:', err)
+  }
+}
+
+// ========== V0.0.3 经验值辅助 ==========
+
+function addExpAsync(userId, amount, type, reason) {
+  if (!userId || amount <= 0) return
+  try {
+    cloud.callFunction({
+      name: 'exp',
+      data: {
+        action: 'addExp',
+        amount,
+        type,
+        reason,
+        relatedId: userId
+      }
+    }).catch(err => console.error('[addExpAsync] error:', err))
+  } catch (err) {
+    console.error('[addExpAsync] error:', err)
   }
 }
 

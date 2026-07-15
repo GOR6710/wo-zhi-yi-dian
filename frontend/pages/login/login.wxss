@@ -58,7 +58,7 @@
   font-size: 32rpx;
   font-weight: 700;
   text-align: center;
-  margin-bottom: var(--space-12);
+  margin-bottom: var(--space-6);
   transition: background var(--transition-fast);
 }
 
@@ -66,8 +66,83 @@
   background: rgba(255, 255, 255, 0.85);
 }
 
-.login-btn[disabled] {
+.login-btn-disabled {
   opacity: 0.5;
+}
+
+/* 暂不登录：审核要求的拒绝/取消入口 */
+.skip-login-btn {
+  width: 100%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  border: 2rpx solid rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-lg);
+  padding: 28rpx 0;
+  font-size: 30rpx;
+  font-weight: 500;
+  text-align: center;
+  margin-bottom: var(--space-12);
+  transition: all var(--transition-fast);
+}
+
+.skip-login-btn:active {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.8);
+}
+
+.skip-login-btn::after {
+  border: none;
+}
+
+/* 协议勾选区 */
+.agreement-section {
+  width: 100%;
+  margin-bottom: var(--space-8);
+}
+
+.agreement-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.check-box {
+  width: 36rpx;
+  height: 36rpx;
+  border: 3rpx solid rgba(255, 255, 255, 0.6);
+  border-radius: 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: var(--space-2);
+  flex-shrink: 0;
+  transition: all var(--transition-fast);
+}
+
+.check-active {
+  background: var(--color-white);
+  border-color: var(--color-white);
+}
+
+.check-icon {
+  color: var(--color-primary);
+  font-size: 24rpx;
+  font-weight: 700;
+}
+
+.agreement-text {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.8);
+  line-height: 1.5;
+}
+
+.agreement-link {
+  font-size: 24rpx;
+  color: var(--color-white);
+  font-weight: 600;
+  text-decoration: underline;
+  line-height: 1.5;
 }
 
 /* 角色选择区域 */

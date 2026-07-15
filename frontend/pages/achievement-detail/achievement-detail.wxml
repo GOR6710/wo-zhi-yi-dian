@@ -2,7 +2,9 @@
 <view class="page-padded-top" wx:if="{{achievement}}">
   <!-- 成就卡片 -->
   <view class="achievement-summary card">
-    <view class="achievement-icon">成</view>
+    <view class="achievement-icon">
+      <image src="/assets/icons/tab-achievement.png" mode="aspectFit" class="achievement-icon-img"></image>
+    </view>
     <view class="achievement-title">{{achievement.taskTitle}}</view>
     <view class="achievement-points">+{{achievement.pointsReward}} 积分</view>
     <view class="achievement-meta text-secondary">
@@ -42,3 +44,6 @@
 </view>
 
 <view class="loading-tip" wx:if="{{loading}}">加载中...</view>
+
+<!-- 隐私授权弹窗 -->
+<privacy-popup id="privacy-popup" />

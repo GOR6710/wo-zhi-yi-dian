@@ -49,3 +49,6 @@
   <button class="btn-primary" bindtap="handleSubmit" loading="{{submitting}}">提交审核</button>
 
 </view>
+
+<!-- 隐私授权弹窗 -->
+<privacy-popup id="privacy-popup" />

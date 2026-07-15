@@ -178,7 +178,71 @@ async function certifyTask(user, event) {
       }
     })
 
-    // 6. 异步通知认领者
+    // 6. V0.0.3: 增加经验值（任务星级 × 20）
+    const expAmount = (task.star_level || 1) * 20
+    try {
+      await cloud.callFunction({
+        name: 'exp',
+        data: {
+          action: 'addExp',
+          amount: expAmount,
+          type: 'task_certified',
+          reason: `任务「${task.title}」认证通过（${task.star_level}星）`,
+          relatedId: taskId
+        }
+      })
+    } catch (e) {
+      console.error('[certify] addExp error:', e)
+    }
+
+    // 7. V0.0.3: 检查成就解锁
+    try {
+      // 获取用户已完成的任务数
+      const { total: completedCount } = await db.collection('achievements')
+        .where({ user_id: task.claimer_id })
+        .count()
+
+      await cloud.callFunction({
+        name: 'catalog',
+        data: {
+          action: 'checkUnlock',
+          conditionType: 'task_completed',
+          currentValue: completedCount
+        }
+      })
+
+      // 检查五星认证
+      if (scoreNum === 5) {
+        const { total: fiveStarCount } = await db.collection('achievements')
+          .where({ user_id: task.claimer_id, score: 5 })
+          .count()
+        await cloud.callFunction({
+          name: 'catalog',
+          data: {
+            action: 'checkUnlock',
+            conditionType: 'five_star_count',
+            currentValue: fiveStarCount
+          }
+        })
+      }
+
+      // 检查等级成就
+      const { data: claimerUser } = await db.collection('users').doc(task.claimer_id).get().catch(() => ({ data: null }))
+      if (claimerUser) {
+        await cloud.callFunction({
+          name: 'catalog',
+          data: {
+            action: 'checkUnlock',
+            conditionType: 'level',
+            currentValue: claimerUser.level || 1
+          }
+        })
+      }
+    } catch (e) {
+      console.error('[certify] checkUnlock error:', e)
+    }
+
+    // 8. 异步通知认领者
     sendNotificationAsync('task_certified', task, task.claimer_id, {
       thing1: task.title,
       number2: task.points_reward,
@@ -317,6 +381,41 @@ async function getShareCard(user, event) {
     return { code: -1, message: '成就不存在' }
   }
 
+  // 生成小程序码（getUnlimited 每次调用都返回新 buffer，先查缓存）
+  let qrcodeFileId = ach.qrcode_file_id || ''
+  if (!qrcodeFileId) {
+    try {
+      // 调用 openapi 生成小程序码
+      const scene = `id=${achievementId}`
+      const page = 'pages/achievement-detail/achievement-detail'
+      const result = await cloud.openapi.wxacode.getUnlimited({
+        scene,
+        page,
+        checkPath: false,
+        envVersion: 'release',
+        width: 280
+      })
+
+      if (result && result.buffer) {
+        // 上传到云存储
+        const cloudPath = `qrcodes/achievement_${achievementId}_${Date.now()}.png`
+        const uploadResult = await cloud.uploadFile({
+          cloudPath,
+          fileContent: result.buffer
+        })
+        qrcodeFileId = uploadResult.fileID
+
+        // 缓存 fileID 到成就记录
+        await db.collection('achievements').doc(achievementId).update({
+          data: { qrcode_file_id: qrcodeFileId }
+        })
+      }
+    } catch (err) {
+      console.error('[getShareCard] qrcode generation failed:', err)
+      // 小程序码生成失败不影响主流程，前端会用占位图
+    }
+  }
+
   return {
     code: 0,
     data: {
@@ -327,7 +426,8 @@ async function getShareCard(user, event) {
       certifierName: ach.certifier_name,
       certifiedAt: ach.certified_at,
       userName: ach.user_name,
-      sharePath: `/pages/achievement-detail/achievement-detail?id=${achievementId}`
+      sharePath: `/pages/achievement-detail/achievement-detail?id=${achievementId}`,
+      qrcodeFileId
     }
   }
 }

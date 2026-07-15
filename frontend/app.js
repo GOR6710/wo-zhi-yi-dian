@@ -9,6 +9,9 @@ App({
   },
 
   onLaunch() {
+    // 注册隐私授权处理：当用户调用隐私接口（相册、保存图片等）时弹出同意框
+    this.registerPrivacyHandler()
+
     // 检查运行模式是否切换（mock ↔ real），切换时强制清缓存
     const lastMode = wx.getStorageSync('appRunMode')
     const currentMode = this.globalData.mockMode ? 'mock' : 'real'
@@ -34,17 +37,8 @@ App({
       }
     }
 
-    // 检查登录状态
+    // 检查登录状态（静默恢复，不强制跳转）
     this.checkLoginStatus()
-
-    // 根据登录状态路由到正确页面
-    if (this.globalData.isLogin) {
-      // 已登录 → 直接进入任务广场
-      wx.reLaunch({
-        url: '/pages/task-square/task-square'
-      })
-    }
-    // 未登录时，app.json 中 login 已经是第一页，会自动展示，无需额外跳转
   },
 
   /**
@@ -113,5 +107,28 @@ App({
     if (!loginTime) return true
     const sevenDays = 7 * 24 * 60 * 60 * 1000
     return Date.now() - loginTime > sevenDays
+  },
+
+  /**
+   * 注册微信隐私授权处理
+   * 当用户触发隐私接口（chooseMedia、saveImageToPhotosAlbum 等）时，
+   * 微信会回调此函数，我们在当前页面弹出隐私同意弹窗
+   */
+  registerPrivacyHandler() {
+    if (wx.onNeedPrivacyAuthorization) {
+      wx.onNeedPrivacyAuthorization((resolve) => {
+        const pages = getCurrentPages()
+        const currentPage = pages[pages.length - 1]
+        if (currentPage) {
+          const popup = currentPage.selectComponent('#privacy-popup')
+          if (popup && popup.show) {
+            popup.show(resolve)
+            return
+          }
+        }
+        // 当前页面没有隐私弹窗组件，直接同意（兜底）
+        resolve({ event: 'agree', buttonId: 'agree-btn' })
+      })
+    }
   }
 })

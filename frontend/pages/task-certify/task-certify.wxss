@@ -77,3 +77,24 @@
 .modal-footer .btn-danger {
   margin: 0;
 }
+
+/* 提交内容展示 */
+.history-content {
+  font-size: 28rpx;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.submission-images {
+  display: flex;
+  gap: 16rpx;
+  flex-wrap: wrap;
+  margin-top: 24rpx;
+}
+
+.submission-img {
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 24rpx;
+  background: var(--color-bg);
+}

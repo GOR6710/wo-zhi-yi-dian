@@ -3,6 +3,18 @@
 
 const STORAGE_KEY = 'mock_db'
 
+// 日期格式化辅助
+function getTodayStr() {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+function getYesterdayStr() {
+  const now = new Date()
+  now.setDate(now.getDate() - 1)
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
 // Mock 请求延迟（开发环境默认 50ms，保留轻微延迟便于验证 loading 状态）
 // 如需模拟弱网，可在 app.js 中设置 globalData.mockDelay = 500
 const DEFAULT_MOCK_DELAY = 50
@@ -31,7 +43,20 @@ function initDB() {
         role: 'leader',
         orgId: 'org_001',
         orgName: '我值一点',
-        points: 0,
+        points: 350,
+        level: 5,
+        exp: 320,
+        expToNext: 500,
+        totalExp: 1000,
+        title: '进取者',
+        consecutiveDays: 3,
+        totalSignIns: 15,
+        lastSignIn: getTodayStr(),
+        unlockedAchievements: [],
+        pvpRank: 'bronze_iii',
+        pvpRankScore: 0,
+        pvpWins: 0,
+        pvpLosses: 0,
         createdAt: Date.now()
       },
       {
@@ -42,7 +67,20 @@ function initDB() {
         role: 'employee',
         orgId: 'org_001',
         orgName: '我值一点',
-        points: 0,
+        points: 150,
+        level: 7,
+        exp: 800,
+        expToNext: 1000,
+        totalExp: 2200,
+        title: '突破者',
+        consecutiveDays: 5,
+        totalSignIns: 23,
+        lastSignIn: getTodayStr(),
+        unlockedAchievements: [],
+        pvpRank: 'bronze_ii',
+        pvpRankScore: 350,
+        pvpWins: 3,
+        pvpLosses: 2,
         createdAt: Date.now()
       }
     ],
@@ -244,7 +282,66 @@ function initDB() {
         createdAt: Date.now() - 24 * 60 * 60 * 1000
       }
     ],
-    notificationRecords: []
+    notificationRecords: [],
+    pvpBattles: [
+      {
+        _id: 'pvb_001',
+        challenger_id: 'u_001',
+        opponent_id: 'u_002',
+        certifier_id: 'u_002',
+        status: 'created',
+        bet: 100,
+        battle_task: { title: '本周输出一篇行业洞察短文', description: '不少于800字，主题自定', type: 'custom', deadline: null },
+        challenger_submitted: false,
+        opponent_submitted: false,
+        challenger_submit: null,
+        opponent_submit: null,
+        winner_side: null,
+        winner_id: null,
+        loser_id: null,
+        rank_change: null,
+        battle_log: [{ time: Date.now() - 3600000, action: 'created', by: 'u_001' }],
+        created_at: Date.now() - 3600000
+      },
+      {
+        _id: 'pvb_002',
+        challenger_id: 'u_002',
+        opponent_id: 'u_001',
+        certifier_id: 'u_001',
+        status: 'ongoing',
+        bet: 50,
+        battle_task: { title: '整理一份客户需求清单', description: '汇总本周收集的客户反馈并分类', type: 'custom', deadline: null },
+        challenger_submitted: true,
+        opponent_submitted: true,
+        challenger_submit: { content: '已整理客户需求清单，分3类共12条', images: [], submitted_at: Date.now() - 1800000 },
+        opponent_submit: { content: '已完成分类汇总，详见文档', images: [], submitted_at: Date.now() - 1200000 },
+        winner_side: null,
+        winner_id: null,
+        loser_id: null,
+        rank_change: null,
+        battle_log: [
+          { time: Date.now() - 7200000, action: 'created', by: 'u_002' },
+          { time: Date.now() - 7000000, action: 'accepted', by: 'u_001' },
+          { time: Date.now() - 1800000, action: 'submitted', by: 'u_002', side: 'challenger' },
+          { time: Date.now() - 1200000, action: 'submitted', by: 'u_001', side: 'opponent' }
+        ],
+        created_at: Date.now() - 7200000,
+        accepted_at: Date.now() - 7000000
+      }
+    ],
+    pvpRecords: [
+      {
+        _id: 'pvr_001',
+        battle_id: 'pvb_000',
+        winner_id: 'u_002',
+        loser_id: 'u_001',
+        winner_side: 'challenger',
+        bet: 100,
+        rank_change: { winner: 30, loser: -20 },
+        battle_task_title: '完成周报模板优化',
+        settled_at: Date.now() - 3 * 24 * 60 * 60 * 1000
+      }
+    ]
   }
   return db
 }
@@ -294,6 +391,15 @@ function handleAuth(data, db) {
           orgId: 'org_001',
           orgName: '我值一点',
           points: 0,
+          level: 1,
+          exp: 0,
+          expToNext: 100,
+          totalExp: 0,
+          title: '初心者',
+          consecutiveDays: 0,
+          totalSignIns: 0,
+          pvpRank: 'bronze_iii',
+          pvpRankScore: 0,
           isNewUser: true
         }
       }
@@ -301,8 +407,25 @@ function handleAuth(data, db) {
       // 已分配角色：返回对应的预置用户
       const user = db.users.find(u => u._openid === openid)
       if (!user) throw { code: -1, message: '用户不存在' }
-      const { _openid: _op, _id, ...rest } = user
-      return { userId: _id, ...rest }
+      return {
+        userId: user._id,
+        nickname: user.nickname,
+        avatar: user.avatar || '',
+        role: user.role,
+        orgId: user.orgId,
+        orgName: user.orgName,
+        points: user.points || 0,
+        level: user.level || 1,
+        exp: user.exp || 0,
+        expToNext: user.expToNext || 100,
+        totalExp: user.totalExp || 0,
+        title: user.title || '初心者',
+        consecutiveDays: user.consecutiveDays || 0,
+        totalSignIns: user.totalSignIns || 0,
+        pvpRank: user.pvpRank || 'bronze_iii',
+        pvpRankScore: user.pvpRankScore || 0,
+        isNewUser: false
+      }
     }
 
     case 'getUserInfo': {
@@ -324,7 +447,21 @@ function handleAuth(data, db) {
         publishedCount: db.tasks.filter(t => t.publisherId === user._id).length,
         claimedCount: db.tasks.filter(t => t.claimerId === user._id).length,
         achievementCount: db.achievements.filter(a => a.userId === user._id).length,
-        pendingCount: db.tasks.filter(t => t.status === 'pending' && t.publisherId === user._id).length
+        pendingCount: db.tasks.filter(t => t.status === 'pending' && t.publisherId === user._id).length,
+        level: user.level || 1,
+        exp: user.exp || 0,
+        expToNext: user.expToNext || 100,
+        totalExp: user.totalExp || 0,
+        title: user.title || '初心者',
+        consecutiveDays: user.consecutiveDays || 0,
+        totalSignIns: user.totalSignIns || 0,
+        lastSignIn: user.lastSignIn || null,
+        unlockedAchievements: (user.unlockedAchievements || []).length,
+        pvpRank: user.pvpRank || 'bronze_iii',
+        pvpRankScore: user.pvpRankScore || 0,
+        pvpWins: user.pvpWins || 0,
+        pvpLosses: user.pvpLosses || 0,
+        pvpCurrentStreak: user.pvpCurrentStreak || 0
       }
     }
 
@@ -668,8 +805,10 @@ function handlePoints(data, db) {
     }
 
     case 'listTransactions': {
-      return db.pointTransactions
+      const currentBalance = currentUser.points || 0
+      const transactions = db.pointTransactions
         .filter(t => t.userId === currentUser._id)
+      return { currentBalance, transactions }
     }
 
     case 'getRanking': {
@@ -883,6 +1022,551 @@ function handleNotification(data, db) {
   }
 }
 
+// ========== Exp 处理（等级/经验/签到/热力图 Mock）==========
+function handleExp(data, db) {
+  const openid = wx.getStorageSync('mock_openid')
+  if (!openid) throw { code: -1, message: '未登录' }
+  const currentUser = db.users.find(u => u._openid === openid)
+  if (!currentUser) throw { code: -1, message: '用户不存在' }
+
+  switch (data.action) {
+    case 'getExpInfo': {
+      return {
+        level: currentUser.level || 1,
+        exp: currentUser.exp || 0,
+        expToNext: currentUser.expToNext || 100,
+        totalExp: currentUser.totalExp || 0,
+        title: currentUser.title || '初心者',
+        consecutiveDays: currentUser.consecutiveDays || 0,
+        totalSignIns: currentUser.totalSignIns || 0,
+        lastSignIn: currentUser.lastSignIn || null
+      }
+    }
+
+    case 'addExp': {
+      const amount = data.amount || 0
+      if (amount <= 0) return { levelUp: false }
+
+      const oldExp = currentUser.exp || 0
+      const oldLevel = currentUser.level || 1
+      const expToNext = currentUser.expToNext || 100
+      let newExp = oldExp + amount
+      let newLevel = oldLevel
+      let levelUp = false
+
+      while (newExp >= expToNext) {
+        newExp -= expToNext
+        newLevel++
+        levelUp = true
+      }
+
+      currentUser.exp = newExp
+      currentUser.totalExp = (currentUser.totalExp || 0) + amount
+      currentUser.level = newLevel
+      currentUser.expToNext = levelUp ? 100 + (newLevel - 1) * 200 : expToNext
+      saveDB(db)
+
+      return { levelUp, oldLevel, newLevel, exp: newExp }
+    }
+
+    case 'signIn': {
+      const today = getTodayStr()
+      const yesterday = getYesterdayStr()
+
+      if (currentUser.lastSignIn === today) {
+        throw { code: -1, message: '今天已经签到过了' }
+      }
+
+      let consecutiveDays = 1
+      if (currentUser.lastSignIn === yesterday) {
+        consecutiveDays = (currentUser.consecutiveDays || 0) + 1
+      }
+
+      const expReward = 10 + consecutiveDays * 2
+      let pointsReward = 5
+      if (consecutiveDays >= 30) pointsReward = 100
+      else if (consecutiveDays >= 14) pointsReward = 50
+      else if (consecutiveDays >= 7) pointsReward = 30
+      else if (consecutiveDays >= 5) pointsReward = 15
+      else if (consecutiveDays >= 3) pointsReward = 10
+
+      currentUser.consecutiveDays = consecutiveDays
+      currentUser.lastSignIn = today
+      currentUser.totalSignIns = (currentUser.totalSignIns || 0) + 1
+      currentUser.points = (currentUser.points || 0) + pointsReward
+
+      // 增加经验
+      const oldExp = currentUser.exp || 0
+      const oldLevel = currentUser.level || 1
+      let newExp = oldExp + expReward
+      let newLevel = oldLevel
+      let levelUp = false
+      while (newExp >= (currentUser.expToNext || 100)) {
+        newExp -= (currentUser.expToNext || 100)
+        newLevel++
+        levelUp = true
+      }
+      currentUser.exp = newExp
+      currentUser.totalExp = (currentUser.totalExp || 0) + expReward
+      currentUser.level = newLevel
+
+      saveDB(db)
+
+      let nextMilestone = null
+      if (consecutiveDays < 7) nextMilestone = { days: 7, reward: '随机成就碎片 ×1' }
+      else if (consecutiveDays < 14) nextMilestone = { days: 14, reward: '限定称号「坚持者」' }
+      else if (consecutiveDays < 30) nextMilestone = { days: 30, reward: '限定角色形象' }
+
+      return {
+        signed: true,
+        consecutiveDays,
+        totalDays: currentUser.totalSignIns,
+        rewards: { exp: expReward, points: pointsReward, special: null },
+        levelUp,
+        levelUpInfo: levelUp ? { from: oldLevel, to: newLevel, newTitle: newLevel >= 7 ? '突破者' : '进取者' } : null,
+        nextMilestone
+      }
+    }
+
+    case 'getSignInCalendar': {
+      const month = data.month || getTodayStr().slice(0, 7)
+      // 模拟最近几天的签到
+      const calendar = []
+      const today = new Date()
+      const streak = currentUser.consecutiveDays || 0
+      for (let i = 0; i < streak; i++) {
+        const d = new Date(today)
+        d.setDate(d.getDate() - i)
+        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+        if (dateStr.startsWith(month)) {
+          calendar.push({ date: dateStr, signed: true, consecutiveDays: streak - i })
+        }
+      }
+
+      let nextMilestone = null
+      if (streak < 7) nextMilestone = { days: 7, reward: '随机成就碎片 ×1' }
+      else if (streak < 14) nextMilestone = { days: 14, reward: '限定称号「坚持者」' }
+      else if (streak < 30) nextMilestone = { days: 30, reward: '限定角色形象' }
+
+      return {
+        consecutiveDays: streak,
+        totalDays: currentUser.totalSignIns || 0,
+        lastSignIn: currentUser.lastSignIn || null,
+        calendar,
+        nextMilestone
+      }
+    }
+
+    case 'getHeatmap': {
+      // 模拟热力图数据
+      const year = data.year || new Date().getFullYear()
+      const days = []
+      const today = new Date()
+      const streak = currentUser.consecutiveDays || 0
+
+      // 模拟最近 90 天的活跃数据
+      for (let i = 0; i < 90; i++) {
+        const d = new Date(today)
+        d.setDate(d.getDate() - i)
+        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+        if (i < streak) {
+          // 签到日
+          const activities = [{ type: 'sign_in', count: 1 }]
+          if (i % 3 === 0) activities.push({ type: 'task_submit', count: 1 })
+          days.push({ date: dateStr, level: activities.length >= 3 ? 3 : 2, activities })
+        } else if (Math.random() > 0.5) {
+          const count = Math.floor(Math.random() * 5) + 1
+          const activities = [{ type: 'task_submit', count: Math.ceil(count / 2) }]
+          if (count > 2) activities.push({ type: 'certify', count: 1 })
+          days.push({ date: dateStr, level: count <= 2 ? 1 : count <= 5 ? 2 : 3, activities })
+        }
+      }
+
+      const activeDays = days.length
+      const totalActivities = days.reduce((s, d) => s + d.activities.reduce((ss, a) => ss + a.count, 0), 0)
+      const typeBreakdown = {}
+      days.forEach(d => d.activities.forEach(a => {
+        typeBreakdown[a.type] = (typeBreakdown[a.type] || 0) + a.count
+      }))
+
+      return {
+        year,
+        days,
+        summary: {
+          activeDays,
+          totalActivities,
+          maxStreak: Math.max(streak, 12),
+          typeBreakdown
+        }
+      }
+    }
+
+    case 'getHeatmapMonth': {
+      return { year: data.year, month: data.month, days: [] }
+    }
+
+    case 'getTeamHeatmap': {
+      if (currentUser.role !== 'leader') throw { code: -1, message: '只有领导可以查看团队热力图' }
+      const members = db.users.map(u => ({
+        userId: u._id,
+        nickname: u.nickname,
+        avatar: u.avatar || '',
+        level: u.level || 1,
+        title: u.title || '初心者',
+        totalActivities: Math.floor(Math.random() * 40) + 5,
+        breakdown: { taskSubmit: Math.floor(Math.random() * 15), signIn: Math.floor(Math.random() * 7), certify: Math.floor(Math.random() * 10) }
+      }))
+      members.sort((a, b) => b.totalActivities - a.totalActivities)
+      const totalActivities = members.reduce((s, m) => s + m.totalActivities, 0)
+      return {
+        members,
+        teamStats: {
+          totalActivities,
+          avgPerMember: Math.round(totalActivities / members.length * 10) / 10,
+          memberCount: members.length,
+          lowActivityMembers: members.filter(m => m.totalActivities < 10).map(m => m.nickname)
+        }
+      }
+    }
+
+    default:
+      throw { code: -1, message: `Unknown exp action: ${data.action}` }
+  }
+}
+
+// ========== Catalog 处理（成就图鉴 Mock）==========
+const MOCK_CATALOG = [
+  { id: 'cat_001', code: 'first_task', name: '初出茅庐', description: '完成你的第一个任务', category: 'task', rarity: 'common', icon: '🎯', unlocked: false, isHidden: false, sortOrder: 1 },
+  { id: 'cat_002', code: 'ten_tasks', name: '小有所成', description: '完成10个任务', category: 'task', rarity: 'common', icon: '📋', unlocked: false, isHidden: false, sortOrder: 2 },
+  { id: 'cat_003', code: 'hundred_tasks', name: '百任务成', description: '完成100个任务', category: 'task', rarity: 'rare', icon: '🏅', unlocked: false, isHidden: false, sortOrder: 3 },
+  { id: 'cat_004', code: 'speed_king', name: '速度之王', description: '在任务发布后1小时内完成提交', category: 'task', rarity: 'epic', icon: '⚡', unlocked: false, isHidden: false, sortOrder: 4 },
+  { id: 'cat_005', code: 'first_five_star', name: '五星好评', description: '获得首次5星认证', category: 'certify', rarity: 'rare', icon: '⭐', unlocked: true, isHidden: false, sortOrder: 5 },
+  { id: 'cat_006', code: 'sign_in_7', name: '坚持7天', description: '连续签到7天', category: 'sign_in', rarity: 'common', icon: '📅', unlocked: false, isHidden: false, sortOrder: 9 },
+  { id: 'cat_007', code: 'sign_in_14', name: '半月不停', description: '连续签到14天', category: 'sign_in', rarity: 'rare', icon: '🗓️', unlocked: false, isHidden: false, sortOrder: 10 },
+  { id: 'cat_008', code: 'level_5', name: '初露锋芒', description: '达到等级 Lv.5', category: 'growth', rarity: 'common', icon: '🌱', unlocked: true, isHidden: false, sortOrder: 21 },
+  { id: 'cat_009', code: 'level_10', name: '独当一面', description: '达到等级 Lv.10', category: 'growth', rarity: 'rare', icon: '🌳', unlocked: false, isHidden: false, sortOrder: 22 },
+  { id: 'cat_010', code: 'pvp_first_win', name: '初战告捷', description: '赢得第一场PVP对战', category: 'pvp', rarity: 'rare', icon: '⚔️', unlocked: true, isHidden: false, sortOrder: 13 },
+  { id: 'cat_011', code: 'first_share', name: '分享之星', description: '首次分享成就海报', category: 'social', rarity: 'common', icon: '📤', unlocked: false, isHidden: false, sortOrder: 17 },
+  { id: 'cat_012', code: 'hidden_one', name: '???', description: '隐藏成就', category: 'task', rarity: 'legendary', icon: '🔒', unlocked: false, isHidden: true, sortOrder: 99 },
+]
+
+function handleCatalog(data, db) {
+  const openid = wx.getStorageSync('mock_openid')
+  if (!openid) throw { code: -1, message: '未登录' }
+  const currentUser = db.users.find(u => u._openid === openid)
+  if (!currentUser) throw { code: -1, message: '用户不存在' }
+
+  switch (data.action) {
+    case 'list': {
+      const category = data.category || 'all'
+      let list = MOCK_CATALOG
+      if (category && category !== 'all') {
+        list = list.filter(item => item.category === category)
+      }
+      // 根据用户已解锁列表标记
+      const unlockedSet = new Set(currentUser.unlockedAchievements || [])
+      return list.map(item => {
+        const unlocked = unlockedSet.has(item.id) || item.unlocked
+        return {
+          ...item,
+          icon: unlocked ? item.icon : '🔒',
+          name: unlocked ? item.name : (item.isHidden ? '???' : item.name),
+          description: unlocked ? item.description : (item.isHidden ? '隐藏成就' : item.description),
+          rewards: unlocked ? { exp: 20, points: 10 } : null
+        }
+      })
+    }
+
+    case 'getProgress': {
+      const unlockedSet = new Set(currentUser.unlockedAchievements || [])
+      const mockUnlocked = MOCK_CATALOG.filter(item => item.unlocked).map(item => item.id)
+      const allUnlocked = new Set([...unlockedSet, ...mockUnlocked])
+      const total = MOCK_CATALOG.length
+      const unlockedCount = MOCK_CATALOG.filter(item => allUnlocked.has(item.id) || item.unlocked).length
+
+      const categoryStats = {}
+      const rarityStats = { common: { total: 0, unlocked: 0 }, rare: { total: 0, unlocked: 0 }, epic: { total: 0, unlocked: 0 }, legendary: { total: 0, unlocked: 0 } }
+
+      MOCK_CATALOG.forEach(item => {
+        if (!categoryStats[item.category]) categoryStats[item.category] = { total: 0, unlocked: 0 }
+        categoryStats[item.category].total++
+        rarityStats[item.rarity].total++
+        if (allUnlocked.has(item.id) || item.unlocked) {
+          categoryStats[item.category].unlocked++
+          rarityStats[item.rarity].unlocked++
+        }
+      })
+
+      return {
+        total,
+        unlocked: unlockedCount,
+        progress: Math.round(unlockedCount / total * 100),
+        categoryStats,
+        rarityStats
+      }
+    }
+
+    case 'checkUnlock': {
+      return { newlyUnlocked: [] }
+    }
+
+    case 'initSeed': {
+      return { message: 'Mock 种子数据已就绪', data: [] }
+    }
+
+    default:
+      throw { code: -1, message: `Unknown catalog action: ${data.action}` }
+  }
+}
+
+// ========== PVP 处理（Mock）==========
+const PVP_RANKS = [
+  { key: 'bronze_iii', name: '青铜III', min: 0, icon: '🥉', color: '#CD7F32' },
+  { key: 'bronze_ii', name: '青铜II', min: 300, icon: '🥉', color: '#B87333' },
+  { key: 'bronze_i', name: '青铜I', min: 600, icon: '🥉', color: '#A0522D' },
+  { key: 'silver_iii', name: '白银III', min: 1000, icon: '🥈', color: '#C0C0C0' },
+  { key: 'silver_ii', name: '白银II', min: 1300, icon: '🥈', color: '#A8A8A8' },
+  { key: 'silver_i', name: '白银I', min: 1600, icon: '🥈', color: '#909090' },
+  { key: 'gold_iii', name: '黄金III', min: 2000, icon: '🥇', color: '#FFD700' },
+  { key: 'gold_ii', name: '黄金II', min: 2500, icon: '🥇', color: '#FFC400' },
+  { key: 'gold_i', name: '黄金I', min: 3000, icon: '🥇', color: '#FFB300' },
+  { key: 'platinum', name: '铂金', min: 3600, icon: '💎', color: '#4A6CF7' },
+  { key: 'diamond', name: '钻石', min: 4200, icon: '💠', color: '#00BCD4' }
+]
+const CONFIG_PVP = { betMin: 50, betMax: 200, dailyLimit: 5, minLevelForBet: 4, winRankScore: 30, loseRankScore: -20, drawRankScore: 0, expPerWin: 30 }
+
+function getPvpTier(score) {
+  let tier = PVP_RANKS[0]
+  for (const r of PVP_RANKS) if (score >= r.min) tier = r
+  const idx = PVP_RANKS.indexOf(tier)
+  const next = PVP_RANKS[idx + 1]
+  return { key: tier.key, name: tier.name, icon: tier.icon, color: tier.color, min: tier.min, next: next ? { key: next.key, name: next.name, min: next.min } : null, toNext: next ? Math.max(0, next.min - score) : 0 }
+}
+function mockUser(id, db) { return db.users.find(u => u._id === id) }
+function updateMockPvpStat(db, userId, result) {
+  const u = mockUser(userId, db)
+  if (!u) return
+  const score = u.pvpRankScore || 0
+  if (result === 'win') {
+    u.pvpRankScore = score + 30
+    u.pvpWins = (u.pvpWins || 0) + 1
+    u.pvpCurrentStreak = (u.pvpCurrentStreak || 0) + 1
+  } else if (result === 'lose') {
+    u.pvpRankScore = Math.max(0, score - 20)
+    u.pvpLosses = (u.pvpLosses || 0) + 1
+    u.pvpCurrentStreak = 0
+  }
+  u.pvpRank = getPvpTier(u.pvpRankScore).key
+}
+function formatMockBattle(b, uid, db) {
+  if (!b) return null
+  const isC = b.challenger_id === uid
+  const isO = b.opponent_id === uid
+  const isCert = b.certifier_id === uid
+  const challenger = mockUser(b.challenger_id, db)
+  const opponent = mockUser(b.opponent_id, db)
+  const certifier = b.certifier_id ? mockUser(b.certifier_id, db) : null
+  return {
+    id: b._id,
+    status: b.status,
+    bet: b.bet || 0,
+    battleTask: b.battle_task || {},
+    challenger: { id: b.challenger_id, nickname: challenger ? challenger.nickname : '匿名', avatar: (challenger && challenger.avatar) || '', pvpRank: (challenger && challenger.pvpRank) || 'bronze_iii' },
+    opponent: { id: b.opponent_id, nickname: opponent ? opponent.nickname : '匿名', avatar: (opponent && opponent.avatar) || '', pvpRank: (opponent && opponent.pvpRank) || 'bronze_iii' },
+    certifier: certifier ? { id: certifier._id, nickname: certifier.nickname } : {},
+    challengerSubmitted: !!b.challenger_submitted,
+    opponentSubmitted: !!b.opponent_submitted,
+    challengerSubmit: b.challenger_submit || null,
+    opponentSubmit: b.opponent_submit || null,
+    winnerSide: b.winner_side || null,
+    winnerId: b.winner_id || null,
+    loserId: b.loser_id || null,
+    rankChange: b.rank_change || null,
+    createdAt: b.created_at,
+    acceptedAt: b.accepted_at || null,
+    finishedAt: b.finished_at || null,
+    isChallenger: isC,
+    isOpponent: isO,
+    isCertifier: isCert,
+    mySide: isC ? 'challenger' : (isO ? 'opponent' : null),
+    canAccept: isO && b.status === 'created',
+    canCancel: isC && b.status === 'created',
+    canSubmit: (isC || isO) && b.status === 'ongoing' && !((isC && b.challenger_submitted) || (isO && b.opponent_submitted)),
+    canCertify: isCert && b.status === 'ongoing' && b.challenger_submitted && b.opponent_submitted
+  }
+}
+
+function handlePvp(data, db) {
+  const openid = wx.getStorageSync('mock_openid')
+  if (!openid) throw { code: -1, message: '未登录' }
+  const currentUser = db.users.find(u => u._openid === openid)
+  if (!currentUser) throw { code: -1, message: '用户不存在' }
+  const uid = currentUser._id
+
+  switch (data.action) {
+    case 'getConfig': {
+      return { ...CONFIG_PVP, ranks: PVP_RANKS, tier: getPvpTier(currentUser.pvpRankScore || 0) }
+    }
+    case 'getPotentialOpponents': {
+      return db.users.filter(u => u.orgId === currentUser.orgId && u._id !== uid).map(u => ({
+        id: u._id, nickname: u.nickname, avatar: u.avatar || '', pvpRank: u.pvpRank || 'bronze_iii', pvpRankScore: u.pvpRankScore || 0, level: u.level || 1
+      }))
+    }
+    case 'createBattle': {
+      const { opponentId, bet = 0, taskTitle, taskDescription } = data
+      if (!opponentId) throw { code: -1, message: '请选择对手' }
+      if (!taskTitle || !taskTitle.trim()) throw { code: -1, message: '请填写对战任务标题' }
+      const level = currentUser.level || 1
+      const effectiveBet = level < 4 ? 0 : Math.min(Math.max(parseInt(bet) || 0, 0), 200)
+      if (effectiveBet > 0 && effectiveBet < 50) throw { code: -1, message: '押注需在 50-200 之间' }
+      const opponent = mockUser(opponentId, db)
+      if (!opponent) throw { code: -1, message: '对手不存在' }
+      const leader = db.users.find(u => u.orgId === currentUser.orgId && u.role === 'leader' && u._id !== uid)
+      const certifierId = leader ? leader._id : opponentId
+      const battle = {
+        _id: genId('pvb'),
+        challenger_id: uid, opponent_id: opponentId, certifier_id: certifierId,
+        status: 'created', bet: effectiveBet,
+        battle_task: { title: taskTitle.trim(), description: (taskDescription || '').trim(), type: 'custom', deadline: null },
+        challenger_submitted: false, opponent_submitted: false,
+        challenger_submit: null, opponent_submit: null,
+        winner_side: null, winner_id: null, loser_id: null, rank_change: null,
+        battle_log: [{ time: Date.now(), action: 'created', by: uid }],
+        created_at: Date.now()
+      }
+      db.pvpBattles.unshift(battle)
+      saveDB(db)
+      return { battleId: battle._id, bet: effectiveBet }
+    }
+    case 'acceptBattle': {
+      const b = db.pvpBattles.find(x => x._id === data.battleId)
+      if (!b) throw { code: -1, message: '对战不存在' }
+      if (b.opponent_id !== uid) throw { code: -1, message: '只有被邀请的对手可以接受' }
+      if (b.status !== 'created') throw { code: -1, message: '该对战已不在待接受状态' }
+      const bet = b.bet || 0
+      if (bet > 0) {
+        const ch = mockUser(b.challenger_id, db); if (ch) ch.points = (ch.points || 0) - bet
+        const op = mockUser(b.opponent_id, db); if (op) op.points = (op.points || 0) - bet
+        db.pointTransactions.unshift({ _id: genId('p'), userId: b.challenger_id, amount: -bet, type: 'pvp_bet', description: 'PVP押注', createdAt: Date.now() })
+        db.pointTransactions.unshift({ _id: genId('p'), userId: b.opponent_id, amount: -bet, type: 'pvp_bet', description: 'PVP押注', createdAt: Date.now() })
+      }
+      b.status = 'ongoing'; b.accepted_at = Date.now()
+      b.battle_log.push({ time: Date.now(), action: 'accepted', by: uid })
+      saveDB(db)
+      return { status: 'ongoing' }
+    }
+    case 'declineBattle': {
+      const b = db.pvpBattles.find(x => x._id === data.battleId)
+      if (!b) throw { code: -1, message: '对战不存在' }
+      if (b.opponent_id !== uid) throw { code: -1, message: '无权操作' }
+      b.status = 'declined'; b.battle_log.push({ time: Date.now(), action: 'declined', by: uid })
+      saveDB(db)
+      return { status: 'declined' }
+    }
+    case 'cancelBattle': {
+      const b = db.pvpBattles.find(x => x._id === data.battleId)
+      if (!b) throw { code: -1, message: '对战不存在' }
+      if (b.challenger_id !== uid) throw { code: -1, message: '只有发起者可以取消' }
+      if (b.status !== 'created') throw { code: -1, message: '对手已接受，无法取消' }
+      b.status = 'cancelled'; b.battle_log.push({ time: Date.now(), action: 'cancelled', by: uid })
+      saveDB(db)
+      return { status: 'cancelled' }
+    }
+    case 'submitBattle': {
+      const b = db.pvpBattles.find(x => x._id === data.battleId)
+      if (!b) throw { code: -1, message: '对战不存在' }
+      if (b.status !== 'ongoing') throw { code: -1, message: '当前状态不可提交' }
+      if (b.challenger_id !== uid && b.opponent_id !== uid) throw { code: -1, message: '你不是该对战参与者' }
+      if (!data.content || !data.content.trim()) throw { code: -1, message: '请填写完成说明' }
+      const isC = b.challenger_id === uid
+      const submit = { content: data.content.trim(), images: data.images || [], submitted_at: Date.now() }
+      if (isC) { b.challenger_submitted = true; b.challenger_submit = submit }
+      else { b.opponent_submitted = true; b.opponent_submit = submit }
+      b.battle_log.push({ time: Date.now(), action: 'submitted', by: uid, side: isC ? 'challenger' : 'opponent' })
+      saveDB(db)
+      return { submitted: true }
+    }
+    case 'certifyBattle': {
+      const { battleId, winnerSide } = data
+      if (!['challenger', 'opponent', 'draw'].includes(winnerSide)) throw { code: -1, message: '请选择有效的判定结果' }
+      const b = db.pvpBattles.find(x => x._id === battleId)
+      if (!b) throw { code: -1, message: '对战不存在' }
+      if (b.status !== 'ongoing') throw { code: -1, message: '该对战尚未进入可判定状态' }
+      if (!b.challenger_submitted || !b.opponent_submitted) throw { code: -1, message: '双方都需提交凭证后才能判定' }
+      if (b.certifier_id !== uid) throw { code: -1, message: '只有指定裁判可以判定' }
+      const bet = b.bet || 0
+      let winnerId = null, loserId = null, rankChange = null
+      if (winnerSide === 'draw') {
+        if (bet > 0) {
+          const ch = mockUser(b.challenger_id, db); if (ch) ch.points = (ch.points || 0) + bet
+          const op = mockUser(b.opponent_id, db); if (op) op.points = (op.points || 0) + bet
+          db.pointTransactions.unshift({ _id: genId('p'), userId: b.challenger_id, amount: bet, type: 'pvp_reward', description: 'PVP平局退还', createdAt: Date.now() })
+          db.pointTransactions.unshift({ _id: genId('p'), userId: b.opponent_id, amount: bet, type: 'pvp_reward', description: 'PVP平局退还', createdAt: Date.now() })
+        }
+        updateMockPvpStat(db, b.challenger_id, 'draw')
+        updateMockPvpStat(db, b.opponent_id, 'draw')
+        rankChange = { winner: 0, loser: 0 }
+      } else {
+        winnerId = winnerSide === 'challenger' ? b.challenger_id : b.opponent_id
+        loserId = winnerSide === 'challenger' ? b.opponent_id : b.challenger_id
+        if (bet > 0) {
+          const w = mockUser(winnerId, db); if (w) w.points = (w.points || 0) + bet * 2
+          db.pointTransactions.unshift({ _id: genId('p'), userId: winnerId, amount: bet * 2, type: 'pvp_reward', description: 'PVP获胜奖励', createdAt: Date.now() })
+        }
+        updateMockPvpStat(db, winnerId, 'win')
+        updateMockPvpStat(db, loserId, 'lose')
+        rankChange = { winner: 30, loser: -20 }
+      }
+      db.pvpRecords.unshift({ _id: genId('pvr'), battle_id: battleId, winner_id: winnerId, loser_id: loserId, winner_side: winnerSide, bet, rank_change: rankChange, battle_task_title: b.battle_task.title, settled_at: Date.now() })
+      b.status = 'finished'; b.winner_side = winnerSide; b.winner_id = winnerId; b.loser_id = loserId; b.rank_change = rankChange; b.finished_at = Date.now()
+      b.battle_log.push({ time: Date.now(), action: 'certified', by: uid, winnerSide })
+      saveDB(db)
+      return { winnerSide, winnerId, loserId, rankChange }
+    }
+    case 'getBattle': {
+      const b = db.pvpBattles.find(x => x._id === data.battleId)
+      if (!b) throw { code: -1, message: '对战不存在' }
+      return formatMockBattle(b, uid, db)
+    }
+    case 'getBattleList': {
+      const type = data.type || 'all'
+      let list = db.pvpBattles
+      if (type === 'inviting') list = list.filter(b => b.challenger_id === uid && b.status === 'created')
+      else if (type === 'invited') list = list.filter(b => b.opponent_id === uid && b.status === 'created')
+      else if (type === 'ongoing') list = list.filter(b => b.status === 'ongoing' && (b.challenger_id === uid || b.opponent_id === uid))
+      else if (type === 'history') list = list.filter(b => b.status === 'finished' && (b.challenger_id === uid || b.opponent_id === uid))
+      else list = list.filter(b => b.challenger_id === uid || b.opponent_id === uid)
+      list = list.slice().sort((a, b) => b.created_at - a.created_at)
+      return list.map(b => formatMockBattle(b, uid, db))
+    }
+    case 'getRankInfo': {
+      const score = currentUser.pvpRankScore || 0
+      const wins = currentUser.pvpWins || 0
+      const losses = currentUser.pvpLosses || 0
+      const total = wins + losses
+      const winRate = total > 0 ? Math.round(wins / total * 100) : 0
+      const pending = db.pvpBattles.filter(b => (b.status === 'created' && b.opponent_id === uid) || (b.status === 'ongoing' && (b.challenger_id === uid || b.opponent_id === uid))).length
+      return { score, tier: getPvpTier(score), wins, losses, total, winRate, streak: currentUser.pvpCurrentStreak || 0, pendingBattles: pending }
+    }
+    case 'getTrend': {
+      const days = data.days || 14
+      const start = Date.now() - (days - 1) * 24 * 60 * 60 * 1000
+      const byDate = {}
+      db.pvpRecords.filter(r => r.settled_at >= start && (r.winner_id === uid || r.loser_id === uid)).forEach(r => {
+        const d = new Date(r.settled_at)
+        const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+        if (!byDate[ds]) byDate[ds] = { date: ds, win: 0, lose: 0 }
+        if (r.winner_id === uid) byDate[ds].win += 1
+        else byDate[ds].lose += 1
+      })
+      return Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date))
+    }
+    default:
+      throw { code: -1, message: `Unknown pvp action: ${data.action}` }
+  }
+}
+
 // ========== Mock 路由入口 ==========
 function mockCall(name, data = {}) {
   return new Promise((resolve, reject) => {
@@ -906,6 +1590,15 @@ function mockCall(name, data = {}) {
             break
           case 'notification':
             result = handleNotification(data, db)
+            break
+          case 'exp':
+            result = handleExp(data, db)
+            break
+          case 'catalog':
+            result = handleCatalog(data, db)
+            break
+          case 'pvp':
+            result = handlePvp(data, db)
             break
           default:
             throw { code: -1, message: `Unknown function: ${name}` }

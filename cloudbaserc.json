@@ -13,14 +13,14 @@
     {
       "name": "auth",
       "config": {
-        "timeout": 10,
+        "timeout": 20,
         "envVariables": {}
       }
     },
     {
       "name": "tasks",
       "config": {
-        "timeout": 10,
+        "timeout": 20,
         "envVariables": {}
       }
     },
@@ -35,6 +35,20 @@
       "name": "points",
       "config": {
         "timeout": 10,
+        "envVariables": {}
+      }
+    },
+    {
+      "name": "exp",
+      "config": {
+        "timeout": 30,
+        "envVariables": {}
+      }
+    },
+    {
+      "name": "catalog",
+      "config": {
+        "timeout": 30,
         "envVariables": {}
       }
     },
@@ -56,6 +70,13 @@
             "config": "0 0 */2 * * * *"
           }
         ]
+      }
+    },
+    {
+      "name": "pvp",
+      "config": {
+        "timeout": 30,
+        "envVariables": {}
       }
     }
   ]

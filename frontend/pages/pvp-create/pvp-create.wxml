@@ -1,0 +1,77 @@
+<!-- pages/pvp-create/pvp-create.wxml -->
+<view class="pvp-create">
+
+  <!-- 选择对手 -->
+  <view class="card">
+    <view class="card-title">选择对手</view>
+    <view class="opponent-list" wx:if="{{opponents.length > 0}}">
+      <view
+        class="opponent {{selectedOpponent === item.id ? 'opponent--selected' : ''}}"
+        wx:for="{{opponents}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="selectOpponent"
+      >
+        <view class="opponent__avatar">
+          <image wx:if="{{item.avatar}}" class="opponent__img" src="{{item.avatar}}" mode="aspectFill"></image>
+          <view wx:else class="opponent__initial">{{item.nickname[0]}}</view>
+        </view>
+        <view class="opponent__info">
+          <view class="opponent__name">{{item.nickname}}</view>
+          <view class="opponent__rank">{{item.pvpRank}} · Lv.{{item.level}}</view>
+        </view>
+        <view class="opponent__check" wx:if="{{selectedOpponent === item.id}}">✓</view>
+      </view>
+    </view>
+    <view class="empty-opponents text-placeholder" wx:else>同组织暂无其他成员</view>
+  </view>
+
+  <!-- 押注 -->
+  <view class="card">
+    <view class="card-title">积分押注</view>
+    <block wx:if="{{canBet}}">
+      <view class="bet-chips">
+        <view
+          class="bet-chip {{bet === item ? 'bet-chip--active' : ''}}"
+          wx:for="{{betChips}}"
+          wx:key="*this"
+          data-value="{{item}}"
+          bindtap="selectBet"
+        >{{item}}</view>
+      </view>
+      <view class="bet-hint text-placeholder">双方各押 {{bet}} 积分，胜者通吃奖池</view>
+    </block>
+    <view class="bet-hint text-placeholder" wx:else>Lv.4 以下仅可发起「体验赛」（无押注）</view>
+  </view>
+
+  <!-- 对战任务 -->
+  <view class="card">
+    <view class="card-title">对战任务</view>
+    <view class="input-group">
+      <text class="input-label">任务标题</text>
+      <input
+        class="input-field"
+        placeholder="例如：本周输出一篇行业洞察短文"
+        value="{{taskTitle}}"
+        bindinput="onTitleInput"
+        maxlength="40"
+      />
+    </view>
+    <view class="input-group">
+      <text class="input-label">任务说明（选填）</text>
+      <textarea
+        class="input-field"
+        placeholder="描述任务的具体要求与验收标准"
+        value="{{taskDescription}}"
+        bindinput="onDescInput"
+        maxlength="200"
+      />
+    </view>
+  </view>
+
+  <view class="submit-bar">
+    <button class="btn-primary" bindtap="onSubmit" disabled="{{submitting}}">发起对战</button>
+  </view>
+
+  <view class="safe-bottom"></view>
+</view>

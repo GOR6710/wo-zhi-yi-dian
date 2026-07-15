@@ -1,4 +1,4 @@
-const { checkLogin, getCurrentUser } = require('../../utils/auth')
+const { checkLogin, getCurrentUser, requireLogin } = require('../../utils/auth')
 const { taskApi } = require('../../services/api')
 const { requestSubscribeMessage } = require('../../utils/cloud')
 const { TEMPLATE_REJECTED, TEMPLATE_DEADLINE } = require('../../config/notification')
@@ -8,6 +8,7 @@ Page({
     taskId: '',
     task: null,
     loading: true,
+    isGuest: true,
     stars: '',
     statusInfo: {},
     deadlineText: '',
@@ -29,9 +30,21 @@ Page({
   },
 
   onLoad(options) {
-    if (!checkLogin()) return
-    this.setData({ taskId: options.id })
+    this.setData({
+      taskId: options.id,
+      isGuest: !checkLogin()
+    })
     this.loadTask()
+  },
+
+  onShow() {
+    // 从登录页返回后刷新登录状态和权限
+    const wasGuest = this.data.isGuest
+    const nowGuest = !checkLogin()
+    if (wasGuest !== nowGuest) {
+      this.setData({ isGuest: nowGuest })
+      this.loadTask()
+    }
   },
 
   async loadTask() {
@@ -39,7 +52,11 @@ Page({
     try {
       const task = await taskApi.getDetail(this.data.taskId)
       this.updateTaskDisplay(task)
-      this.checkPermissions(task)
+      if (!this.data.isGuest) {
+        this.checkPermissions(task)
+      } else {
+        this.setData({ showActions: false })
+      }
       this.setData({ task, loading: false })
     } catch (err) {
       console.error('[loadTask] error:', err)
@@ -72,6 +89,8 @@ Page({
 
   checkPermissions(task) {
     const user = getCurrentUser()
+    if (!user) return
+
     const isPublisher = task.publisherId === user.userId
     const isClaimer = task.claimerId === user.userId
 
@@ -92,11 +111,9 @@ Page({
     if (task.status === 'pending' && isPublisher) {
       canCertify = true
     }
-    // 领导可编辑未认领任务
     if (task.status === 'open' && isPublisher) {
       canEdit = true
     }
-    // 领导可撤销未完成的任务
     if (['open', 'in_progress', 'pending'].includes(task.status) && isPublisher) {
       canCancel = true
     }
@@ -107,7 +124,19 @@ Page({
     })
   },
 
-  async handleClaim() {
+  /** 游客点击操作按钮 → 引导登录 */
+  guestRequireLogin() {
+    requireLogin(() => {
+      this.setData({ isGuest: false })
+      this.loadTask()
+    })
+  },
+
+  handleClaim() {
+    if (this.data.isGuest) return this.guestRequireLogin()
+
+    if (!this.data.task) return
+
     wx.showModal({
       title: '确认认领',
       content: '认领后请在截止时间内完成并提交凭证',
@@ -118,17 +147,24 @@ Page({
           await taskApi.claim(this.data.taskId)
           wx.hideLoading()
           wx.showToast({ title: '认领成功', icon: 'success' })
-          // 员工认领任务时引导开启任务状态变更提醒
           requestSubscribeMessage([TEMPLATE_REJECTED, TEMPLATE_DEADLINE].filter(Boolean))
           this.loadTask()
         } catch (err) {
           wx.hideLoading()
+          console.error('[handleClaim] error:', err)
+          const message = err && err.message ? err.message : '认领失败，请重试'
+          wx.showModal({
+            title: '认领失败',
+            content: message,
+            showCancel: false
+          })
         }
       }
     })
   },
 
-  async handleUnclaim() {
+  handleUnclaim() {
+    if (this.data.isGuest) return this.guestRequireLogin()
     wx.showModal({
       title: '取消认领',
       content: '取消后任务将重新开放给其他人认领',
@@ -148,22 +184,27 @@ Page({
   },
 
   goSubmit() {
+    if (this.data.isGuest) return this.guestRequireLogin()
     wx.navigateTo({ url: `/pages/task-submit/task-submit?id=${this.data.taskId}` })
   },
 
   goResubmit() {
+    if (this.data.isGuest) return this.guestRequireLogin()
     wx.navigateTo({ url: `/pages/task-submit/task-submit?id=${this.data.taskId}&resubmit=1` })
   },
 
   goCertify() {
+    if (this.data.isGuest) return this.guestRequireLogin()
     wx.navigateTo({ url: `/pages/task-certify/task-certify?mode=certify&id=${this.data.taskId}` })
   },
 
   goEdit() {
+    if (this.data.isGuest) return this.guestRequireLogin()
     wx.navigateTo({ url: `/pages/task-create/task-create?mode=edit&id=${this.data.taskId}` })
   },
 
   handleCancel() {
+    if (this.data.isGuest) return this.guestRequireLogin()
     wx.showModal({
       title: '撤销任务',
       editable: true,

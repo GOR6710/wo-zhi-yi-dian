@@ -1,0 +1,240 @@
+<!-- pages/privacy/privacy.wxml -->
+<view class="privacy-page">
+
+  <!-- ========== 隐私政策 ========== -->
+  <view wx:if="{{type === 'privacy'}}">
+    <view class="update-date">更新日期：2026年7月7日</view>
+
+    <view class="section">
+      <view class="section-title">一、前言</view>
+      <view class="section-body">
+        <text>「我值一点」（以下简称"本小程序"）非常重视用户隐私。本隐私政策旨在向您说明我们如何收集、使用、存储和保护您的个人信息。请您在使用本小程序前，仔细阅读并充分理解本政策的全部内容。</text>
+        <text>当您同意本隐私政策并开始使用本小程序服务时，即视为您已充分理解并同意本政策所述的全部内容。</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">二、我们收集的信息</view>
+      <view class="section-body">
+        <text>为了提供任务管理、成就认证、积分排行等服务，我们会收集以下信息：</text>
+        <view class="info-list">
+          <view class="info-item">
+            <text class="info-label">1. 微信授权信息</text>
+            <text class="info-desc">当您使用微信登录时，我们通过微信开放接口获取您的 OpenID，用于唯一标识您的账户。我们不获取您的微信号、密码等敏感信息。</text>
+          </view>
+          <view class="info-item">
+            <text class="info-label">2. 用户资料</text>
+            <text class="info-desc">包括您主动设置的头像和昵称，用于在小程序内展示您的个人形象。这些信息由您自愿提供，您可随时修改。</text>
+          </view>
+          <view class="info-item">
+            <text class="info-label">3. 角色信息</text>
+            <text class="info-desc">您选择的身份角色（领导/员工），用于为您提供对应的功能权限和操作界面。</text>
+          </view>
+          <view class="info-item">
+            <text class="info-label">4. 任务与成就数据</text>
+            <text class="info-desc">包括您发布的任务、认领的任务、提交的任务证明（含图片）、成就记录、积分明细等，用于实现核心业务功能。</text>
+          </view>
+          <view class="info-item">
+            <text class="info-label">5. 相册访问（授权后）</text>
+            <text class="info-desc">当您上传头像、提交任务证明图片或保存成就证书时，我们需访问您的相册。此权限仅在您主动操作时触发，我们不会在后台访问您的相册。</text>
+          </view>
+          <view class="info-item">
+            <text class="info-label">6. 订阅消息授权（授权后）</text>
+            <text class="info-desc">当您同意开启任务提醒时，我们会向您发送任务状态变更、截止提醒等订阅消息。您可随时在设置中取消订阅。</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">三、我们如何使用信息</view>
+      <view class="section-body">
+        <text>我们收集的信息将用于以下目的：</text>
+        <view class="info-list">
+          <view class="info-item">
+            <text class="info-desc">1. 为您提供任务发布、认领、提交、认证等核心功能服务；</text>
+          </view>
+          <view class="info-item">
+            <text class="info-desc">2. 记录并展示您的成就和积分，提供排行榜功能；</text>
+          </view>
+          <view class="info-item">
+            <text class="info-desc">3. 在您授权后，向您发送任务相关的订阅消息通知；</text>
+          </view>
+          <view class="info-item">
+            <text class="info-desc">4. 在您授权后，帮您将成就证书保存至手机相册；</text>
+          </view>
+          <view class="info-item">
+            <text class="info-desc">5. 维护小程序的正常运行，改进和优化我们的服务。</text>
+          </view>
+        </view>
+        <text class="highlight">我们不会将您的个人信息用于本政策未载明的其他用途。如需变更使用目的，我们将再次征得您的同意。</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">四、信息的存储与保护</view>
+      <view class="section-body">
+        <text>1. 存储位置：您的个人信息存储于微信云开发（腾讯云）服务器上，位于中国境内。</text>
+        <text>2. 存储期限：在您使用本小程序期间，我们将持续保存您的信息。当您注销账户或主动要求删除时，我们将在合理期限内删除或匿名化处理您的个人信息。</text>
+        <text>3. 安全措施：我们采用微信云开发提供的安全机制，包括数据加密传输、访问权限控制等手段，保护您的个人信息安全。</text>
+        <text>4. 尽管我们采取了合理的安全措施，但请您理解，在互联网行业由于技术的局限和各种恶意手段的存在，不可能始终保证信息100%安全。</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">五、信息的共享与披露</view>
+      <view class="section-body">
+        <text>我们不会向第三方出售您的个人信息。在以下情形中，我们可能会共享或披露您的部分信息：</text>
+        <view class="info-list">
+          <view class="info-item">
+            <text class="info-desc">1. 获得您的明确同意后；</text>
+          </view>
+          <view class="info-item">
+            <text class="info-desc">2. 根据法律法规、诉讼、争议解决的需要；</text>
+          </view>
+          <view class="info-item">
+            <text class="info-desc">3. 应行政、司法机关的合法要求；</text>
+          </view>
+          <view class="info-item">
+            <text class="info-desc">4. 在小程序内，同一企业组织内的其他用户可能看到您发布或认领的任务信息（仅限业务必要范围内）。</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">六、您的权利</view>
+      <view class="section-body">
+        <text>您对自己的个人信息享有以下权利：</text>
+        <view class="info-list">
+          <view class="info-item">
+            <text class="info-label">1. 查看与修改</text>
+            <text class="info-desc">您可在"个人中心"查看和修改您的头像、昵称等个人资料，切换您的角色身份。</text>
+          </view>
+          <view class="info-item">
+            <text class="info-label">2. 删除与注销</text>
+            <text class="info-desc">您可通过"帮助与反馈"联系我们，要求删除特定数据或注销账户。注销后，我们将删除您的所有个人信息。</text>
+          </view>
+          <view class="info-item">
+            <text class="info-label">3. 撤回授权</text>
+            <text class="info-desc">您可通过微信"设置-隐私-授权管理"撤回相册等权限授权。撤回后相关功能将无法使用。</text>
+          </view>
+          <view class="info-item">
+            <text class="info-label">4. 取消订阅</text>
+            <text class="info-desc">您可在微信"设置-通知"中取消订阅消息，停止接收任务提醒通知。</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">七、未成年人保护</view>
+      <view class="section-body">
+        <text>本小程序面向企业内部任务管理场景，不面向16岁以下未成年人使用。如果您是未成年人，请在监护人陪同下阅读本政策并使用本小程序。</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">八、隐私政策的更新</view>
+      <view class="section-body">
+        <text>我们可能会适时修订本隐私政策。当政策发生重大变更时，我们将通过小程序内通知或其他合理方式告知您。如您不同意修订后的内容，您可以停止使用本小程序；如您继续使用，则视为同意修订后的隐私政策。</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">九、联系我们</view>
+      <view class="section-body">
+        <text>如您对本隐私政策有任何疑问、意见或建议，可通过小程序内"个人中心-帮助与反馈"与我们联系。我们将在收到您的反馈后尽快回复。</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 服务协议 ========== -->
+  <view wx:if="{{type === 'agreement'}}">
+    <view class="update-date">更新日期：2026年7月7日</view>
+
+    <view class="section">
+      <view class="section-title">一、服务说明</view>
+      <view class="section-body">
+        <text>「我值一点」是一款企业内部任务管理与成就激励小程序，提供任务发布、认领、提交、认证、成就积累、积分排行等功能。本服务由本小程序运营方（以下简称"我们"）提供。</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">二、账号注册与使用</view>
+      <view class="section-body">
+        <text>1. 您通过微信授权登录即可注册和使用本小程序，无需另行创建账号。</text>
+        <text>2. 您应提供真实、准确、完整的个人资料，如有变更应及时更新。</text>
+        <text>3. 您不得将账号转让、出借给他人使用，否则承担由此产生的一切责任。</text>
+        <text>4. 您应妥善保管账号，如发现账号被盗用或存在安全风险，应及时通知我们。</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">三、用户行为规范</view>
+      <view class="section-body">
+        <text>使用本小程序时，您应遵守以下规范：</text>
+        <view class="info-list">
+          <view class="info-item">
+            <text class="info-desc">1. 遵守中华人民共和国相关法律法规；</text>
+          </view>
+          <view class="info-item">
+            <text class="info-desc">2. 不得发布违法、违规、侵犯他人权益的任务内容；</text>
+          </view>
+          <view class="info-item">
+            <text class="info-desc">3. 不得提交虚假任务证明或恶意刷积分；</text>
+          </view>
+          <view class="info-item">
+            <text class="info-desc">4. 不得利用本小程序从事任何危害网络安全的行为；</text>
+          </view>
+          <view class="info-item">
+            <text class="info-desc">5. 不得干扰本小程序的正常运行或使用技术手段破坏系统。</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">四、任务与积分</view>
+      <view class="section-body">
+        <text>1. 任务由具有"领导"角色的用户发布，由"员工"角色的用户认领和执行。</text>
+        <text>2. 任务提交后由发布者认证，认证通过后获得对应积分。</text>
+        <text>3. 积分为虚拟数值，仅在本小程序内使用，不可兑换现金或转账。</text>
+        <text>4. 我们有权对违规任务、虚假提交进行删除、扣分等处理。</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">五、知识产权</view>
+      <view class="section-body">
+        <text>本小程序的界面设计、图标、文案、代码等知识产权归我们所有，未经授权不得复制、转载或用于其他商业用途。您在本小程序内发布的内容，您享有知识产权，但授予我们在小程序内使用和展示的权利。</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">六、免责声明</view>
+      <view class="section-body">
+        <text>1. 因不可抗力（自然灾害、网络故障、系统维护等）导致服务中断，我们不承担责任。</text>
+        <text>2. 因微信平台政策调整、账号封禁等原因导致服务受限，我们不承担责任。</text>
+        <text>3. 您因违反本协议或相关法律法规而产生的后果，由您自行承担。</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">七、协议变更与终止</view>
+      <view class="section-body">
+        <text>1. 我们有权根据业务发展需要修订本服务协议，修订后的协议自发布之日起生效。</text>
+        <text>2. 您可随时停止使用本小程序并退出登录。</text>
+        <text>3. 如您严重违反本协议，我们有权限制或终止向您提供服务。</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-title">八、法律适用与争议解决</view>
+      <view class="section-body">
+        <text>本协议的订立、执行和解释适用中华人民共和国法律。因本协议产生的争议，双方应友好协商解决；协商不成的，任何一方可向我们所在地有管辖权的人民法院提起诉讼。</text>
+      </view>
+    </view>
+  </view>
+
+</view>

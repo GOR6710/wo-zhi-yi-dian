@@ -1,5 +1,15 @@
-<!-- pages/achievements/achievements.wxml · 严格对齐设计稿 -->
-<view>
+<!-- pages/achievements/achievements.wxml · 游客优先浏览模式 -->
+
+<!-- 游客引导 -->
+<view class="guest-login-card" wx:if="{{isGuest}}">
+  <view class="guest-login-icon">🏆</view>
+  <view class="guest-login-title">我的成就</view>
+  <view class="guest-login-desc text-secondary">登录后查看获得的成就、积分和排名</view>
+  <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录查看成就</button>
+</view>
+
+<!-- 已登录内容 -->
+<block wx:else>
 
   <view class="section-header">我的成就
     <text class="ranking-link" bindtap="goRanking">排行榜 ›</text>
@@ -52,4 +62,4 @@
     </view>
   </view>
 
-</view>
+</block>

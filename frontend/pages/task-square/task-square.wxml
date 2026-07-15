@@ -1,8 +1,20 @@
-<!-- pages/task-square/task-square.wxml · 严格对齐设计稿 -->
+<!-- pages/task-square/task-square.wxml · 游客优先浏览模式 -->
 <view class="page-content">
 
+  <!-- 游客登录引导条 -->
+  <view class="guest-banner" wx:if="{{isGuest}}" bindtap="goLogin">
+    <view class="guest-banner-left">
+      <view class="guest-avatar">值</view>
+      <view>
+        <view class="guest-title">欢迎来到我值一点</view>
+        <view class="guest-subtitle text-secondary">登录后即可认领任务、记录成就</view>
+      </view>
+    </view>
+    <view class="guest-btn">登录</view>
+  </view>
+
   <!-- 问候区 + 角色徽章 -->
-  <view class="section-header">
+  <view class="section-header" wx:if="{{!isGuest}}">
     <view class="flex-between">
       <view>
         <view class="title-lg">{{greeting}}</view>
@@ -13,7 +25,7 @@
   </view>
 
   <!-- 领导操作栏 -->
-  <view class="action-bar" wx:if="{{role === 'leader'}}">
+  <view class="action-bar" wx:if="{{!isGuest && role === 'leader'}}">
     <view class="action-card card-tap" bindtap="goCreateTask">
       <view class="action-value action-value--primary">+</view>
       <view class="action-label">发布任务</view>
@@ -29,19 +41,29 @@
   </view>
 
   <!-- 员工操作栏 -->
-  <view class="action-bar" wx:if="{{role === 'employee'}}">
+  <view class="action-bar" wx:if="{{!isGuest && role === 'employee'}}">
+    <view class="action-card card-tap" bindtap="goBrowseTasks">
+      <view class="action-value action-value--primary">{{openCount || 0}}</view>
+      <view class="action-label">开放任务</view>
+    </view>
     <view class="action-card card-tap" bindtap="goClaimedTasks">
-      <view class="action-value action-value--primary">{{myClaimedCount || 0}}</view>
+      <view class="action-value action-value--info">{{myClaimedCount || 0}}</view>
       <view class="action-label">我认领的</view>
     </view>
   </view>
 
+  <!-- 员工认领引导提示 -->
+  <view class="claim-tip" wx:if="{{!isGuest && role === 'employee' && openCount > 0}}">
+    👇 点击下方任务卡片即可认领，完成任务获得积分与成就
+  </view>
+
   <!-- 任务卡片列表 -->
-  <view class="task-list" wx:if="{{tasks.length > 0}}">
+  <view class="task-list" wx:if="{{tasks.length > 0}}" id="taskList">
     <task-card
       wx:for="{{tasks}}"
       wx:key="id"
       task="{{item}}"
+      canClaim="{{item.status === 'open' && role === 'employee'}}"
       bind:tap="onTaskTap"
     ></task-card>
   </view>
@@ -51,7 +73,7 @@
     wx:if="{{!loading && tasks.length === 0}}"
     icon="任"
     text="暂无开放任务"
-    subText="{{role === 'leader' ? '点击上方「发布任务」创建' : '请等待领导发布新任务'}}"
+    subText="{{isGuest ? '登录后可发布或认领任务' : (role === 'leader' ? '点击上方「发布任务」创建' : '请等待领导发布新任务')}}"
   ></empty-state>
 
   <!-- 加载骨架屏 -->

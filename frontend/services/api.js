@@ -45,4 +45,37 @@ const pointApi = {
   }
 }
 
-module.exports = { authApi, taskApi, achievementApi, pointApi }
+// ========== Exp (等级/经验/签到/热力图) ==========
+const expApi = {
+  getExpInfo: () => call('exp', { action: 'getExpInfo' }),
+  signIn: () => call('exp', { action: 'signIn' }),
+  getSignInCalendar: (month) => call('exp', { action: 'getSignInCalendar', month }),
+  getHeatmap: (year) => call('exp', { action: 'getHeatmap', year }),
+  getHeatmapMonth: (year, month) => call('exp', { action: 'getHeatmapMonth', year, month }),
+  getTeamHeatmap: (period) => call('exp', { action: 'getTeamHeatmap', period })
+}
+
+// ========== Catalog (成就图鉴) ==========
+const catalogApi = {
+  list: (category) => call('catalog', { action: 'list', category }),
+  getProgress: () => call('catalog', { action: 'getProgress' }),
+  initSeed: () => call('catalog', { action: 'initSeed' })
+}
+
+// ========== PVP (1v1 任务竞速对战) ==========
+const pvpApi = {
+  getConfig: () => call('pvp', { action: 'getConfig' }),
+  getPotentialOpponents: () => call('pvp', { action: 'getPotentialOpponents' }),
+  create: (data) => call('pvp', { action: 'createBattle', ...data }),
+  accept: (battleId) => call('pvp', { action: 'acceptBattle', battleId }),
+  decline: (battleId) => call('pvp', { action: 'declineBattle', battleId }),
+  cancel: (battleId) => call('pvp', { action: 'cancelBattle', battleId }),
+  submit: (battleId, content, images) => call('pvp', { action: 'submitBattle', battleId, content, images }),
+  certify: (battleId, winnerSide) => call('pvp', { action: 'certifyBattle', battleId, winnerSide }),
+  getBattle: (battleId) => call('pvp', { action: 'getBattle', battleId }),
+  getBattleList: (type, page = 1, pageSize = 20) => call('pvp', { action: 'getBattleList', type, page, pageSize }),
+  getRankInfo: () => call('pvp', { action: 'getRankInfo' }),
+  getTrend: (days = 14) => call('pvp', { action: 'getTrend', days })
+}
+
+module.exports = { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, pvpApi }

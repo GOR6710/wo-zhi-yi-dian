@@ -1,8 +1,9 @@
-const { checkLogin } = require('../../utils/auth')
+const { checkLogin, requireLogin } = require('../../utils/auth')
 const { achievementApi, pointApi, taskApi } = require('../../services/api')
 
 Page({
   data: {
+    isGuest: true,
     achievements: [],
     points: 0,
     claimedCount: 0,
@@ -12,14 +13,22 @@ Page({
   },
 
   onLoad() {
-    if (!checkLogin()) return
-    this.refreshData(true)
+    const loggedIn = checkLogin()
+    this.setData({ isGuest: !loggedIn })
+    if (loggedIn) this.refreshData(true)
+    else this.setData({ loading: false })
   },
 
   onShow() {
-    if (!checkLogin()) return
-    // 30 秒内重复进入复用缓存，超过或首次则刷新
-    this.refreshData()
+    const loggedIn = checkLogin()
+    const wasGuest = this.data.isGuest
+    this.setData({ isGuest: !loggedIn })
+    if (!loggedIn && !wasGuest) {
+      // 刚退出登录
+      this.setData({ achievements: [], points: 0, claimedCount: 0, completionRate: 0, loading: false })
+    } else if (loggedIn) {
+      this.refreshData()
+    }
   },
 
   refreshData(force = false) {
@@ -65,7 +74,15 @@ Page({
     wx.navigateTo({ url: '/pages/ranking/ranking' })
   },
 
+  goLogin() {
+    wx.navigateTo({ url: '/pages/login/login' })
+  },
+
   onPullDownRefresh() {
+    if (this.data.isGuest) {
+      wx.stopPullDownRefresh()
+      return
+    }
     this.refreshData(true).then(() => wx.stopPullDownRefresh())
   }
 })

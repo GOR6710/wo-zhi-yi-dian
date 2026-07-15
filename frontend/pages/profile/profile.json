@@ -1,5 +1,6 @@
 {
   "usingComponents": {
-    "skeleton": "/components/skeleton/skeleton"
+    "skeleton": "/components/skeleton/skeleton",
+    "privacy-popup": "/components/privacy-popup/privacy-popup"
   }
 }

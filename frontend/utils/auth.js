@@ -16,9 +16,11 @@ const login = async () => {
 
 /**
  * 检查登录状态，未登录则跳转登录页
+ * @param {Object} options
+ * @param {boolean} options.redirect - 是否强制跳转（默认 false，仅返回状态）
  * @returns {boolean} 是否已登录
  */
-const checkLogin = () => {
+const checkLogin = (options = {}) => {
   const app = getApp()
   if (app.globalData.isLogin && !app.isLoginExpired()) {
     return true
@@ -28,7 +30,38 @@ const checkLogin = () => {
     app.clearLogin()
   }
 
-  wx.redirectTo({ url: '/pages/login/login' })
+  if (options.redirect) {
+    wx.navigateTo({ url: '/pages/login/login' })
+  }
+
+  return false
+}
+
+/**
+ * 需要登录才能执行的操作 —— 弹窗引导登录
+ * 已登录：执行 callback
+ * 未登录：弹窗提示 → 用户确认 → 跳转登录页 → 登录成功后自动返回
+ * @param {Function} callback - 登录后要执行的回调（可选）
+ */
+const requireLogin = (callback) => {
+  const app = getApp()
+  if (app.globalData.isLogin && !app.isLoginExpired()) {
+    if (callback) callback()
+    return true
+  }
+
+  wx.showModal({
+    title: '需要登录',
+    content: '登录后即可使用完整功能',
+    confirmText: '去登录',
+    cancelText: '再看看',
+    success: (res) => {
+      if (res.confirm) {
+        wx.navigateTo({ url: '/pages/login/login' })
+        // 登录成功后自动返回，通过 onShow 刷新数据
+      }
+    }
+  })
   return false
 }
 
@@ -69,7 +102,7 @@ const setProfile = async (nickname, avatar) => {
 const logout = () => {
   const app = getApp()
   app.clearLogin()
-  wx.redirectTo({ url: '/pages/login/login' })
+  wx.switchTab({ url: '/pages/task-square/task-square' })
 }
 
-module.exports = { login, checkLogin, getCurrentUser, updateRole, setProfile, logout }
+module.exports = { login, checkLogin, requireLogin, getCurrentUser, updateRole, setProfile, logout }

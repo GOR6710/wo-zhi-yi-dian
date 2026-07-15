@@ -1,0 +1,95 @@
+<!-- pages/pvp-home/pvp-home.wxml -->
+<view class="pvp-home">
+
+  <!-- 游客引导 -->
+  <view class="guest-login-card" wx:if="{{isGuest}}">
+    <view class="guest-login-icon">⚔️</view>
+    <view class="guest-login-title">PVP对战</view>
+    <view class="guest-login-desc text-secondary">登录后即可发起任务竞速对战，赢取积分与段位</view>
+  </view>
+
+  <block wx:else>
+    <!-- 段位卡片 -->
+    <view class="rank-card" wx:if="{{rankInfo}}">
+      <view class="rank-card__bg"></view>
+      <view class="rank-card__top">
+        <view class="rank-tier">
+          <text class="rank-tier__icon">{{rankInfo.tier.icon}}</text>
+          <view class="rank-tier__meta">
+            <view class="rank-tier__name">{{rankInfo.tier.name}}</view>
+            <view class="rank-tier__score">{{rankInfo.score}} 分</view>
+          </view>
+        </view>
+        <view class="rank-streak" wx:if="{{rankInfo.streak > 0}}">🔥 {{rankInfo.streak}}连胜</view>
+      </view>
+
+      <view class="rank-progress" wx:if="{{rankInfo.tier.next}}">
+        <view class="rank-progress__bar">
+          <view class="rank-progress__fill" style="width: {{rankInfo.tier.toNext > 0 ? ((rankInfo.score - rankInfo.tier.min) / (rankInfo.tier.next.min - rankInfo.tier.min) * 100) : 100}}%;"></view>
+        </view>
+        <view class="rank-progress__text text-placeholder">距 {{rankInfo.tier.next.name}} 还差 {{rankInfo.tier.toNext}} 分</view>
+      </view>
+      <view class="rank-progress__text text-placeholder" wx:else>已达最高段位 🎉</view>
+
+      <view class="rank-stats">
+        <view class="rank-stat"><view class="rank-stat__v">{{rankInfo.wins}}</view><view class="rank-stat__l">胜</view></view>
+        <view class="rank-stat"><view class="rank-stat__v">{{rankInfo.losses}}</view><view class="rank-stat__l">负</view></view>
+        <view class="rank-stat"><view class="rank-stat__v">{{rankInfo.winRate}}%</view><view class="rank-stat__l">胜率</view></view>
+        <view class="rank-stat rank-stat--tap" bindtap="goRank"><view class="rank-stat__v">📈</view><view class="rank-stat__l">走势</view></view>
+      </view>
+    </view>
+
+    <!-- 发起对战按钮 -->
+    <view class="create-bar">
+      <button class="btn-primary" bindtap="goCreate">⚔️ 发起对战</button>
+    </view>
+
+    <!-- Tab 切换 -->
+    <view class="tabs">
+      <view
+        class="tab {{activeTab === item.key ? 'tab--active' : ''}}"
+        wx:for="{{tabs}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="switchTab"
+      >{{item.label}}</view>
+    </view>
+
+    <!-- 对战列表 -->
+    <view class="battle-list" wx:if="{{!loading && battles.length > 0}}">
+      <view
+        class="battle-item card-tap"
+        wx:for="{{battles}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="goDetail"
+      >
+        <view class="battle-item__avatar">
+          <image wx:if="{{item.peer.avatar}}" class="battle-item__img" src="{{item.peer.avatar}}" mode="aspectFill"></image>
+          <view wx:else class="battle-item__initial">{{item.peer.nickname[0]}}</view>
+        </view>
+        <view class="battle-item__main">
+          <view class="battle-item__name">{{item.peer.nickname}}</view>
+          <view class="battle-item__task">{{item.battleTask.title}}</view>
+          <view class="battle-item__meta">
+            <text class="battle-item__bet" wx:if="{{item.bet > 0}}">赌注 {{item.bet}}</text>
+            <text class="battle-item__bet battle-item__bet--free" wx:else>体验赛</text>
+          </view>
+        </view>
+        <view class="battle-item__right">
+          <view class="battle-item__status status--{{item.status}}">{{item.statusLabel}}</view>
+          <view class="battle-item__action" wx:if="{{item.actionHint}}">{{item.actionHint}} ›</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="empty-tip" wx:elif="{{!loading}}">
+      <view class="empty-tip__icon">🤝</view>
+      <view class="empty-tip__text">暂无对战，去发起一场吧！</view>
+    </view>
+
+    <view class="loading-tip" wx:else>加载中...</view>
+  </block>
+
+  <view class="safe-bottom"></view>
+</view>

@@ -74,6 +74,16 @@ async function login(openid, event) {
         orgId: user.org_id || '',
         orgName: user.org_name || '',
         points: user.points || 0,
+        // V0.0.3 养成系统字段
+        level: user.level || 1,
+        exp: user.exp || 0,
+        expToNext: user.exp_to_next || 100,
+        totalExp: user.total_exp || 0,
+        title: user.title || '初心者',
+        consecutiveDays: user.consecutive_days || 0,
+        totalSignIns: user.total_sign_ins || 0,
+        pvpRank: user.pvp_rank || 'bronze_iii',
+        pvpRankScore: user.pvp_rank_score || 0,
         isNewUser: false
       }
     }
@@ -97,6 +107,30 @@ async function login(openid, event) {
       org_id: orgId,
       org_name: orgName,
       points: 0,
+      // V0.0.3 等级系统字段
+      level: 1,
+      exp: 0,
+      exp_to_next: 100,
+      total_exp: 0,
+      title: '初心者',
+      // V0.0.3 签到系统字段
+      consecutive_days: 0,
+      last_sign_in: null,
+      total_sign_ins: 0,
+      // V0.0.3 成就图鉴字段
+      unlocked_achievements: [],
+      achievement_fragments: [],
+      // V0.0.3 PVP 段位字段
+      pvp_rank: 'bronze_iii',
+      pvp_rank_score: 0,
+      pvp_wins: 0,
+      pvp_losses: 0,
+      pvp_max_streak: 0,
+      pvp_current_streak: 0,
+      pvp_last_battle_at: null,
+      pvp_cooldown_until: null,
+      pvp_today_count: 0,
+      pvp_today_date: '',
       created_at: db.serverDate(),
       last_login_at: db.serverDate()
     }
@@ -237,7 +271,22 @@ async function getUserStats(openid) {
       publishedCount: publishedTotal,
       claimedCount: claimedTotal,
       pendingCount: pendingTotal,
-      achievementCount: achievementTotal
+      achievementCount: achievementTotal,
+      // V0.0.3 养成系统字段
+      level: user.level || 1,
+      exp: user.exp || 0,
+      expToNext: user.exp_to_next || 100,
+      totalExp: user.total_exp || 0,
+      title: user.title || '初心者',
+      consecutiveDays: user.consecutive_days || 0,
+      totalSignIns: user.total_sign_ins || 0,
+      lastSignIn: user.last_sign_in || null,
+      unlockedAchievements: (user.unlocked_achievements || []).length,
+      pvpRank: user.pvp_rank || 'bronze_iii',
+      pvpRankScore: user.pvp_rank_score || 0,
+      pvpWins: user.pvp_wins || 0,
+      pvpLosses: user.pvp_losses || 0,
+      pvpCurrentStreak: user.pvp_current_streak || 0
     }
   }
 }

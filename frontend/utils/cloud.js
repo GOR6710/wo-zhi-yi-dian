@@ -8,9 +8,10 @@ const { mockCall } = require('./mock-data')
  * 调用云函数（或 Mock）
  * @param {string} name - 云函数名 (auth / tasks / achievements / points)
  * @param {Object} data - 传入参数，必须包含 action 字段
+ * @param {Object} options - 可选配置 { retry: 是否重试(默认true), maxRetries: 最大重试次数(默认1) }
  * @returns {Promise<Object>} 云函数返回结果
  */
-const call = (name, data = {}) => {
+const call = (name, data = {}, options = {}) => {
   const app = getApp()
 
   // Mock 模式：走本地数据
@@ -18,34 +19,40 @@ const call = (name, data = {}) => {
     return mockCall(name, data)
   }
 
-  // 正式模式：走云函数
+  const { retry = true, maxRetries = 1 } = options
+
   return new Promise((resolve, reject) => {
-    wx.cloud.callFunction({
-      name,
-      data,
-      success: (res) => {
-        const result = res.result
-        if (result && result.code === 0) {
-          resolve(result.data !== undefined ? result.data : result)
-        } else {
-          const errMsg = (result && result.message) || '请求失败'
-          wx.showToast({
-            title: errMsg,
-            icon: 'none',
-            duration: 2500
-          })
-          reject(result || { code: -1, message: errMsg })
+    let retryCount = 0
+
+    const doCall = () => {
+      wx.cloud.callFunction({
+        name,
+        data,
+        success: (res) => {
+          const result = res.result
+          if (result && result.code === 0) {
+            resolve(result.data !== undefined ? result.data : result)
+          } else {
+            const errMsg = (result && result.message) || '请求失败'
+            // 业务错误不重试
+            reject(result || { code: -1, message: errMsg })
+          }
+        },
+        fail: (err) => {
+          console.error(`[cloud] ${name} error:`, err)
+          // 超时/网络错误重试一次（应对冷启动）
+          if (retry && retryCount < maxRetries) {
+            retryCount++
+            console.log(`[cloud] ${name} 重试第${retryCount}次...`)
+            setTimeout(doCall, 1000)
+          } else {
+            reject({ code: -1, message: '网络错误，请重试', detail: err })
+          }
         }
-      },
-      fail: (err) => {
-        console.error(`[cloud] ${name} error:`, err)
-        wx.showToast({
-          title: '网络错误，请重试',
-          icon: 'none'
-        })
-        reject({ code: -1, message: '网络错误', detail: err })
-      }
-    })
+      })
+    }
+
+    doCall()
   })
 }
 

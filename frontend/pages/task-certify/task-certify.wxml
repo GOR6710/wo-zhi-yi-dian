@@ -24,7 +24,7 @@
   <!-- 提交者信息 -->
   <view class="card" style="margin:0 0 32rpx;">
     <view class="flex-row" style="gap:24rpx;">
-      <view class="avatar avatar-sm">{{task.claimerName ? task.claimerName[0] : '? '}}</view>
+      <view class="avatar avatar-sm">{{task.claimerName ? task.claimerName[0] : '?'}}</view>
       <view class="flex-1">
         <view class="title">{{task.claimerName}}</view>
         <view class="text-secondary" style="margin-top:4rpx;">{{task.claimerOrg || ''}} · {{task.submittedAt || '最近提交'}}</view>
@@ -34,7 +34,24 @@
     <view class="divider"></view>
     <view class="section-label">关联任务</view>
     <view style="font-size:28rpx;">{{task.title}}</view>
-    <view class="text-secondary" style="margin-top:8rpx;">已提交凭证：{{task.claimerName}}</view>
+  </view>
+
+  <!-- 员工提交内容 -->
+  <view class="card" style="margin:0 0 32rpx;" wx:if="{{task.submission}}">
+    <view class="section-label">提交内容</view>
+    <view class="history-content" style="margin-bottom:20rpx;">{{task.submission.content || '（无文字说明）'}}</view>
+    <view class="submission-images" wx:if="{{task.submission.images && task.submission.images.length > 0}}">
+      <image
+        wx:for="{{task.submission.images}}"
+        wx:for-item="img"
+        wx:key="*this"
+        src="{{img}}"
+        mode="aspectFill"
+        class="submission-img"
+        bindtap="previewImage"
+        data-url="{{img}}"
+      ></image>
+    </view>
   </view>
 
   <!-- 评分 -->

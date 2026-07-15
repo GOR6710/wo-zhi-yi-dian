@@ -46,3 +46,28 @@
   font-weight: 700;
   flex-shrink: 0;
 }
+
+/* 认领引导 */
+.claim-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 24rpx;
+  padding: 18rpx 24rpx;
+  background: var(--color-primary-light);
+  border-radius: var(--radius-md);
+}
+
+.claim-pill__hint {
+  font-size: 24rpx;
+  color: var(--color-primary-dark);
+}
+
+.claim-pill__btn {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  background: var(--color-primary);
+  padding: 8rpx 28rpx;
+  border-radius: 28rpx;
+}

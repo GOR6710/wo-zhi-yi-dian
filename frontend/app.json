@@ -1,7 +1,7 @@
 {
   "pages": [
-    "pages/login/login",
     "pages/task-square/task-square",
+    "pages/login/login",
     "pages/achievements/achievements",
     "pages/profile/profile",
     "pages/task-detail/task-detail",
@@ -10,7 +10,15 @@
     "pages/task-certify/task-certify",
     "pages/points-history/points-history",
     "pages/ranking/ranking",
-    "pages/achievement-detail/achievement-detail"
+    "pages/achievement-detail/achievement-detail",
+    "pages/achievement-catalog/achievement-catalog",
+    "pages/heatmap/heatmap",
+    "pages/profile-edit/profile-edit",
+    "pages/pvp-home/pvp-home",
+    "pages/pvp-create/pvp-create",
+    "pages/pvp-detail/pvp-detail",
+    "pages/pvp-rank/pvp-rank",
+    "pages/privacy/privacy"
   ],
   "window": {
     "backgroundTextStyle": "light",

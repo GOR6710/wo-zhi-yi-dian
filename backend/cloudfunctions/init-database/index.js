@@ -53,6 +53,43 @@ const collections = [
       { name: 'idx_user_scene_task', keys: { user_id: 1, scene: 1, task_id: 1 } },
       { name: 'idx_created_at', keys: { created_at: -1 } }
     ]
+  },
+  // ===== V0.0.3 新增集合 =====
+  {
+    name: 'exp_logs',
+    indexes: [
+      { name: 'idx_user_created', keys: { user_id: 1, created_at: -1 } },
+      { name: 'idx_user_type', keys: { user_id: 1, type: 1 } }
+    ]
+  },
+  {
+    name: 'sign_in_records',
+    indexes: [
+      { name: 'idx_user_date', keys: { user_id: 1, sign_in_date: 1 }, unique: true }
+    ]
+  },
+  {
+    name: 'achievement_catalog',
+    indexes: [
+      { name: 'idx_category_sort', keys: { category: 1, sort_order: 1 } },
+      { name: 'idx_code', keys: { code: 1 }, unique: true }
+    ]
+  },
+  {
+    name: 'pvp_battles',
+    indexes: [
+      { name: 'idx_challenger', keys: { challenger_id: 1, status: 1 } },
+      { name: 'idx_opponent', keys: { opponent_id: 1, status: 1 } },
+      { name: 'idx_certifier', keys: { certifier_id: 1, status: 1 } },
+      { name: 'idx_status_created', keys: { status: 1, created_at: -1 } }
+    ]
+  },
+  {
+    name: 'pvp_records',
+    indexes: [
+      { name: 'idx_winner', keys: { winner_id: 1, settled_at: -1 } },
+      { name: 'idx_loser', keys: { loser_id: 1, settled_at: -1 } }
+    ]
   }
 ]
 

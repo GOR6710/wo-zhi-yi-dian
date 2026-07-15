@@ -1,0 +1,39 @@
+/* pages/pvp-rank/pvp-rank.wxss */
+.pvp-rank { min-height: 100vh; background: var(--color-bg); }
+
+/* 段位大卡 */
+.tier-hero {
+  margin: 24rpx; padding: 56rpx 40rpx; border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, #4A6CF7 0%, #7C5CFC 100%);
+  color: #fff; text-align: center; box-shadow: var(--shadow-card);
+}
+.tier-hero__icon { font-size: 100rpx; }
+.tier-hero__name { font-size: 44rpx; font-weight: 800; margin-top: 12rpx; }
+.tier-hero__score { font-size: 30rpx; opacity: 0.9; margin-top: 8rpx; }
+.tier-hero__next { font-size: 24rpx; color: rgba(255,255,255,0.9); margin-top: 16rpx; }
+
+/* 走势 */
+.trend { display: flex; align-items: flex-end; gap: 10rpx; height: 180rpx; padding-top: 20rpx; }
+.trend-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.trend-bars { display: flex; align-items: flex-end; gap: 4rpx; height: 150rpx; }
+.trend-bar { width: 16rpx; border-radius: 4rpx 4rpx 0 0; min-height: 4rpx; }
+.trend-bar--win { background: var(--color-success); }
+.trend-bar--lose { background: var(--color-danger); }
+.trend-date { font-size: 18rpx; color: var(--color-text-placeholder); margin-top: 8rpx; }
+
+/* 段位阶梯 */
+.ladder { display: flex; flex-direction: column; }
+.ladder-item {
+  display: flex; align-items: center; gap: 20rpx; padding: 20rpx;
+  border-radius: var(--radius-md); transition: all var(--transition-fast);
+}
+.ladder-item + .ladder-item { border-top: 1rpx solid var(--color-border); }
+.ladder-item--current { background: var(--color-primary-light); }
+.ladder-item__icon { font-size: 48rpx; }
+.ladder-item__main { flex: 1; }
+.ladder-item__name { font-size: 28rpx; font-weight: 600; color: var(--color-text); }
+.ladder-item__min { font-size: 22rpx; color: var(--color-text-secondary); margin-top: 4rpx; }
+.ladder-item__badge {
+  background: var(--color-primary); color: #fff;
+  font-size: 22rpx; font-weight: 600; padding: 6rpx 18rpx; border-radius: 12rpx;
+}

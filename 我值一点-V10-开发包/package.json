@@ -1,0 +1,39 @@
+{
+  "name": "wozhi-yidian-v10",
+  "version": "10.0.0",
+  "description": "我值一点·成长值 V1 Demo - 中国第一款企业任务成长平台（含员工端 App + 企业端 Web Dashboard）",
+  "main": "src/index.html",
+  "scripts": {
+    "start": "python -m http.server 8080",
+    "dev": "npx http-server -p 8080 -c-1",
+    "test": "node scripts/verify_v10.js",
+    "verify": "node scripts/verify_v10.js"
+  },
+  "keywords": [
+    "我值一点",
+    "成长值",
+    "企业任务",
+    "员工成长",
+    "OKR",
+    "gamification",
+    "task-marketplace",
+    "v1-demo"
+  ],
+  "author": "知识付费产品策划师 / 杰夫",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14"
+  },
+  "files": [
+    "src/index.html",
+    "docs/",
+    "README.md",
+    "package.json"
+  ],
+  "checksum": {
+    "main_file": "src/index.html",
+    "main_file_size": 145588,
+    "main_file_sha256": "EF10DF9C2D8635EC33472824A1F9C08656AB0397D3169CE6847A69446F85427C",
+    "verified_at": "2026-07-14T22:29:00+08:00"
+  }
+}

@@ -1,4 +1,4 @@
-const { checkLogin, getCurrentUser } = require('../../utils/auth')
+const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
 const { pointApi } = require('../../services/api')
 
 Page({
@@ -26,7 +26,7 @@ Page({
   },
 
   onLoad() {
-    if (!checkLogin()) return
+    if (!requireLogin(() => {})) { wx.navigateBack(); return }
     const user = getCurrentUser() || {}
     this.setData({
       currentUser: user,

@@ -60,6 +60,6 @@
     </view>
   </view>
 
-  <button class="btn-primary" bindtap="handleSubmit" loading="{{submitting}}">发布任务</button>
+  <button class="btn-primary" bindtap="handleSubmit" loading="{{submitting || loading}}" disabled="{{submitting || loading}}">{{mode === 'edit' ? '保存修改' : '发布任务'}}</button>
 
 </view>

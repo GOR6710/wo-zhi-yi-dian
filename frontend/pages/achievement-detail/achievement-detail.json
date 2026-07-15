@@ -1,5 +1,7 @@
 {
-  "usingComponents": {},
+  "usingComponents": {
+    "privacy-popup": "/components/privacy-popup/privacy-popup"
+  },
   "navigationBarTitleText": "成就详情",
   "enablePullDownRefresh": false
 }

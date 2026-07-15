@@ -30,4 +30,10 @@
     <text class="text-placeholder">{{timeText}}</text>
   </view>
 
+  <!-- 认领引导（员工端可认领的开放任务） -->
+  <view class="claim-pill" wx:if="{{canClaim}}">
+    <text class="claim-pill__hint">点击卡片即可认领</text>
+    <text class="claim-pill__btn">去认领 →</text>
+  </view>
+
 </view>

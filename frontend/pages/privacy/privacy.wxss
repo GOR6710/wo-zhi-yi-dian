@@ -1,0 +1,67 @@
+/* pages/privacy/privacy.wxss */
+.privacy-page {
+  padding: var(--space-8) var(--space-8) calc(var(--space-20) + env(safe-area-inset-bottom));
+  background: var(--color-bg-card);
+  min-height: 100vh;
+}
+
+.update-date {
+  font-size: 24rpx;
+  color: var(--color-text-placeholder);
+  margin-bottom: var(--space-8);
+  text-align: right;
+}
+
+.section {
+  margin-bottom: var(--space-10);
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: var(--space-4);
+  padding-left: var(--space-2);
+  border-left: 8rpx solid var(--color-primary);
+  line-height: 1.4;
+}
+
+.section-body {
+  font-size: 28rpx;
+  color: var(--color-text-secondary);
+  line-height: 1.9;
+}
+
+.section-body > text {
+  display: block;
+  margin-bottom: var(--space-3);
+}
+
+.info-list {
+  margin-top: var(--space-4);
+}
+
+.info-item {
+  margin-bottom: var(--space-4);
+}
+
+.info-label {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: var(--space-1);
+}
+
+.info-desc {
+  display: block;
+  font-size: 26rpx;
+  color: var(--color-text-secondary);
+  line-height: 1.8;
+}
+
+.highlight {
+  color: var(--color-primary) !important;
+  font-weight: 600;
+  margin-top: var(--space-4) !important;
+}
