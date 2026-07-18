@@ -29,11 +29,12 @@ const TASK_STATUS = {
 
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
+  const openid = OPENID || event.openid || ''
   const { action } = event
 
   try {
     // 获取当前用户
-    const user = await getUserByOpenid(OPENID)
+    const user = await getUserByOpenid(openid)
     if (!user) {
       return { code: -1, message: '用户不存在，请先登录' }
     }
@@ -63,6 +64,12 @@ exports.main = async (event, context) => {
         return await cancelTask(user, event)
       case 'getSubmissionHistory':
         return await getSubmissionHistory(user, event)
+      case 'listByCategory':
+        return await listByCategory(user, event)
+      case 'approveTask':
+        return await approveTask(user, event)
+      case 'rejectTask':
+        return await rejectTask(user, event)
       default:
         return { code: -1, message: `未知 action: ${action}` }
     }
@@ -84,11 +91,9 @@ async function getUserByOpenid(openid) {
 // ========== 发布任务 ==========
 
 async function createTask(user, event) {
-  if (user.role !== 'leader') {
-    return { code: -1, message: '只有领导可以发布任务' }
-  }
+  const isApprover = ['leader', 'admin'].includes(user.role)
 
-  const { title, description, requirement, starLevel, deadline, pointsReward } = event
+  const { title, description, requirement, starLevel, stars, difficulty, category, rewardAmount, rewardPoints, rewardExp, bountyBonusPercent, publisherDept, milestones, deadline, pointsReward } = event
 
   // 参数校验
   if (!title || !title.trim()) {
@@ -120,22 +125,36 @@ async function createTask(user, event) {
     }
   }
 
+  const approvalStatus = isApprover ? 'approved' : 'pending'
+
   const taskData = {
     title: title.trim(),
     description: description.trim(),
     requirement: (requirement || '').trim(),
     star_level: star,
+    difficulty: parseInt(difficulty) || 1,
+    category: (category || 'basic').trim(),
+    reward_amount: Number(rewardAmount) || 0,
+    reward_points: Number(rewardPoints) || reward,
+    reward_exp: Number(rewardExp) || 0,
+    bounty_bonus_percent: Number(bountyBonusPercent) || 0,
+    publisher_dept: (publisherDept || '').trim(),
+    milestones: Array.isArray(milestones) ? milestones : [],
     deadline: deadline ? new Date(deadline) : null,
     points_reward: reward,
     status: TASK_STATUS.OPEN,
     publisher_id: user._id,
-    publisher_name: user.nickname || '领导',
+    publisher_name: user.nickname || (isApprover ? '领导' : '员工'),
     publisher_avatar: user.avatar || '',
     claimer_id: '',
     claimer_name: '',
     claimer_avatar: '',
     org_id: user.org_id || '',
     org_name: user.org_name || '',
+    approval_status: approvalStatus,
+    approval_reason: '',
+    approval_at: null,
+    approver_id: '',
     created_at: db.serverDate(),
     updated_at: db.serverDate(),
     claimed_at: null,
@@ -145,9 +164,24 @@ async function createTask(user, event) {
 
   const { _id } = await db.collection('tasks').add({ data: taskData })
 
+  // 员工创建 → 写入待审批记录
+  if (!isApprover) {
+    await db.collection('approvals').add({
+      data: {
+        task_id: _id,
+        publisher_id: user._id,
+        approver_id: '',
+        status: 'pending',
+        reason: '',
+        created_at: db.serverDate(),
+        updated_at: db.serverDate()
+      }
+    })
+  }
+
   return {
     code: 0,
-    message: '任务发布成功',
+    message: isApprover ? '任务发布成功' : '任务已提交，等待企业审批',
     data: { taskId: _id, ...taskData }
   }
 }
@@ -169,9 +203,14 @@ async function listOpenTasks(user, event) {
     .limit(pageSize)
     .get()
 
+  // V0.1.0: 过滤掉待审批/已驳回的任务（员工创建需审批通过后才进入广场）
+  const visibleTasks = tasks.filter(t =>
+    t.approval_status !== 'pending' && t.approval_status !== 'rejected'
+  )
+
   return {
     code: 0,
-    data: tasks.map(formatTask)
+    data: visibleTasks.map(formatTask)
   }
 }
 
@@ -587,6 +626,130 @@ async function getSubmissionHistory(user, event) {
   }
 }
 
+// ========== 按分类获取任务列表（员工端任务广场）==========
+async function listByCategory(user, event) {
+  const page = event.page || 1
+  const pageSize = event.pageSize || 20
+  const category = event.category
+
+  const where = {
+    org_id: user.org_id || _.exists(true),
+    status: TASK_STATUS.OPEN
+  }
+  if (category && category !== 'all') {
+    where.category = category
+  }
+
+  const { data: tasks } = await db.collection('tasks')
+    .where(where)
+    .orderBy('star_level', 'desc')
+    .orderBy('created_at', 'desc')
+    .skip((page - 1) * pageSize)
+    .limit(pageSize)
+    .get()
+
+  // 过滤待审批/已驳回
+  const visibleTasks = tasks.filter(t =>
+    t.approval_status !== 'pending' && t.approval_status !== 'rejected'
+  )
+
+  return {
+    code: 0,
+    data: visibleTasks.map(formatTask)
+  }
+}
+
+// ========== 审批通过（leader/admin）==========
+async function approveTask(user, event) {
+  if (!['leader', 'admin'].includes(user.role)) {
+    return { code: -1, message: '只有领导或管理员可以审批任务' }
+  }
+  const { taskId } = event
+  if (!taskId) return { code: -1, message: '缺少 taskId' }
+
+  const { data: task } = await db.collection('tasks').doc(taskId).get().catch(() => ({ data: null }))
+  if (!task) return { code: -1, message: '任务不存在' }
+  if (task.approval_status === 'approved') return { code: -1, message: '该任务已审批通过' }
+
+  await db.collection('tasks').doc(taskId).update({
+    data: {
+      approval_status: 'approved',
+      approval_at: db.serverDate(),
+      approver_id: user._id,
+      approval_reason: '',
+      updated_at: db.serverDate()
+    }
+  })
+
+  await upsertApprovalRecord(taskId, 'approved', user._id, '')
+
+  sendNotificationAsync('task_approved', task, task.publisher_id, {
+    thing1: task.title,
+    time3: formatTime(new Date())
+  })
+
+  return { code: 0, message: '审批通过，任务已发布到任务广场' }
+}
+
+// ========== 审批驳回（leader/admin）==========
+async function rejectTask(user, event) {
+  if (!['leader', 'admin'].includes(user.role)) {
+    return { code: -1, message: '只有领导或管理员可以审批任务' }
+  }
+  const { taskId, reason } = event
+  if (!taskId) return { code: -1, message: '缺少 taskId' }
+  if (!reason || !reason.trim()) return { code: -1, message: '请填写驳回原因' }
+
+  const { data: task } = await db.collection('tasks').doc(taskId).get().catch(() => ({ data: null }))
+  if (!task) return { code: -1, message: '任务不存在' }
+
+  await db.collection('tasks').doc(taskId).update({
+    data: {
+      approval_status: 'rejected',
+      approval_at: db.serverDate(),
+      approver_id: user._id,
+      approval_reason: reason.trim(),
+      updated_at: db.serverDate()
+    }
+  })
+
+  await upsertApprovalRecord(taskId, 'rejected', user._id, reason.trim())
+
+  sendNotificationAsync('task_rejected', task, task.publisher_id, {
+    thing1: task.title,
+    thing2: reason.trim(),
+    time3: formatTime(new Date())
+  })
+
+  return { code: 0, message: '已驳回任务' }
+}
+
+// ========== 审批记录 upsert（写入 approvals 集合）==========
+async function upsertApprovalRecord(taskId, status, approverId, reason) {
+  try {
+    const { data: existing } = await db.collection('approvals').where({ task_id: taskId }).limit(1).get()
+    if (existing.length > 0) {
+      await db.collection('approvals').doc(existing[0]._id).update({
+        data: { status, approver_id: approverId, reason, updated_at: db.serverDate() }
+      })
+    } else {
+      await db.collection('approvals').add({
+        data: {
+          task_id: taskId,
+          publisher_id: '',
+          approver_id: approverId,
+          status,
+          reason,
+          created_at: db.serverDate(),
+          updated_at: db.serverDate()
+        }
+      })
+    }
+  } catch (err) {
+    console.error('[upsertApprovalRecord] error:', err)
+  }
+}
+
 // ========== 格式化任务 ==========
 
 function formatTask(task) {
@@ -596,8 +759,18 @@ function formatTask(task) {
     description: task.description,
     requirement: task.requirement || '',
     starLevel: task.star_level,
+    difficulty: task.difficulty || 1,
+    category: task.category || 'basic',
     deadline: task.deadline,
     pointsReward: task.points_reward,
+    rewardAmount: task.reward_amount || 0,
+    rewardPoints: task.reward_points || task.points_reward || 0,
+    rewardExp: task.reward_exp || 0,
+    bountyBonusPercent: task.bounty_bonus_percent || 0,
+    publisherDept: task.publisher_dept || '',
+    milestones: task.milestones || [],
+    approvalStatus: task.approval_status || 'approved',
+    approvalReason: task.approval_reason || '',
     status: task.status,
     publisherId: task.publisher_id,
     publisherName: task.publisher_name,

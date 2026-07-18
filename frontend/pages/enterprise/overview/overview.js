@@ -1,151 +1,124 @@
 // pages/enterprise/overview/overview.js
+const { enterpriseApi } = require('../../utils/api')
+const { guardEnterprise } = require('../../utils/auth')
+
+function formatNum(n) {
+  return Number(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+}
+
+// 计算 7 天趋势（首末日对比），用于 KPI 趋势文案
+function calcTrend(trend) {
+  if (!trend || trend.length < 2) return ''
+  const first = trend[0].value || 0
+  const last = trend[trend.length - 1].value || 0
+  if (!first) return '+0%'
+  const pct = Math.round((last - first) / first * 100)
+  return (pct >= 0 ? '+' : '') + pct + '%'
+}
+
+// 为柱状图计算相对高度百分比（避免 WXML 中硬编码分母）
+function withPct(list) {
+  const max = (list || []).reduce((m, it) => Math.max(m, it.value || 0), 0)
+  return (list || []).map(it => ({ ...it, pct: max > 0 ? Math.round((it.value || 0) / max * 100) : 0 }))
+}
+
 Page({
-  /**
-   * 页面的初始数据
-   */
   data: {
-    // KPI 数据
-    kpiData: [
-      { value: '1,280', label: '任务完成数', trend: '+23%', trendType: 'up', color: 'orange' },
-      { value: '327/412', label: '打卡伙伴', trend: '+12%', trendType: 'up', color: 'purple' },
-      { value: '¥580,000', label: '奖金池', trend: '+8%', trendType: 'up', color: 'green', subLabel: '预计发放奖金池' },
-      { value: '65%', label: '日活率', trend: '+5%', trendType: 'up', color: 'blue', subLabel: '核心指标' }
-    ],
-    // 任务完成趋势（最近7天）
-    taskTrend: [
-      { label: '周一', value: 82 },
-      { label: '周二', value: 95 },
-      { label: '周三', value: 110 },
-      { label: '周四', value: 125 },
-      { label: '周五', value: 98 },
-      { label: '周六', value: 68 },
-      { label: '周日', value: 75 }
-    ],
-    // 成长值发放（最近6月）
-    growthTrend: [
-      { label: '2月', value: 28000 },
-      { label: '3月', value: 35000 },
-      { label: '4月', value: 42000 },
-      { label: '5月', value: 58000 },
-      { label: '6月', value: 65000 },
-      { label: '7月', value: 70000 }
-    ],
-    // 活跃标签页
-    activeTab: 'overview'
+    kpiData: [],
+    taskTrend: [],
+    growthTrend: [],
+    activeTab: 'overview',
+    loading: true
   },
 
-  /**
-   * 生命周期函数--监听页面加载
-   */
   onLoad(options) {
-    // 加载数据
+    if (!guardEnterprise()) return
     this.loadData()
+    this._loaded = true
   },
 
-  /**
-   * 加载数据
-   */
-  loadData() {
-    // 这里可以调用后端接口获取真实数据
-    // 暂时使用模拟数据
+  onShow() {
+    if (this._loaded) this.loadData()
   },
 
-  /**
-   * 切换标签页
-   */
-  onTabChange(e) {
-    const tab = e.currentTarget.dataset.tab
-    this.setData({
-      activeTab: tab
-    })
-    // 根据标签页切换跳转
-    switch (tab) {
-      case 'overview':
-        // 已经在当前页面
-        break
-      case 'tasks':
-        wx.navigateTo({
-          url: '/pages/enterprise/tasks/tasks'
-        })
-        break
-      case 'approval':
-        wx.navigateTo({
-          url: '/pages/enterprise/approval/approval'
-        })
-        break
-      case 'ranking':
-        wx.navigateTo({
-          url: '/pages/enterprise/ranking/ranking'
-        })
-        break
+  async loadData() {
+    try {
+      const d = await enterpriseApi.dashboardStats()
+      const kpiData = [
+        {
+          value: formatNum(d.completedTasks),
+          label: '任务完成数',
+          trend: calcTrend(d.taskTrend),
+          trendType: 'up',
+          color: 'orange'
+        },
+        {
+          value: `${d.activeUsers}/${d.totalUsers}`,
+          label: '打卡伙伴',
+          color: 'purple'
+        },
+        {
+          value: `¥${formatNum(d.bonusPool)}`,
+          label: '奖金池',
+          color: 'green',
+          subLabel: '预计发放奖金池'
+        },
+        {
+          value: `${Math.round((d.dailyActiveRate || 0) * 100)}%`,
+          label: '日活率',
+          color: 'blue',
+          subLabel: '核心指标'
+        }
+      ]
+      this.setData({
+        kpiData,
+        taskTrend: withPct(d.taskTrend),
+        growthTrend: withPct(d.growthTrend),
+        loading: false
+      })
+    } catch (e) {
+      this.setData({ loading: false })
+      wx.showToast({ title: (e && e.message) || '加载失败', icon: 'none' })
     }
   },
 
-  /**
-   * 显示AI建议
-   */
+  onTabChange(e) {
+    const tab = e.currentTarget.dataset.tab
+    this.setData({ activeTab: tab })
+    const map = {
+      overview: '/pages/enterprise/overview/overview',
+      tasks: '/pages/enterprise/tasks/tasks',
+      approval: '/pages/enterprise/approval/approval',
+      ranking: '/pages/enterprise/ranking/ranking'
+    }
+    if (map[tab] && tab !== 'overview') {
+      wx.navigateTo({ url: map[tab] })
+    }
+  },
+
   onShowAIAdvice() {
-    wx.navigateTo({
-      url: '/pages/enterprise/ai/ai'
-    })
+    wx.navigateTo({ url: '/pages/enterprise/ai/ai' })
   },
 
-  /**
-   * 导出报表
-   */
-  onExportReport() {
-    wx.showToast({
-      title: '导出功能开发中',
-      icon: 'none'
-    })
+  async onExportReport() {
+    wx.showLoading({ title: '生成报表...' })
+    try {
+      const res = await enterpriseApi.exportReport({ type: 'overview' })
+      const csv = (res && res.csv) || ''
+      if (csv) wx.setClipboardData({ data: csv })
+      wx.hideLoading()
+      wx.showModal({
+        title: '报表已生成',
+        content: (res && res.note) || '报表数据已复制到剪贴板',
+        showCancel: false
+      })
+    } catch (e) {
+      wx.hideLoading()
+      wx.showToast({ title: (e && e.message) || '导出失败', icon: 'none' })
+    }
   },
 
-  /**
-   * 生命周期函数--监听页面初次渲染完成
-   */
-  onReady() {
-
-  },
-
-  /**
-   * 生命周期函数--监听页面显示
-   */
-  onShow() {
-
-  },
-
-  /**
-   * 生命周期函数--监听页面隐藏
-   */
-  onHide() {
-
-  },
-
-  /**
-   * 生命周期函数--监听页面卸载
-   */
-  onUnload() {
-
-  },
-
-  /**
-   * 页面相关事件处理函数--监听用户下拉动作
-   */
   onPullDownRefresh() {
-
-  },
-
-  /**
-   * 页面上拉触底事件的处理函数
-   */
-  onReachBottom() {
-
-  },
-
-  /**
-   * 用户点击右上角分享
-   */
-  onShareAppMessage() {
-
+    this.loadData().then(() => wx.stopPullDownRefresh())
   }
 })

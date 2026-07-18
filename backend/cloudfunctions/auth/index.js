@@ -187,8 +187,8 @@ async function getUserInfo(openid) {
  */
 async function updateRole(openid, event) {
   const { role } = event
-  if (!['leader', 'employee'].includes(role)) {
-    return { code: -1, message: '角色必须是 leader 或 employee' }
+  if (!['leader', 'employee', 'admin'].includes(role)) {
+    return { code: -1, message: '角色必须是 leader、employee 或 admin' }
   }
 
   const { data: users } = await db.collection('users')
@@ -256,12 +256,19 @@ async function getUserStats(openid) {
     { total: publishedTotal },
     { total: claimedTotal },
     { total: pendingTotal },
-    { total: achievementTotal }
+    { total: achievementTotal },
+    { total: orgUserCount },
+    { total: orgCompletedCount },
+    { total: orgPendingApprovalCount }
   ] = await Promise.all([
     db.collection('tasks').where({ publisher_id: user._id }).count(),
     db.collection('tasks').where({ claimer_id: user._id }).count(),
     db.collection('tasks').where({ publisher_id: user._id, status: 'pending' }).count(),
-    db.collection('achievements').where({ user_id: user._id }).count()
+    db.collection('achievements').where({ user_id: user._id }).count(),
+    // V0.1.0 企业端统计字段
+    db.collection('users').where({ org_id: user.org_id || 'none' }).count(),
+    db.collection('tasks').where({ org_id: user.org_id || 'none', status: 'completed' }).count(),
+    db.collection('tasks').where({ org_id: user.org_id || 'none', approval_status: 'pending' }).count()
   ])
 
   return {
@@ -272,6 +279,10 @@ async function getUserStats(openid) {
       claimedCount: claimedTotal,
       pendingCount: pendingTotal,
       achievementCount: achievementTotal,
+      // V0.1.0 企业端统计字段
+      orgUserCount,
+      orgCompletedCount,
+      orgPendingApprovalCount,
       // V0.0.3 养成系统字段
       level: user.level || 1,
       exp: user.exp || 0,

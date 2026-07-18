@@ -1567,6 +1567,104 @@ function handlePvp(data, db) {
   }
 }
 
+// ========== Enterprise 处理（企业端 Mock）==========
+const ENT_CATEGORY_NAME = { flash: '限时任务', life: '生活任务', basic: '基础任务', biz: '商业任务', sale: '销售任务', project: '项目任务', learn: '学习任务' }
+const ENT_CATEGORY_COLOR = { flash: 'orange', life: 'green', basic: 'purple', biz: 'blue', sale: 'orange', project: 'blue', learn: 'purple' }
+
+function entFormatTask(t) {
+  return {
+    id: t._id,
+    title: t.title,
+    category: t.category || 'basic',
+    starLevel: t.star_level || t.starLevel || 1,
+    difficulty: t.difficulty || 1,
+    status: t.status,
+    approvalStatus: t.approval_status || t.approvalStatus || 'approved',
+    publisherName: t.publisher_name || t.publisherName || '领导',
+    publisherDept: t.publisher_dept || t.publisherDept || '总部',
+    rewardAmount: t.reward_amount || t.rewardAmount || 0,
+    rewardPoints: t.reward_points || t.rewardPoints || 0,
+    rewardExp: t.reward_exp || t.rewardExp || 0,
+    claimerId: t.claimer_id || t.claimerId || '',
+    claimerName: t.claimer_name || t.claimerName || '',
+    createdAt: t.created_at || t.createdAt || Date.now(),
+    completedAt: t.completed_at || t.completedAt || null
+  }
+}
+
+function handleEnterprise(data, db) {
+  const openid = wx.getStorageSync('mock_openid')
+  if (!openid) throw { code: -1, message: '未登录' }
+  const currentUser = db.users.find(u => u._openid === openid)
+  if (!currentUser) throw { code: -1, message: '用户不存在' }
+  if (!['leader', 'admin'].includes(currentUser.role)) throw { code: -2, message: '无企业端访问权限' }
+
+  switch (data.action) {
+    case 'dashboardStats': {
+      const taskTrend = [
+        { label: '周一', value: 82 }, { label: '周二', value: 95 }, { label: '周三', value: 110 },
+        { label: '周四', value: 125 }, { label: '周五', value: 98 }, { label: '周六', value: 68 }, { label: '周日', value: 75 }
+      ]
+      const growthTrend = [
+        { label: '2月', value: 28000 }, { label: '3月', value: 35000 }, { label: '4月', value: 42000 },
+        { label: '5月', value: 58000 }, { label: '6月', value: 65000 }, { label: '7月', value: 70000 }
+      ]
+      const pendingApproval = db.tasks.filter(t => (t.approval_status || 'approved') === 'pending').length
+      return {
+        completedTasks: 1280, activeUsers: 327, totalUsers: 412, bonusPool: 580000,
+        dailyActiveRate: 0.65, pendingApproval: pendingApproval || 3,
+        taskTrend, growthTrend
+      }
+    }
+    case 'getTaskList': {
+      const list = db.tasks.map(entFormatTask)
+      return { list, total: list.length }
+    }
+    case 'getApprovalList': {
+      const list = db.tasks.filter(t => (t.approval_status || 'approved') === 'pending').map(entFormatTask)
+      return { list, total: list.length }
+    }
+    case 'approveTask': {
+      const t = db.tasks.find(x => x._id === data.taskId)
+      if (t) t.approval_status = 'approved'
+      saveDB(db)
+      return { message: '审批通过，任务已发布到任务广场' }
+    }
+    case 'rejectTask': {
+      if (!data.reason || !data.reason.trim()) throw { code: -1, message: '请填写驳回原因' }
+      const t = db.tasks.find(x => x._id === data.taskId)
+      if (t) t.approval_status = 'rejected'
+      saveDB(db)
+      return { message: '已驳回任务' }
+    }
+    case 'getRanking': {
+      const sorted = db.users.slice().sort((a, b) => (b.points || 0) - (a.points || 0))
+      const rankingData = sorted.map((u, i) => {
+        const rank = i + 1
+        const rankType = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : 'normal'
+        return { id: u._id, rank, name: u.nickname || '匿名', avatar: (u.nickname || '匿').charAt(0), score: u.points || 0, department: u.orgName || '—', rankType }
+      })
+      const myRank = rankingData.find(r => r.id === currentUser._id)?.rank || 0
+      return { rankingData, myRank, total: rankingData.length }
+    }
+    case 'getAIAdvice': {
+      const adviceList = [
+        { id: 1, type: 'analysis', title: '任务完成情况分析', content: `本组织共发布 ${db.tasks.length} 个任务，整体完成率良好，建议持续激励。` },
+        { id: 2, type: 'analysis', title: '团队活跃度分析', content: `组织共 ${db.users.length} 人，活跃度稳定，保持当前激励节奏。` },
+        { id: 3, type: 'suggestion', title: '审批效率建议', content: '及时处理待审批任务，避免阻塞员工任务推进与积分结算。' },
+        { id: 4, type: 'suggestion', title: '任务分布优化建议', content: '建议将大目标拆分为更小的里程碑任务，并适当提高悬赏金与成长值以提升积极性。' }
+      ]
+      return { adviceList }
+    }
+    case 'exportReport': {
+      const csv = '指标,数值\n完成任务数,1280\n活跃用户,327\n总用户,412\n奖金池(元),580000\n日活率,65%\n待审批任务,3'
+      return { type: data.type || 'overview', csv, note: '报表数据已生成（Mock）', stats: {} }
+    }
+    default:
+      throw { code: -1, message: `Unknown enterprise action: ${data.action}` }
+  }
+}
+
 // ========== Mock 路由入口 ==========
 function mockCall(name, data = {}) {
   return new Promise((resolve, reject) => {
@@ -1599,6 +1697,9 @@ function mockCall(name, data = {}) {
             break
           case 'pvp':
             result = handlePvp(data, db)
+            break
+          case 'enterprise':
+            result = handleEnterprise(data, db)
             break
           default:
             throw { code: -1, message: `Unknown function: ${name}` }

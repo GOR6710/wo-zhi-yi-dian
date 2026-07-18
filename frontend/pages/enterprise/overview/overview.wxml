@@ -29,7 +29,7 @@
       <view class="kpi-value">{{item.value}}</view>
       <view class="kpi-label">{{item.label}}</view>
       <view wx:if="{{item.subLabel}}" class="kpi-sub">{{item.subLabel}}</view>
-      <view class="kpi-trend {{item.trendType}}">{{item.trend}} vs 上周</view>
+      <view wx:if="{{item.trend}}" class="kpi-trend {{item.trendType}}">{{item.trend}} vs 上周</view>
     </view>
   </view>
 
@@ -40,7 +40,7 @@
       <view class="chart-title">📈 任务完成趋势（最近 7 天）</view>
       <view class="chart-bars">
         <view wx:for="{{taskTrend}}" wx:key="label" class="chart-bar">
-          <view class="chart-bar-fill" style="height: {{item.value / 125 * 100}}%;">
+          <view class="chart-bar-fill" style="height: {{item.pct}}%;">
             <view class="chart-bar-val">{{item.value}}</view>
           </view>
           <view class="chart-bar-label">{{item.label}}</view>
@@ -53,7 +53,7 @@
       <view class="chart-title">💎 成长值发放（最近 6 月）</view>
       <view class="chart-bars">
         <view wx:for="{{growthTrend}}" wx:key="label" class="chart-bar">
-          <view class="chart-bar-fill purple" style="height: {{item.value / 70000 * 100}}%;">
+          <view class="chart-bar-fill purple" style="height: {{item.pct}}%;">
             <view class="chart-bar-val">{{Math.floor(item.value / 1000)}}k</view>
           </view>
           <view class="chart-bar-label">{{item.label}}</view>

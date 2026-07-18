@@ -1,194 +1,114 @@
 // pages/enterprise/tasks/tasks.js
+const { enterpriseApi } = require('../../utils/api')
+const { guardEnterprise } = require('../../utils/auth')
+
+const CATEGORY_NAME = { flash: '限时任务', life: '生活任务', basic: '基础任务', biz: '商业任务', sale: '销售任务', project: '项目任务', learn: '学习任务' }
+const CATEGORY_COLOR = { flash: 'orange', life: 'green', basic: 'purple', biz: 'blue', sale: 'orange', project: 'blue', learn: 'purple' }
+
+function formatNum(n) {
+  return Number(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+}
+
+// 将企业端任务格式映射为任务管理页卡片所需字段
+function formatTaskCard(t) {
+  const statusMap = { completed: '已完成', in_progress: '进行中', open: '进行中', pending: '待审批', cancelled: '已取消' }
+  const status = statusMap[t.status] || '进行中'
+  let progress, progressText
+  if (t.status === 'completed') { progress = 100; progressText = '100% · 已完成' }
+  else if (t.status === 'in_progress') { progress = 50; progressText = '50% · 进行中' }
+  else if (t.status === 'pending') { progress = 10; progressText = '10% · 待审批' }
+  else { progress = 5; progressText = '待认领' }
+
+  const rewardParts = []
+  if (t.rewardAmount > 0) rewardParts.push('¥' + formatNum(t.rewardAmount))
+  if (t.rewardPoints > 0) rewardParts.push(t.rewardPoints + '积分')
+  if (t.rewardExp > 0) rewardParts.push(t.rewardExp + '成长')
+  const reward = rewardParts.length ? rewardParts.join(' + ') : '无悬赏'
+
+  return {
+    id: t.id,
+    name: t.title,
+    type: CATEGORY_NAME[t.category] || '任务',
+    star: t.starLevel || 1,
+    initiator: t.publisherName || '未知',
+    status,
+    progress,
+    progressText,
+    reward,
+    participants: t.claimerId ? 1 : 0,
+    remainingTime: t.status === 'completed' ? '已结算' : (t.status === 'pending' ? '待审批' : '进行中'),
+    icon: CATEGORY_COLOR[t.category] || 'purple'
+  }
+}
+
 Page({
-  /**
-   * 页面的初始数据
-   */
   data: {
-    // 任务列表数据
-    taskList: [
-      {
-        id: 1,
-        name: '本月签下 10 个新客户',
-        type: '销售任务',
-        star: 3,
-        initiator: '王大锤',
-        status: '进行中',
-        progress: 70,
-        progressText: '70% · 7/10',
-        reward: '¥5,000',
-        participants: 12,
-        remainingTime: '9天',
-        icon: 'orange'
-      },
-      {
-        id: 2,
-        name: '每日晨跑 5 公里',
-        type: '生活任务',
-        star: 1,
-        initiator: '李小白',
-        status: '进行中',
-        progress: 88,
-        progressText: '88% · 22/25',
-        reward: '¥500',
-        participants: 38,
-        remainingTime: '3天',
-        icon: 'green'
-      },
-      {
-        id: 3,
-        name: '完成《销售心理学》读书笔记',
-        type: '学习任务',
-        star: 2,
-        initiator: '张小英',
-        status: '已完成',
-        progress: 100,
-        progressText: '100% · 已完成',
-        reward: '¥2,000',
-        participants: 25,
-        remainingTime: '7/14 已结算',
-        icon: 'purple'
-      },
-      {
-        id: 4,
-        name: '开发新客户跟进系统 V2',
-        type: '项目任务',
-        star: 3,
-        initiator: '陈技术',
-        status: '进行中',
-        progress: 45,
-        progressText: '45% · 9/20',
-        reward: '¥5,000',
-        participants: 5,
-        remainingTime: '21天',
-        icon: 'blue'
-      }
-    ],
-    // 活跃标签页
-    activeTab: 'tasks'
+    taskList: [],
+    activeTab: 'tasks',
+    loading: true
   },
 
-  /**
-   * 生命周期函数--监听页面加载
-   */
   onLoad(options) {
-    // 加载数据
+    if (!guardEnterprise()) return
     this.loadData()
+    this._loaded = true
   },
 
-  /**
-   * 加载数据
-   */
-  loadData() {
-    // 这里可以调用后端接口获取真实数据
-    // 暂时使用模拟数据
+  onShow() {
+    if (this._loaded) this.loadData()
   },
 
-  /**
-   * 切换标签页
-   */
-  onTabChange(e) {
-    const tab = e.currentTarget.dataset.tab
-    this.setData({
-      activeTab: tab
-    })
-    // 根据标签页切换跳转
-    switch (tab) {
-      case 'overview':
-        wx.navigateTo({
-          url: '/pages/enterprise/overview/overview'
-        })
-        break
-      case 'tasks':
-        // 已经在当前页面
-        break
-      case 'approval':
-        wx.navigateTo({
-          url: '/pages/enterprise/approval/approval'
-        })
-        break
-      case 'ranking':
-        wx.navigateTo({
-          url: '/pages/enterprise/ranking/ranking'
-        })
-        break
+  async loadData() {
+    try {
+      const { list } = await enterpriseApi.getTaskList({ status: 'all', page: 1, pageSize: 50 })
+      this.setData({
+        taskList: (list || []).map(formatTaskCard),
+        loading: false
+      })
+    } catch (e) {
+      this.setData({ loading: false })
+      wx.showToast({ title: (e && e.message) || '加载失败', icon: 'none' })
     }
   },
 
-  /**
-   * 显示AI建议
-   */
+  onTabChange(e) {
+    const tab = e.currentTarget.dataset.tab
+    this.setData({ activeTab: tab })
+    const map = {
+      overview: '/pages/enterprise/overview/overview',
+      tasks: '/pages/enterprise/tasks/tasks',
+      approval: '/pages/enterprise/approval/approval',
+      ranking: '/pages/enterprise/ranking/ranking'
+    }
+    if (map[tab] && tab !== 'tasks') {
+      wx.navigateTo({ url: map[tab] })
+    }
+  },
+
   onShowAIAdvice() {
-    wx.navigateTo({
-      url: '/pages/enterprise/ai/ai'
-    })
+    wx.navigateTo({ url: '/pages/enterprise/ai/ai' })
   },
 
-  /**
-   * 导出报表
-   */
-  onExportReport() {
-    wx.showToast({
-      title: '导出功能开发中',
-      icon: 'none'
-    })
+  async onExportReport() {
+    wx.showLoading({ title: '生成报表...' })
+    try {
+      const res = await enterpriseApi.exportReport({ type: 'tasks' })
+      const csv = (res && res.csv) || ''
+      if (csv) wx.setClipboardData({ data: csv })
+      wx.hideLoading()
+      wx.showModal({ title: '报表已生成', content: (res && res.note) || '报表数据已复制到剪贴板', showCancel: false })
+    } catch (e) {
+      wx.hideLoading()
+      wx.showToast({ title: (e && e.message) || '导出失败', icon: 'none' })
+    }
   },
 
-  /**
-   * 查看任务详情
-   */
   onViewTaskDetail(e) {
     const taskId = e.currentTarget.dataset.id
-    wx.navigateTo({
-      url: `/pages/task-detail/task-detail?id=${taskId}`
-    })
+    wx.navigateTo({ url: `/pages/task-detail/task-detail?id=${taskId}` })
   },
 
-  /**
-   * 生命周期函数--监听页面初次渲染完成
-   */
-  onReady() {
-
-  },
-
-  /**
-   * 生命周期函数--监听页面显示
-   */
-  onShow() {
-
-  },
-
-  /**
-   * 生命周期函数--监听页面隐藏
-   */
-  onHide() {
-
-  },
-
-  /**
-   * 生命周期函数--监听页面卸载
-   */
-  onUnload() {
-
-  },
-
-  /**
-   * 页面相关事件处理函数--监听用户下拉动作
-   */
   onPullDownRefresh() {
-
-  },
-
-  /**
-   * 页面上拉触底事件的处理函数
-   */
-  onReachBottom() {
-
-  },
-
-  /**
-   * 用户点击右上角分享
-   */
-  onShareAppMessage() {
-
+    this.loadData().then(() => wx.stopPullDownRefresh())
   }
 })

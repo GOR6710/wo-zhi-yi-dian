@@ -24,7 +24,8 @@ const taskApi = {
   listPending: () => call('tasks', { action: 'listPending' }),
   update: (data) => call('tasks', { action: 'update', ...data }),
   cancel: (taskId, reason) => call('tasks', { action: 'cancel', taskId, reason }),
-  getSubmissionHistory: (taskId) => call('tasks', { action: 'getSubmissionHistory', taskId })
+  getSubmissionHistory: (taskId) => call('tasks', { action: 'getSubmissionHistory', taskId }),
+  listByCategory: (category, page = 1, pageSize = 20) => call('tasks', { action: 'listByCategory', category, page, pageSize })
 }
 
 // ========== Achievements ==========
@@ -78,4 +79,16 @@ const pvpApi = {
   getTrend: (days = 14) => call('pvp', { action: 'getTrend', days })
 }
 
-module.exports = { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, pvpApi }
+// ========== Enterprise (企业端) ==========
+const enterpriseApi = {
+  dashboardStats: () => call('enterprise', { action: 'dashboardStats' }),
+  getTaskList: (params = {}) => call('enterprise', { action: 'getTaskList', ...params }),
+  getApprovalList: (params = {}) => call('enterprise', { action: 'getApprovalList', ...params }),
+  approveTask: (taskId) => call('enterprise', { action: 'approveTask', taskId }),
+  rejectTask: (taskId, reason) => call('enterprise', { action: 'rejectTask', taskId, reason }),
+  getRanking: (params = {}) => call('enterprise', { action: 'getRanking', ...params }),
+  getAIAdvice: (params = {}) => call('enterprise', { action: 'getAIAdvice', ...params }),
+  exportReport: (params = {}) => call('enterprise', { action: 'exportReport', ...params })
+}
+
+module.exports = { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, pvpApi, enterpriseApi }

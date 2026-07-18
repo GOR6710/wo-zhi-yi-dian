@@ -105,4 +105,29 @@ const logout = () => {
   wx.switchTab({ url: '/pages/task-square/task-square' })
 }
 
-module.exports = { login, checkLogin, requireLogin, getCurrentUser, updateRole, setProfile, logout }
+/**
+ * 判断角色是否可访问企业端（leader / admin）
+ */
+const isEnterpriseRole = (role) => ['leader', 'admin'].includes(role)
+
+/**
+ * 企业端门禁：未登录或非企业管理员角色时弹窗并跳走
+ * @returns {boolean} 是否放行
+ */
+const guardEnterprise = () => {
+  const app = getApp()
+  const user = app && app.globalData && app.globalData.userInfo
+  if (user && isEnterpriseRole(user.role)) return true
+
+  wx.showModal({
+    title: '无访问权限',
+    content: '企业端仅对企业管理员 / 领导开放',
+    showCancel: false,
+    success: () => {
+      wx.reLaunch({ url: '/pages/task-square/task-square' })
+    }
+  })
+  return false
+}
+
+module.exports = { login, checkLogin, requireLogin, getCurrentUser, updateRole, setProfile, logout, isEnterpriseRole, guardEnterprise }

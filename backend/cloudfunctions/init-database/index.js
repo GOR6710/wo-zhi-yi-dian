@@ -22,7 +22,9 @@ const collections = [
       { name: 'idx_status', keys: { status: 1 } },
       { name: 'idx_publisher', keys: { publisher_id: 1 } },
       { name: 'idx_claimer', keys: { claimer_id: 1 } },
-      { name: 'idx_org', keys: { org_id: 1 } }
+      { name: 'idx_org', keys: { org_id: 1 } },
+      { name: 'idx_category', keys: { category: 1 } },
+      { name: 'idx_approval_status', keys: { approval_status: 1 } }
     ]
   },
   {
@@ -90,6 +92,51 @@ const collections = [
       { name: 'idx_winner', keys: { winner_id: 1, settled_at: -1 } },
       { name: 'idx_loser', keys: { loser_id: 1, settled_at: -1 } }
     ]
+  },
+  // ===== V0.1.0 新增集合 =====
+  {
+    name: 'categories',
+    indexes: [
+      { name: 'idx_code', keys: { code: 1 }, unique: true }
+    ]
+  },
+  {
+    name: 'approvals',
+    indexes: [
+      { name: 'idx_task', keys: { task_id: 1 } },
+      { name: 'idx_approver_status', keys: { approver_id: 1, status: 1 } }
+    ]
+  },
+  {
+    name: 'notes',
+    indexes: [
+      { name: 'idx_user', keys: { user_id: 1, created_at: -1 } },
+      { name: 'idx_task', keys: { task_id: 1 } }
+    ]
+  },
+  {
+    name: 'reports',
+    indexes: [
+      { name: 'idx_user_period', keys: { user_id: 1, period: 1 } }
+    ]
+  },
+  {
+    name: 'medals',
+    indexes: [
+      { name: 'idx_code', keys: { code: 1 }, unique: true }
+    ]
+  },
+  {
+    name: 'products',
+    indexes: [
+      { name: 'idx_active', keys: { is_active: 1 } }
+    ]
+  },
+  {
+    name: 'ai_logs',
+    indexes: [
+      { name: 'idx_org', keys: { org_id: 1, created_at: -1 } }
+    ]
   }
 ]
 
@@ -139,6 +186,30 @@ exports.main = async (event, context) => {
     }
   } catch (err) {
     results.push({ seed: 'demo organization', status: 'error', error: err.message })
+  }
+
+  // 写入任务分类种子数据（V0.1.0）
+  try {
+    const catCount = await db.collection('categories').count()
+    if (catCount.total === 0) {
+      const categories = [
+        { code: 'flash', name: '限时任务', icon: '⚡', sort_order: 0, is_active: true },
+        { code: 'life', name: '生活任务', icon: '🌱', sort_order: 1, is_active: true },
+        { code: 'basic', name: '基础任务', icon: '📋', sort_order: 2, is_active: true },
+        { code: 'biz', name: '商业任务', icon: '💼', sort_order: 3, is_active: true },
+        { code: 'sale', name: '销售任务', icon: '📈', sort_order: 4, is_active: true },
+        { code: 'project', name: '项目任务', icon: '🚀', sort_order: 5, is_active: true },
+        { code: 'learn', name: '学习任务', icon: '📚', sort_order: 6, is_active: true }
+      ]
+      for (const cat of categories) {
+        await db.collection('categories').add({ data: { ...cat, created_at: db.serverDate() } })
+      }
+      results.push({ seed: 'categories', status: 'created', count: categories.length })
+    } else {
+      results.push({ seed: 'categories', status: 'already exists' })
+    }
+  } catch (err) {
+    results.push({ seed: 'categories', status: 'error', error: err.message })
   }
 
   return {

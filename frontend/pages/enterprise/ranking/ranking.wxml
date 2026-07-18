@@ -30,7 +30,7 @@
       <view class="podium-avatar">{{item.avatar}}</view>
       <view class="podium-name">{{item.name}}</view>
       <view class="podium-score">{{item.score}} 分</view>
-      <view class="podium-bar" style="height: {{(item.score / 3150) * 100}}%;"></view>
+      <view class="podium-bar" style="height: {{item.pct}}%;"></view>
     </view>
     <view class="podium-item {{rankingData[0].rankType}} gold">
       <view class="podium-rank">🥇</view>

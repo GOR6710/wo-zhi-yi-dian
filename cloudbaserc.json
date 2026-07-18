@@ -78,6 +78,13 @@
         "timeout": 30,
         "envVariables": {}
       }
+    },
+    {
+      "name": "enterprise",
+      "config": {
+        "timeout": 30,
+        "envVariables": {}
+      }
     }
   ]
 }

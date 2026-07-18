@@ -1,0 +1,13 @@
+{
+  "name": "wozhi-tools",
+  "private": true,
+  "version": "0.1.0",
+  "description": "本地数据库管理脚本（直连腾讯云开发数据库）",
+  "scripts": {
+    "db": "node db.js"
+  },
+  "dependencies": {
+    "@cloudbase/node-sdk": "^2.9.1",
+    "dotenv": "^16.4.5"
+  }
+}
