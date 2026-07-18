@@ -236,3 +236,11 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 加载态 */
+.loading-state {
+  text-align: center;
+  padding: 100rpx 0;
+  font-size: 28rpx;
+  color: #999;
+}

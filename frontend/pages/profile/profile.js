@@ -267,6 +267,12 @@ Page({
     }
   },
 
+  goEnterprise() {
+    if (requireLogin()) {
+      wx.navigateTo({ url: '/pages/enterprise/overview/overview' })
+    }
+  },
+
   goPointsHistory() {
     if (requireLogin()) {
       wx.navigateTo({ url: '/pages/points-history/points-history' })

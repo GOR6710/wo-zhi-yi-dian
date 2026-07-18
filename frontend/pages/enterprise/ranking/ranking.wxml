@@ -24,26 +24,33 @@
   </view>
 
   <!-- 领奖台 -->
-  <view class="podium">
-    <view class="podium-item {{item.rankType}}" wx:for="{{rankingData.slice(1, 3)}}" wx:key="id">
-      <view class="podium-rank">{{item.rank === 2 ? '🥈' : '🥉'}}</view>
-      <view class="podium-avatar">{{item.avatar}}</view>
-      <view class="podium-name">{{item.name}}</view>
-      <view class="podium-score">{{item.score}} 分</view>
-      <view class="podium-bar" style="height: {{item.pct}}%;"></view>
+  <view class="podium" wx:if="{{champion}}">
+    <view class="podium-item silver" wx:if="{{runnerUp}}">
+      <view class="podium-rank">🥈</view>
+      <view class="podium-avatar">{{runnerUp.avatar}}</view>
+      <view class="podium-name">{{runnerUp.name}}</view>
+      <view class="podium-score">{{runnerUp.score}} 分</view>
+      <view class="podium-bar" style="height: {{runnerUp.pct}}%;"></view>
     </view>
-    <view class="podium-item {{rankingData[0].rankType}} gold">
+    <view class="podium-item gold">
       <view class="podium-rank">🥇</view>
-      <view class="podium-avatar">{{rankingData[0].avatar}}</view>
-      <view class="podium-name">{{rankingData[0].name}}</view>
-      <view class="podium-score">{{rankingData[0].score}} 分</view>
-      <view class="podium-bar" style="height: {{(rankingData[0].score / 3150) * 100}}%;"></view>
+      <view class="podium-avatar">{{champion.avatar}}</view>
+      <view class="podium-name">{{champion.name}}</view>
+      <view class="podium-score">{{champion.score}} 分</view>
+      <view class="podium-bar" style="height: {{champion.pct}}%;"></view>
+    </view>
+    <view class="podium-item bronze" wx:if="{{third}}">
+      <view class="podium-rank">🥉</view>
+      <view class="podium-avatar">{{third.avatar}}</view>
+      <view class="podium-name">{{third.name}}</view>
+      <view class="podium-score">{{third.score}} 分</view>
+      <view class="podium-bar" style="height: {{third.pct}}%;"></view>
     </view>
   </view>
 
   <!-- 排行榜列表 -->
-  <view class="ranking-list">
-    <view wx:for="{{rankingData.slice(3)}}" wx:key="id" class="ranking-item" data-id="{{item.id}}" bindtap="onViewUserDetail">
+  <view class="ranking-list" wx:if="{{restList.length > 0}}">
+    <view wx:for="{{restList}}" wx:key="id" class="ranking-item" data-id="{{item.id}}" bindtap="onViewUserDetail">
       <view class="ranking-rank">{{item.rank}}</view>
       <view class="ranking-info">
         <view class="ranking-avatar">{{item.avatar}}</view>
@@ -54,5 +61,12 @@
       </view>
       <view class="ranking-score">{{item.score}} 分</view>
     </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{!loading && rankingData.length === 0}}">
+    <view class="empty-icon">🏆</view>
+    <view class="empty-text">暂无排行数据</view>
+    <view class="empty-desc">员工完成任务获得积分后即可上榜</view>
   </view>
 </view>

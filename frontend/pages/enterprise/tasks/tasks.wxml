@@ -47,4 +47,14 @@
       </view>
     </view>
   </view>
+
+  <!-- 加载态 -->
+  <view class="loading-state" wx:if="{{loading}}">加载中...</view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{!loading && taskList.length === 0}}">
+    <view class="empty-icon">📋</view>
+    <view class="empty-text">暂无任务</view>
+    <view class="empty-desc">员工发起任务并审批通过后在此展示</view>
+  </view>
 </view>

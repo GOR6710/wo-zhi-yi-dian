@@ -81,7 +81,7 @@ Page({
       ranking: '/pages/enterprise/ranking/ranking'
     }
     if (map[tab] && tab !== 'tasks') {
-      wx.navigateTo({ url: map[tab] })
+      wx.redirectTo({ url: map[tab] })
     }
   },
 

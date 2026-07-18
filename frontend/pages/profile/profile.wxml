@@ -166,6 +166,13 @@
       </view>
       <text class="menu-arrow">›</text>
     </view>
+    <view class="menu-item" bindtap="goEnterprise" wx:if="{{user.role === 'leader' || user.role === 'admin'}}">
+      <view class="menu-left">
+        <view class="menu-emoji">💼</view>
+        <text class="menu-text">企业管理后台</text>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
   </view>
 
   <!-- ========== 菜单组2：设置 ========== -->

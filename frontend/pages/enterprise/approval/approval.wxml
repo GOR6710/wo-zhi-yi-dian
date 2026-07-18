@@ -26,9 +26,9 @@
   <!-- 审批列表 -->
   <view class="approval-list">
     <view wx:for="{{approvalList}}" wx:key="id" class="approval-item">
-      <view class="approval-avatar {{item.avatarColor}}">{{item.initiator.charAt(0)}}</view>
+      <view class="approval-avatar {{item.avatarColor}}">{{item.avatar}}</view>
       <view class="approval-body">
-        <view class="approval-title">📋 {{item.title}} <text class="approval-tag tag-{{item.type}}">{{item.type}}</text></view>
+        <view class="approval-title">📋 {{item.title}} <text class="approval-tag tag-{{item.typeClass}}">{{item.type}}</text></view>
         <view class="approval-meta">发起人 {{item.initiator}} · {{item.department}} · {{item.star}}星 · {{item.reward}} 悬赏 · {{item.submitTime}} 提交</view>
         <view class="approval-reason">{{item.reason}}</view>
       </view>

@@ -168,6 +168,26 @@
   color: #7c3aed;
 }
 
+.tag-flash {
+  background: rgba(249, 115, 22, 0.1);
+  color: #f97316;
+}
+
+.tag-basic {
+  background: rgba(107, 114, 128, 0.1);
+  color: #6b7280;
+}
+
+.tag-biz {
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+}
+
+.tag-project {
+  background: rgba(14, 165, 233, 0.1);
+  color: #0ea5e9;
+}
+
 .approval-meta {
   font-size: 26rpx;
   color: #666;

@@ -5,6 +5,10 @@ const { guardEnterprise } = require('../../utils/auth')
 Page({
   data: {
     rankingData: [],
+    champion: null,
+    runnerUp: null,
+    third: null,
+    restList: [],
     activeTab: 'ranking',
     loading: true
   },
@@ -27,7 +31,14 @@ Page({
         ...r,
         pct: max > 0 ? Math.round((r.score || 0) / max * 100) : 0
       }))
-      this.setData({ rankingData: list, loading: false })
+      this.setData({
+        rankingData: list,
+        champion: list[0] || null,
+        runnerUp: list[1] || null,
+        third: list[2] || null,
+        restList: list.slice(3),
+        loading: false
+      })
     } catch (e) {
       this.setData({ loading: false })
       wx.showToast({ title: (e && e.message) || '加载失败', icon: 'none' })
@@ -44,7 +55,7 @@ Page({
       ranking: '/pages/enterprise/ranking/ranking'
     }
     if (map[tab] && tab !== 'ranking') {
-      wx.navigateTo({ url: map[tab] })
+      wx.redirectTo({ url: map[tab] })
     }
   },
 

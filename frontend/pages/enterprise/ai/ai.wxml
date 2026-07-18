@@ -22,4 +22,14 @@
       <button class="ai-detail-btn" data-id="{{item.id}}" bindtap="onShowDetail">查看详情</button>
     </view>
   </view>
+
+  <!-- 加载态 -->
+  <view class="loading-state" wx:if="{{loading}}">分析中...</view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{!loading && aiAdvice.length === 0}}">
+    <view class="empty-icon">🤖</view>
+    <view class="empty-text">暂无分析结果</view>
+    <view class="empty-desc">点击右上角「刷新」获取最新 AI 建议</view>
+  </view>
 </view>

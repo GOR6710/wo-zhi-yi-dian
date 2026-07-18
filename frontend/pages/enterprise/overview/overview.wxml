@@ -23,8 +23,11 @@
     <view class="tab {{activeTab === 'ranking' ? 'active' : ''}}" data-tab="ranking" bindtap="onTabChange">🏆 排行榜</view>
   </view>
 
+  <!-- 加载态 -->
+  <view class="loading-state" wx:if="{{loading}}">数据加载中...</view>
+
   <!-- KPI 网格 -->
-  <view class="kpi-grid">
+  <view class="kpi-grid" wx:if="{{!loading}}">
     <view wx:for="{{kpiData}}" wx:key="label" class="kpi-card {{item.color}}">
       <view class="kpi-value">{{item.value}}</view>
       <view class="kpi-label">{{item.label}}</view>
@@ -34,7 +37,7 @@
   </view>
 
   <!-- 图表网格 -->
-  <view class="chart-grid">
+  <view class="chart-grid" wx:if="{{!loading}}">
     <!-- 任务完成趋势 -->
     <view class="chart-card">
       <view class="chart-title">📈 任务完成趋势（最近 7 天）</view>
@@ -54,7 +57,7 @@
       <view class="chart-bars">
         <view wx:for="{{growthTrend}}" wx:key="label" class="chart-bar">
           <view class="chart-bar-fill purple" style="height: {{item.pct}}%;">
-            <view class="chart-bar-val">{{Math.floor(item.value / 1000)}}k</view>
+            <view class="chart-bar-val">{{item.displayValue}}</view>
           </view>
           <view class="chart-bar-label">{{item.label}}</view>
         </view>

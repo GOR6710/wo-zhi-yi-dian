@@ -4,6 +4,8 @@ const { guardEnterprise } = require('../../utils/auth')
 
 const CATEGORY_NAME = { flash: '限时任务', life: '生活任务', basic: '基础任务', biz: '商业任务', sale: '销售任务', project: '项目任务', learn: '学习任务' }
 const CATEGORY_COLOR = { flash: 'orange', life: 'green', basic: 'purple', biz: 'blue', sale: 'orange', project: 'blue', learn: 'purple' }
+// 标签样式后缀（与 wxss 中 .tag-xxx 对应）
+const CATEGORY_TAG = { flash: 'flash', life: 'life', basic: 'basic', biz: 'biz', sale: 'sales', project: 'project', learn: 'study' }
 
 function formatNum(n) {
   return Number(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
@@ -33,6 +35,8 @@ function formatApprovalCard(t) {
     star: t.starLevel || 1,
     reward,
     initiator,
+    avatar: initiator.charAt(0),
+    typeClass: CATEGORY_TAG[t.category] || 'basic',
     department: t.publisherDept || '—',
     submitTime: formatDate(t.createdAt),
     reason: `发起人 ${initiator} 提交了「${t.title}」，悬赏 ${reward}，请审批。`,
@@ -80,7 +84,7 @@ Page({
       ranking: '/pages/enterprise/ranking/ranking'
     }
     if (map[tab] && tab !== 'approval') {
-      wx.navigateTo({ url: map[tab] })
+      wx.redirectTo({ url: map[tab] })
     }
   },
 

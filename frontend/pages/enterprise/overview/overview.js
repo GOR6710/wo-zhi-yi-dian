@@ -73,7 +73,10 @@ Page({
       this.setData({
         kpiData,
         taskTrend: withPct(d.taskTrend),
-        growthTrend: withPct(d.growthTrend),
+        growthTrend: withPct(d.growthTrend).map(it => ({
+          ...it,
+          displayValue: it.value >= 1000 ? Math.floor(it.value / 1000) + 'k' : String(it.value)
+        })),
         loading: false
       })
     } catch (e) {
@@ -92,7 +95,7 @@ Page({
       ranking: '/pages/enterprise/ranking/ranking'
     }
     if (map[tab] && tab !== 'overview') {
-      wx.navigateTo({ url: map[tab] })
+      wx.redirectTo({ url: map[tab] })
     }
   },
 
