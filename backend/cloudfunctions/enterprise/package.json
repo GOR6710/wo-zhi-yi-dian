@@ -1,7 +1,7 @@
 {
-  "name": "auth",
+  "name": "enterprise",
   "version": "1.0.0",
-  "description": "用户登录注册云函数",
+  "description": "企业端管理云函数（V0.1.0）",
   "main": "index.js",
   "dependencies": {
     "wx-server-sdk": "^3.0.4"

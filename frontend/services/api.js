@@ -91,4 +91,14 @@ const enterpriseApi = {
   exportReport: (params = {}) => call('enterprise', { action: 'exportReport', ...params })
 }
 
-module.exports = { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, pvpApi, enterpriseApi }
+// ========== Notes (学习笔记) ==========
+const notesApi = {
+  create: (data) => call('notes', { action: 'create', ...data }),
+  listMine: (page = 1, pageSize = 20) => call('notes', { action: 'listMine', page, pageSize }),
+  listByTask: (taskId, page = 1, pageSize = 20) => call('notes', { action: 'listByTask', taskId, page, pageSize }),
+  delete: (noteId) => call('notes', { action: 'delete', noteId }),
+  like: (noteId) => call('notes', { action: 'like', noteId }),
+  comment: (noteId, content) => call('notes', { action: 'comment', noteId, content })
+}
+
+module.exports = { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, pvpApi, enterpriseApi, notesApi }

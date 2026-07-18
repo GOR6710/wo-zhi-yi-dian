@@ -85,6 +85,13 @@
         "timeout": 30,
         "envVariables": {}
       }
+    },
+    {
+      "name": "notes",
+      "config": {
+        "timeout": 20,
+        "envVariables": {}
+      }
     }
   ]
 }
