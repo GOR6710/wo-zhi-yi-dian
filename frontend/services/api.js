@@ -101,4 +101,31 @@ const notesApi = {
   comment: (noteId, content) => call('notes', { action: 'comment', noteId, content })
 }
 
-module.exports = { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, pvpApi, enterpriseApi, notesApi }
+// ========== Report (成长报告) ==========
+// 后端 report 云函数尚未上线（V0.1.0 P1），契约先行定义。
+// 当前页面使用本地聚合数据（见 pages/growth-report），后端上线后切换为真实调用。
+const reportApi = {
+  generate: (period = 'week') => call('report', { action: 'generate', period }),
+  get: (period = 'week') => call('report', { action: 'get', period }),
+  list: (page = 1, pageSize = 20) => call('report', { action: 'list', page, pageSize })
+}
+
+// ========== Medals (勋章与实体奖牌) ==========
+// 后端 medals 云函数尚未上线（V0.1.0 P2），契约见 V0.1.0前端接口契约.md。
+// 部署后将 config/backend-status.js 的 medals 置 true 即自动切换真实接口。
+const medalApi = {
+  listMedals: () => call('medals', { action: 'listMedals' }),
+  listMaterial: () => call('medals', { action: 'listMaterial' }),
+  checkUnlock: () => call('medals', { action: 'checkUnlock' }),
+  exchangeMedal: (medalId) => call('medals', { action: 'exchangeMedal', medalId })
+}
+
+// ========== Shop (成就点商城) ==========
+// 后端 shop 云函数尚未上线（V0.1.0 P2），契约见 V0.1.0前端接口契约.md。
+const shopApi = {
+  listProducts: () => call('shop', { action: 'listProducts' }),
+  exchangeProduct: (productId) => call('shop', { action: 'exchangeProduct', productId }),
+  listOrders: () => call('shop', { action: 'listOrders' })
+}
+
+module.exports = { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, pvpApi, enterpriseApi, notesApi, reportApi, medalApi, shopApi }

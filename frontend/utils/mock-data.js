@@ -91,6 +91,11 @@ function initDB() {
         description: '梳理成就银行核心功能，输出完整PRD文档，包含用户流程图和交互说明',
         starLevel: 4,
         pointsReward: 200,
+        category: 'project',
+        difficulty: 3,
+        reward_amount: 500,
+        reward_points: 200,
+        reward_exp: 50,
         deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
         status: 'open',
         publisherId: 'u_001',
@@ -110,6 +115,11 @@ function initDB() {
         description: '根据品牌色系设计任务广场页，输出Figma设计稿',
         starLevel: 3,
         pointsReward: 150,
+        category: 'basic',
+        difficulty: 2,
+        reward_amount: 0,
+        reward_points: 150,
+        reward_exp: 30,
         deadline: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
         status: 'in_progress',
         publisherId: 'u_001',
@@ -129,6 +139,11 @@ function initDB() {
         description: '为 auth、tasks、achievements、points 四个云函数编写测试用例',
         starLevel: 5,
         pointsReward: 300,
+        category: 'project',
+        difficulty: 3,
+        reward_amount: 800,
+        reward_points: 300,
+        reward_exp: 80,
         deadline: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
         status: 'open',
         publisherId: 'u_001',
@@ -148,6 +163,11 @@ function initDB() {
         description: '整理 v0.0.1 功能演示流程，制作10页以内PPT',
         starLevel: 2,
         pointsReward: 100,
+        category: 'basic',
+        difficulty: 1,
+        reward_amount: 0,
+        reward_points: 100,
+        reward_exp: 20,
         deadline: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
         status: 'pending',
         publisherId: 'u_001',
@@ -167,6 +187,11 @@ function initDB() {
         description: '分析市面上3款同类产品，输出对比表格和差异化建议',
         starLevel: 3,
         pointsReward: 150,
+        category: 'biz',
+        difficulty: 2,
+        reward_amount: 200,
+        reward_points: 150,
+        reward_exp: 30,
         deadline: null,
         status: 'completed',
         publisherId: 'u_001',
@@ -186,6 +211,11 @@ function initDB() {
         description: '汇总 Q2 各部门关键数据，制作季度汇报材料',
         starLevel: 3,
         pointsReward: 180,
+        category: 'sale',
+        difficulty: 2,
+        reward_amount: 300,
+        reward_points: 180,
+        reward_exp: 40,
         deadline: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString(),
         status: 'in_progress',
         publisherId: 'u_001',
@@ -198,6 +228,78 @@ function initDB() {
         cancelledAt: null,
         cancelledReason: '',
         createdAt: Date.now() - 3 * 24 * 60 * 60 * 1000
+      },
+      {
+        _id: 't_007',
+        title: '每日晨跑 5 公里',
+        description: '坚持健康生活方式，每天晨跑 5 公里并打卡记录',
+        starLevel: 1,
+        pointsReward: 60,
+        category: 'life',
+        difficulty: 1,
+        reward_amount: 0,
+        reward_points: 60,
+        reward_exp: 20,
+        deadline: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString(),
+        status: 'open',
+        publisherId: 'u_001',
+        publisherName: '测试领导',
+        claimerId: null,
+        claimerName: null,
+        claimedAt: null,
+        currentSubmissionId: null,
+        rejectedCount: 0,
+        cancelledAt: null,
+        cancelledReason: '',
+        createdAt: Date.now() - 12 * 60 * 60 * 1000
+      },
+      {
+        _id: 't_008',
+        title: '《销售心理学》读书笔记',
+        description: '阅读《销售心理学》前三章，输出不少于 200 字的读书笔记',
+        starLevel: 2,
+        pointsReward: 80,
+        category: 'learn',
+        difficulty: 1,
+        reward_amount: 0,
+        reward_points: 80,
+        reward_exp: 30,
+        deadline: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString(),
+        status: 'open',
+        publisherId: 'u_001',
+        publisherName: '测试领导',
+        claimerId: null,
+        claimerName: null,
+        claimedAt: null,
+        currentSubmissionId: null,
+        rejectedCount: 0,
+        cancelledAt: null,
+        cancelledReason: '',
+        createdAt: Date.now() - 8 * 60 * 60 * 1000
+      },
+      {
+        _id: 't_009',
+        title: '本月签下 3 个新客户',
+        description: '限时冲刺：本月新签 3 个客户合同，多领多涨',
+        starLevel: 4,
+        pointsReward: 260,
+        category: 'flash',
+        difficulty: 3,
+        reward_amount: 3000,
+        reward_points: 260,
+        reward_exp: 60,
+        deadline: new Date(Date.now() + 1.5 * 24 * 60 * 60 * 1000).toISOString(),
+        status: 'open',
+        publisherId: 'u_001',
+        publisherName: '测试领导',
+        claimerId: null,
+        claimerName: null,
+        claimedAt: null,
+        currentSubmissionId: null,
+        rejectedCount: 0,
+        cancelledAt: null,
+        cancelledReason: '',
+        createdAt: Date.now() - 4 * 60 * 60 * 1000
       }
     ],
     achievements: [
@@ -341,7 +443,53 @@ function initDB() {
         battle_task_title: '完成周报模板优化',
         settled_at: Date.now() - 3 * 24 * 60 * 60 * 1000
       }
-    ]
+    ],
+    notes: [
+      {
+        _id: 'n_001',
+        user_id: 'u_002',
+        nickname: '测试员工',
+        avatar: '',
+        org_id: 'org_001',
+        task_id: 't_008',
+        task_title: '《销售心理学》读书笔记',
+        content: '今天学到共情式提问的 3 个核心技巧：1. 先描述事实不评价；2. 反问"你当时怎么想的"；3. 不要急着给建议。下午在客户拜访中试用，反馈非常好。',
+        images: [],
+        likes: 12,
+        liked_by: ['u_001'],
+        comments: [
+          { user_id: 'u_001', nickname: '测试领导', content: '总结得很到位，继续保持！', created_at: Date.now() - 6 * 60 * 60 * 1000 }
+        ],
+        created_at: Date.now() - 20 * 60 * 60 * 1000
+      },
+      {
+        _id: 'n_002',
+        user_id: 'u_002',
+        nickname: '测试员工',
+        avatar: '',
+        org_id: 'org_001',
+        task_id: '',
+        task_title: '',
+        content: '《影响力》读书感悟：互惠原则是说服力的底层逻辑。今天先给客户提供免费试用，3 天后成单率明显提升。心理学真的是销售的底层能力。',
+        images: [],
+        likes: 8,
+        liked_by: [],
+        comments: [],
+        created_at: Date.now() - 2 * 24 * 60 * 60 * 1000
+      }
+    ],
+    // V0.1.0 成就点商城商品种子（对齐契约文档）
+    products: [
+      { _id: 'prod_001', name: '星巴克中杯券', description: '凭券兑换中杯手工调制饮品一杯', image: '🎁', points_price: 500, stock: 10, is_active: true },
+      { _id: 'prod_002', name: '精选书籍一本', description: '《销售心理学》《影响力》等任选一本', image: '📚', points_price: 800, stock: 8, is_active: true },
+      { _id: 'prod_003', name: '定制勋章盲盒', description: '我值一点限量实体勋章随机一枚', image: '🏅', points_price: 1500, stock: 6, is_active: true },
+      { _id: 'prod_004', name: '京东E卡 ¥50', description: '京东商城 50 元电子礼品卡', image: '🧧', points_price: 2000, stock: 5, is_active: true },
+      { _id: 'prod_005', name: '公司定制耳机', description: '定制款蓝牙降噪耳机', image: '🎧', points_price: 5000, stock: 3, is_active: true },
+      { _id: 'prod_006', name: '额外调休 1 天', description: '可申请额外带薪调休一天', image: '🏖️', points_price: 8000, stock: 2, is_active: true }
+    ],
+    shopOrders: [],
+    medalExchanges: [],
+    reports: []
   }
   return db
 }
@@ -511,12 +659,19 @@ function handleTasks(data, db) {
 
   switch (data.action) {
     case 'create': {
+      const isApprover = ['leader', 'admin'].includes(currentUser.role)
       const task = {
         _id: genId('t'),
         title: data.title,
         description: data.description,
         starLevel: data.starLevel,
         pointsReward: data.pointsReward,
+        category: data.category || 'basic',
+        difficulty: parseInt(data.difficulty) || 1,
+        reward_amount: Number(data.rewardAmount) || 0,
+        reward_points: Number(data.rewardPoints) || data.pointsReward || 0,
+        reward_exp: Number(data.rewardExp) || 0,
+        approval_status: isApprover ? 'approved' : 'pending',
         deadline: data.deadline ? new Date(data.deadline).toISOString() : null,
         status: 'open',
         publisherId: currentUser._id,
@@ -532,12 +687,22 @@ function handleTasks(data, db) {
       }
       db.tasks.unshift(task)
       saveDB(db)
-      return { taskId: task._id }
+      return { taskId: task._id, approvalStatus: task.approval_status }
     }
 
     case 'listOpen': {
       return db.tasks
         .filter(t => t.status === 'open' && t.publisherId !== currentUser._id)
+        .filter(t => (t.approval_status || 'approved') === 'approved')
+        .map(t => formatTask(t, db))
+    }
+
+    case 'listByCategory': {
+      const category = data.category
+      return db.tasks
+        .filter(t => t.status === 'open')
+        .filter(t => !category || category === 'all' || (t.category || 'basic') === category)
+        .filter(t => (t.approval_status || 'approved') === 'approved')
         .map(t => formatTask(t, db))
     }
 
@@ -936,6 +1101,12 @@ function formatTask(task, db) {
     description: task.description,
     starLevel: task.starLevel,
     pointsReward: task.pointsReward,
+    category: task.category || 'basic',
+    difficulty: task.difficulty || 1,
+    rewardAmount: task.reward_amount || task.rewardAmount || 0,
+    rewardPoints: task.reward_points || task.rewardPoints || task.pointsReward || 0,
+    rewardExp: task.reward_exp || task.rewardExp || 0,
+    approvalStatus: task.approval_status || 'approved',
     deadline: task.deadline,
     status: task.status,
     publisherId: task.publisherId,
@@ -1665,6 +1836,398 @@ function handleEnterprise(data, db) {
   }
 }
 
+// ========== Notes 处理（学习笔记 Mock，契约对齐 notes 云函数）==========
+function formatMockNote(note) {
+  return {
+    id: note._id,
+    taskId: note.task_id || '',
+    content: note.content || '',
+    images: note.images || [],
+    likes: note.likes || 0,
+    comments: (note.comments || []).map(c => ({
+      userId: c.user_id,
+      nickname: c.nickname || '匿名',
+      content: c.content,
+      createdAt: c.created_at
+    })),
+    createdAt: note.created_at
+  }
+}
+
+function handleNotes(data, db) {
+  const openid = wx.getStorageSync('mock_openid')
+  if (!openid) throw { code: -1, message: '未登录' }
+  const currentUser = db.users.find(u => u._openid === openid)
+  if (!currentUser) throw { code: -1, message: '用户不存在' }
+  if (!db.notes) db.notes = []
+
+  switch (data.action) {
+    case 'create': {
+      if (!data.content || !data.content.trim()) throw { code: -1, message: '笔记内容不能为空' }
+      if (data.content.trim().length > 2000) throw { code: -1, message: '笔记内容不能超过 2000 字' }
+      const images = Array.isArray(data.images) ? data.images.slice(0, 9) : []
+
+      let taskTitle = ''
+      if (data.taskId) {
+        const task = db.tasks.find(t => t._id === data.taskId)
+        if (!task) throw { code: -1, message: '关联任务不存在' }
+        taskTitle = task.title || ''
+      }
+
+      const note = {
+        _id: genId('n'),
+        user_id: currentUser._id,
+        nickname: currentUser.nickname || '匿名',
+        avatar: currentUser.avatar || '',
+        org_id: currentUser.orgId || '',
+        task_id: data.taskId || '',
+        task_title: taskTitle,
+        content: data.content.trim(),
+        images,
+        likes: 0,
+        liked_by: [],
+        comments: [],
+        created_at: Date.now()
+      }
+      db.notes.unshift(note)
+
+      // 关联任务奖励成长值（对齐后端：+8 EXP）
+      if (data.taskId) {
+        currentUser.exp = (currentUser.exp || 0) + 8
+        currentUser.totalExp = (currentUser.totalExp || 0) + 8
+      }
+
+      saveDB(db)
+      return { noteId: note._id }
+    }
+
+    case 'listMine': {
+      const page = data.page || 1
+      const pageSize = data.pageSize || 20
+      const mine = db.notes.filter(n => n.user_id === currentUser._id)
+      const list = mine.slice((page - 1) * pageSize, page * pageSize).map(formatMockNote)
+      return { list, total: mine.length, hasMore: page * pageSize < mine.length }
+    }
+
+    case 'listByTask': {
+      if (!data.taskId) throw { code: -1, message: '缺少 taskId' }
+      const page = data.page || 1
+      const pageSize = data.pageSize || 20
+      const list = db.notes
+        .filter(n => n.task_id === data.taskId)
+        .slice((page - 1) * pageSize, page * pageSize)
+        .map(n => ({
+          ...formatMockNote(n),
+          nickname: n.nickname || '匿名',
+          avatar: n.avatar || '',
+          liked: (n.liked_by || []).includes(currentUser._id)
+        }))
+      const total = db.notes.filter(n => n.task_id === data.taskId).length
+      return { list, total, hasMore: page * pageSize < total }
+    }
+
+    case 'delete': {
+      const idx = db.notes.findIndex(n => n._id === data.noteId)
+      if (idx < 0) throw { code: -1, message: '笔记不存在' }
+      if (db.notes[idx].user_id !== currentUser._id) throw { code: -2, message: '只能删除自己的笔记' }
+      db.notes.splice(idx, 1)
+      saveDB(db)
+      return { message: '笔记已删除' }
+    }
+
+    case 'like': {
+      const note = db.notes.find(n => n._id === data.noteId)
+      if (!note) throw { code: -1, message: '笔记不存在' }
+      note.liked_by = note.liked_by || []
+      const alreadyLiked = note.liked_by.includes(currentUser._id)
+      if (alreadyLiked) {
+        note.liked_by = note.liked_by.filter(id => id !== currentUser._id)
+        note.likes = Math.max(0, (note.likes || 0) - 1)
+      } else {
+        note.liked_by.push(currentUser._id)
+        note.likes = (note.likes || 0) + 1
+      }
+      saveDB(db)
+      return { liked: !alreadyLiked, likes: note.likes }
+    }
+
+    case 'comment': {
+      if (!data.content || !data.content.trim()) throw { code: -1, message: '评论内容不能为空' }
+      const note = db.notes.find(n => n._id === data.noteId)
+      if (!note) throw { code: -1, message: '笔记不存在' }
+      const comment = {
+        user_id: currentUser._id,
+        nickname: currentUser.nickname || '匿名',
+        content: data.content.trim(),
+        created_at: Date.now()
+      }
+      note.comments = note.comments || []
+      note.comments.push(comment)
+      saveDB(db)
+      return { comment }
+    }
+
+    default:
+      throw { code: -1, message: `Unknown notes action: ${data.action}` }
+  }
+}
+
+// ========== Report 处理（成长报告 Mock，契约见 V0.1.0前端接口契约.md）==========
+const { MEDALS, MATERIAL_MEDALS, withUnlockState, getStageByScore } = require('../config/growth')
+
+function getReportPeriodRange(period) {
+  const now = new Date()
+  const start = new Date(now)
+  if (period === 'week') {
+    const day = now.getDay() || 7
+    start.setDate(now.getDate() - (day - 1))
+  } else {
+    start.setDate(1)
+  }
+  start.setHours(0, 0, 0, 0)
+  return { start: start.getTime(), end: now.getTime() }
+}
+
+function buildMockReport(user, db, period) {
+  const { start, end } = getReportPeriodRange(period)
+  const dateStrOf = (ts) => {
+    const d = new Date(ts)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+
+  // 周期内成就
+  const inPeriod = (db.achievements || []).filter(a => {
+    const t = a.certifiedAt || a.createdAt || 0
+    return a.userId === user._id && t >= start && t <= end
+  })
+  const doneCount = inPeriod.length
+  const periodPoints = inPeriod.reduce((s, a) => s + (a.pointsReward || 0), 0)
+
+  // 活跃天数（mock 无签到流水，用连续天数近似）
+  const now = new Date()
+  const totalDaysInPeriod = period === 'week' ? (now.getDay() || 7) : now.getDate()
+  const activeDays = Math.min(user.consecutiveDays || 0, totalDaysInPeriod)
+
+  // 超越同事：周期积分排名 / 组织人数
+  const periodScores = {}
+  ;(db.pointTransactions || []).forEach(t => {
+    if (t.createdAt >= start && t.createdAt <= end && (t.amount || 0) > 0) {
+      periodScores[t.userId] = (periodScores[t.userId] || 0) + t.amount
+    }
+  })
+  const sorted = Object.entries(periodScores).sort((a, b) => b[1] - a[1])
+  const myIdx = sorted.findIndex(([uid]) => uid === user._id)
+  const totalUsers = Math.max(db.users.length, sorted.length)
+  const beatPercent = myIdx >= 0 && totalUsers > 1
+    ? Math.min(99, Math.max(1, Math.round((totalUsers - myIdx - 1) / totalUsers * 100)))
+    : 0
+
+  const totalExp = user.totalExp || 0
+  const stageName = getStageByScore(totalExp).name
+  const inProgressCount = (db.tasks || []).filter(t => t.claimerId === user._id && ['in_progress', 'pending'].includes(t.status)).length
+
+  // 规则引擎 AI 分析
+  const periodText = period === 'week' ? '本周' : '本月'
+  const parts = []
+  if ((user.consecutiveDays || 0) >= 7) {
+    parts.push(`您已连续打卡学习 ${user.consecutiveDays} 天，自律已经成为您的习惯`)
+  } else if ((user.consecutiveDays || 0) > 0) {
+    parts.push(`您已连续打卡 ${user.consecutiveDays} 天，继续坚持，7 天是一个重要的里程碑`)
+  } else {
+    parts.push('今天还没有开始打卡，从一次签到开启新的连续记录')
+  }
+  if (doneCount > 0) {
+    parts.push(`${periodText}完成 ${doneCount} 个任务，活跃 ${activeDays}/${totalDaysInPeriod} 天`)
+  } else {
+    parts.push(`${periodText}还没有完成任务认证，认领一个任务并提交成果，就能点亮这份报告`)
+  }
+  if (beatPercent) parts.push(`周期积分超越了 ${beatPercent}% 的同事`)
+  parts.push(`当前处于「${stageName}」阶段，累计成长值 ${totalExp}`)
+
+  const aiTips = []
+  if ((user.consecutiveDays || 0) < 3) aiTips.push('连续签到 3 天起就有额外积分奖励，先定一个小目标')
+  if (inProgressCount > 0) aiTips.push(`您有 ${inProgressCount} 个进行中的任务，优先提交接近完成的那个`)
+  if (doneCount === 0) aiTips.push('任务广场每日更新，挑一个星级合适的任务认领吧')
+  if (aiTips.length === 0) aiTips.push('保持当前节奏，可以尝试挑战更高星级的任务')
+
+  return {
+    period,
+    startDate: dateStrOf(start),
+    endDate: dateStrOf(end),
+    data: {
+      consecutiveDays: user.consecutiveDays || 0,
+      doneCount,
+      periodPoints,
+      beatPercent,
+      activeDays,
+      totalDaysInPeriod,
+      totalExp,
+      points: user.points || 0,
+      inProgressCount,
+      level: user.level || 1,
+      title: user.title || '初心者',
+      stageName
+    },
+    aiSummary: parts.join('，') + '。',
+    aiTips,
+    createdAt: Date.now()
+  }
+}
+
+function handleReport(data, db) {
+  const openid = wx.getStorageSync('mock_openid')
+  if (!openid) throw { code: -1, message: '未登录' }
+  const currentUser = db.users.find(u => u._openid === openid)
+  if (!currentUser) throw { code: -1, message: '用户不存在' }
+  if (!db.reports) db.reports = []
+
+  switch (data.action) {
+    case 'generate': {
+      const period = data.period === 'month' ? 'month' : 'week'
+      const report = { _id: genId('rpt'), user_id: currentUser._id, ...buildMockReport(currentUser, db, period) }
+      db.reports.unshift(report)
+      saveDB(db)
+      return { id: report._id, period: report.period, startDate: report.startDate, endDate: report.endDate, data: report.data, aiSummary: report.aiSummary, aiTips: report.aiTips, createdAt: report.createdAt }
+    }
+    case 'get': {
+      const period = data.period === 'month' ? 'month' : 'week'
+      const existing = db.reports.find(r => r.user_id === currentUser._id && r.period === period)
+      if (existing) {
+        return { id: existing._id, period: existing.period, startDate: existing.startDate, endDate: existing.endDate, data: existing.data, aiSummary: existing.aiSummary, aiTips: existing.aiTips, createdAt: existing.createdAt }
+      }
+      const report = { _id: genId('rpt'), user_id: currentUser._id, ...buildMockReport(currentUser, db, period) }
+      db.reports.unshift(report)
+      saveDB(db)
+      return { id: report._id, period: report.period, startDate: report.startDate, endDate: report.endDate, data: report.data, aiSummary: report.aiSummary, aiTips: report.aiTips, createdAt: report.createdAt }
+    }
+    case 'list': {
+      const page = data.page || 1
+      const pageSize = data.pageSize || 20
+      const mine = db.reports.filter(r => r.user_id === currentUser._id)
+      return {
+        list: mine.slice((page - 1) * pageSize, page * pageSize).map(r => ({ id: r._id, period: r.period, startDate: r.startDate, endDate: r.endDate, createdAt: r.createdAt })),
+        total: mine.length,
+        hasMore: page * pageSize < mine.length
+      }
+    }
+    default:
+      throw { code: -1, message: `Unknown report action: ${data.action}` }
+  }
+}
+
+// ========== Medals 处理（勋章与实体奖牌 Mock）==========
+function buildMedalStats(user, db) {
+  return {
+    totalSignIns: user.totalSignIns || 0,
+    consecutiveDays: user.consecutiveDays || 0,
+    achievementCount: (db.achievements || []).filter(a => a.userId === user._id).length,
+    noteCount: (db.notes || []).filter(n => n.user_id === user._id).length,
+    level: user.level || 1,
+    points: user.points || 0,
+    pvpWins: user.pvpWins || 0
+  }
+}
+
+function handleMedals(data, db) {
+  const openid = wx.getStorageSync('mock_openid')
+  if (!openid) throw { code: -1, message: '未登录' }
+  const currentUser = db.users.find(u => u._openid === openid)
+  if (!currentUser) throw { code: -1, message: '用户不存在' }
+  if (!db.medalExchanges) db.medalExchanges = []
+
+  switch (data.action) {
+    case 'listMedals': {
+      const stats = buildMedalStats(currentUser, db)
+      const medals = withUnlockState(MEDALS, stats)
+      return { medals, unlocked: medals.filter(m => m.unlocked).length, total: MEDALS.length }
+    }
+    case 'listMaterial': {
+      const stats = buildMedalStats(currentUser, db)
+      const list = withUnlockState(MATERIAL_MEDALS, stats).map(m => ({
+        ...m,
+        exchanged: db.medalExchanges.some(e => e.user_id === currentUser._id && e.medal_id === m.code)
+      }))
+      return { list }
+    }
+    case 'exchangeMedal': {
+      const medal = MATERIAL_MEDALS.find(m => m.code === data.medalId)
+      if (!medal) throw { code: -1, message: '奖牌不存在' }
+      if (db.medalExchanges.some(e => e.user_id === currentUser._id && e.medal_id === medal.code)) {
+        throw { code: -1, message: '已兑换过该奖牌' }
+      }
+      const stats = buildMedalStats(currentUser, db)
+      const current = stats[medal.condition.type] || 0
+      if (current < medal.condition.value) {
+        throw { code: -1, message: `未满足兑换条件：${medal.conditionDesc}（还差 ${medal.condition.value - current}）` }
+      }
+      const record = { _id: genId('me'), user_id: currentUser._id, medal_id: medal.code, price: medal.price, status: 'registered', created_at: Date.now() }
+      db.medalExchanges.push(record)
+      saveDB(db)
+      return { exchanged: true, medalId: medal.code, message: `已登记兑换「${medal.name}」，请联系企业管理员确认发货` }
+    }
+    case 'checkUnlock': {
+      return { newlyUnlocked: [] }
+    }
+    default:
+      throw { code: -1, message: `Unknown medals action: ${data.action}` }
+  }
+}
+
+// ========== Shop 处理（成就点商城 Mock）==========
+function handleShop(data, db) {
+  const openid = wx.getStorageSync('mock_openid')
+  if (!openid) throw { code: -1, message: '未登录' }
+  const currentUser = db.users.find(u => u._openid === openid)
+  if (!currentUser) throw { code: -1, message: '用户不存在' }
+  if (!db.products) db.products = []
+  if (!db.shopOrders) db.shopOrders = []
+
+  switch (data.action) {
+    case 'listProducts': {
+      const list = db.products
+        .filter(p => p.is_active)
+        .map(p => ({
+          id: p._id,
+          name: p.name,
+          description: p.description || '',
+          image: p.image || '🎁',
+          pointsPrice: p.points_price || 0,
+          stock: p.stock || 0,
+          isActive: !!p.is_active
+        }))
+      return { list, points: currentUser.points || 0 }
+    }
+    case 'exchangeProduct': {
+      const product = db.products.find(p => p._id === data.productId)
+      if (!product || !product.is_active) throw { code: -1, message: '商品不存在或已下架' }
+      if ((product.stock || 0) <= 0) throw { code: -1, message: '商品已兑完' }
+      const price = product.points_price || 0
+      if ((currentUser.points || 0) < price) throw { code: -1, message: `积分不足，还差 ${price - (currentUser.points || 0)} 积分` }
+
+      currentUser.points -= price
+      product.stock -= 1
+      const order = { _id: genId('ord'), user_id: currentUser._id, product_id: product._id, product_name: product.name, points_cost: price, status: 'exchanged', created_at: Date.now() }
+      db.shopOrders.unshift(order)
+      db.pointTransactions.unshift({
+        _id: genId('p'),
+        userId: currentUser._id,
+        type: 'shop_exchange',
+        amount: -price,
+        reason: `商城兑换：${product.name}`,
+        createdAt: Date.now()
+      })
+      saveDB(db)
+      return { orderId: order._id, productId: product._id, pointsCost: price, remainingPoints: currentUser.points, message: '兑换成功' }
+    }
+    case 'listOrders': {
+      const mine = db.shopOrders.filter(o => o.user_id === currentUser._id)
+      return { list: mine.map(o => ({ id: o._id, productId: o.product_id, productName: o.product_name, pointsCost: o.points_cost, status: o.status, createdAt: o.created_at })) }
+    }
+    default:
+      throw { code: -1, message: `Unknown shop action: ${data.action}` }
+  }
+}
+
 // ========== Mock 路由入口 ==========
 function mockCall(name, data = {}) {
   return new Promise((resolve, reject) => {
@@ -1700,6 +2263,18 @@ function mockCall(name, data = {}) {
             break
           case 'enterprise':
             result = handleEnterprise(data, db)
+            break
+          case 'notes':
+            result = handleNotes(data, db)
+            break
+          case 'report':
+            result = handleReport(data, db)
+            break
+          case 'medals':
+            result = handleMedals(data, db)
+            break
+          case 'shop':
+            result = handleShop(data, db)
             break
           default:
             throw { code: -1, message: `Unknown function: ${name}` }
