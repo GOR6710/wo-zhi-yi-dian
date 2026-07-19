@@ -1,223 +1,120 @@
-/* pages/enterprise/approval/approval.wxss */
+/* pages/enterprise/approval/approval.wxss · 移动端重排（V0.1.0） */
+@import '../common.wxss';
 
-/* 容器 */
-.container {
-  background-color: #fff;
-  min-height: 100vh;
-}
-
-/* 头部 */
-.header {
-  background: linear-gradient(135deg, #4c1d95, #7c3aed);
-  padding: 20rpx 30rpx;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: #fff;
-}
-
-.header-content {
-  flex: 1;
-  margin-right: 20rpx;
-}
-
-.title {
-  font-size: 32rpx;
-  font-weight: 700;
-  margin-bottom: 10rpx;
-}
-
-.subtitle {
-  font-size: 24rpx;
-  opacity: 0.9;
-}
-
-.header-actions {
-  display: flex;
-  gap: 20rpx;
-}
-
-.ai-btn {
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-  padding: 15rpx 30rpx;
-  border-radius: 8rpx;
-  font-size: 26rpx;
-  border: none;
-}
-
-.export-btn {
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-  padding: 15rpx 30rpx;
-  border-radius: 8rpx;
-  font-size: 26rpx;
-  border: none;
-}
-
-/* 提示条 */
-.hint {
-  background: rgba(255, 107, 53, 0.1);
-  border-left: 4rpx solid #ff6b35;
-  padding: 20rpx 30rpx;
-  font-size: 26rpx;
-  color: #fbbf24;
-  margin: 30rpx;
-  border-radius: 8rpx;
-}
-
-/* 标签页 */
-.tabs {
-  display: flex;
-  gap: 20rpx;
-  padding: 30rpx;
-  background: #fff;
-  margin: 0 30rpx;
-  border-radius: 12rpx;
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.05);
-}
-
-.tab {
-  padding: 20rpx 30rpx;
-  border-radius: 8rpx;
-  font-size: 26rpx;
-  color: #666;
-  background: #f5f5f7;
-  border: none;
-}
-
-.tab.active {
-  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
-  color: #fff;
-  font-weight: 600;
-}
-
-/* 审批列表 */
+/* ========== 审批列表（纵向卡片，按钮底部整行） ========== */
 .approval-list {
-  padding: 30rpx;
-  display: grid;
-  gap: 30rpx;
+  padding: 20rpx 30rpx 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
 }
 
 .approval-item {
   background: #fff;
-  border-radius: 16rpx;
-  padding: 30rpx;
+  border-radius: 20rpx;
+  padding: 24rpx;
   box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
+}
+
+.approval-top {
   display: flex;
-  gap: 30rpx;
+  align-items: center;
+  gap: 16rpx;
 }
 
 .approval-avatar {
-  width: 80rpx;
-  height: 80rpx;
+  width: 72rpx;
+  height: 72rpx;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 36rpx;
+  font-size: 32rpx;
   font-weight: 700;
   color: #fff;
   flex-shrink: 0;
 }
 
-.approval-avatar.orange {
-  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
-}
+.approval-avatar.orange { background: linear-gradient(135deg, #ff6b35, #f97316); }
+.approval-avatar.green { background: linear-gradient(135deg, #10b981, #34d399); }
+.approval-avatar.purple { background: linear-gradient(135deg, #7c3aed, #a855f7); }
 
-.approval-avatar.green {
-  background: linear-gradient(135deg, #10b981, #34d399);
-}
-
-.approval-avatar.purple {
-  background: linear-gradient(135deg, #7c3aed, #a78bfa);
-}
-
-.approval-body {
+.approval-heading {
   flex: 1;
+  min-width: 0;
 }
 
 .approval-title {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #1a1a1a;
-  margin-bottom: 20rpx;
-}
-
-.approval-tag {
-  display: inline-block;
-  padding: 5rpx 15rpx;
-  border-radius: 8rpx;
-  font-size: 24rpx;
+  font-size: 28rpx;
   font-weight: 600;
-  margin-left: 15rpx;
-}
-
-.tag-sales {
-  background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
-}
-
-.tag-life {
-  background: rgba(16, 185, 129, 0.1);
-  color: #10b981;
-}
-
-.tag-study {
-  background: rgba(124, 58, 237, 0.1);
-  color: #7c3aed;
-}
-
-.tag-flash {
-  background: rgba(249, 115, 22, 0.1);
-  color: #f97316;
-}
-
-.tag-basic {
-  background: rgba(107, 114, 128, 0.1);
-  color: #6b7280;
-}
-
-.tag-biz {
-  background: rgba(59, 130, 246, 0.1);
-  color: #3b82f6;
-}
-
-.tag-project {
-  background: rgba(14, 165, 233, 0.1);
-  color: #0ea5e9;
+  color: #1a1a1a;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .approval-meta {
-  font-size: 26rpx;
-  color: #666;
-  margin-bottom: 20rpx;
+  font-size: 22rpx;
+  color: #9ca3af;
+  margin-top: 6rpx;
+}
+
+.approval-tag {
+  flex-shrink: 0;
+  padding: 6rpx 14rpx;
+  border-radius: 12rpx;
+  font-size: 20rpx;
+  font-weight: 600;
+}
+
+.tag-sales { background: rgba(251, 146, 60, 0.12); color: #ea580c; }
+.tag-life { background: rgba(16, 185, 129, 0.12); color: #10b981; }
+.tag-study { background: rgba(168, 85, 247, 0.12); color: #7c3aed; }
+.tag-learn { background: rgba(168, 85, 247, 0.12); color: #7c3aed; }
+.tag-flash { background: rgba(249, 115, 22, 0.12); color: #f97316; }
+.tag-basic { background: rgba(107, 114, 128, 0.12); color: #6b7280; }
+.tag-biz { background: rgba(59, 130, 246, 0.12); color: #3b82f6; }
+.tag-project { background: rgba(14, 165, 233, 0.12); color: #0ea5e9; }
+
+.approval-submeta {
+  font-size: 22rpx;
+  color: #6b7280;
+  margin-top: 16rpx;
 }
 
 .approval-reason {
-  font-size: 26rpx;
-  color: #666;
+  font-size: 24rpx;
+  color: #6b7280;
   line-height: 1.6;
-  margin-bottom: 30rpx;
-  padding: 20rpx;
-  background: #f5f5f7;
-  border-radius: 8rpx;
+  margin-top: 12rpx;
+  padding: 16rpx 20rpx;
+  background: #f9fafb;
+  border-left: 6rpx solid #f97316;
+  border-radius: 0 12rpx 12rpx 0;
 }
 
 .approval-actions {
   display: flex;
-  gap: 20rpx;
-  flex-direction: column;
-  justify-content: center;
+  gap: 16rpx;
+  margin-top: 20rpx;
 }
 
 .approval-btn {
-  padding: 20rpx 30rpx;
-  border-radius: 8rpx;
+  flex: 1;
+  padding: 18rpx 0;
+  border-radius: 32rpx;
   font-size: 26rpx;
   font-weight: 600;
   border: none;
-  min-width: 120rpx;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.approval-btn::after {
+  border: none;
 }
 
 .approval-btn.approve {
@@ -226,32 +123,7 @@
 }
 
 .approval-btn.reject {
-  background: linear-gradient(135deg, #ef4444, #f87171);
-  color: #fff;
-}
-
-/* 空列表状态 */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 100rpx 30rpx;
-}
-
-.empty-icon {
-  font-size: 120rpx;
-  margin-bottom: 30rpx;
-}
-
-.empty-text {
-  font-size: 36rpx;
-  font-weight: 700;
-  color: #1a1a1a;
-  margin-bottom: 20rpx;
-}
-
-.empty-desc {
-  font-size: 26rpx;
-  color: #666;
+  background: #fff;
+  color: #ef4444;
+  border: 2rpx solid #fecaca;
 }

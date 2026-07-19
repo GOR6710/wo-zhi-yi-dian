@@ -1,40 +1,42 @@
 <!--pages/enterprise/approval/approval.wxml-->
 <view class="container">
-  <!-- 头部 -->
+  <!-- 头部（移动端纵向堆叠） -->
   <view class="header">
-    <view class="header-content">
-      <view class="title">让企业目标像游戏任务一样好玩</view>
-      <view class="subtitle">🏆 任务激励 × 📈 成长值 × 🥇 实体成就 × 🎯 目标市场 · 4 件套融合</view>
-    </view>
+    <view class="header-title">让企业目标像游戏任务一样好玩</view>
+    <view class="header-subtitle">🏆 任务激励 × 📈 成长值 × 🥇 实体成就 × 🎯 目标市场 · 4 件套融合</view>
     <view class="header-actions">
-      <button class="ai-btn" bindtap="onShowAIAdvice">🤖 AI 建议</button>
-      <button class="export-btn" bindtap="onExportReport">📥 导出报表</button>
+      <button class="header-btn header-btn--ai" bindtap="onShowAIAdvice">🤖 AI 建议</button>
+      <button class="header-btn header-btn--ghost" bindtap="onExportReport">📥 导出报表</button>
     </view>
   </view>
 
   <!-- 提示条 -->
-  <view class="hint">💡 提示：可点击侧栏 4 大模块切换，或右上角 🤖 AI 建议查看智能分析</view>
+  <view class="hint">💡 及时处理待审批任务，避免阻塞员工任务推进与积分结算</view>
 
-  <!-- 标签页 -->
-  <view class="tabs">
+  <!-- 模块切换（横向滚动） -->
+  <scroll-view class="tabs" scroll-x enhanced show-scrollbar="{{false}}">
     <view class="tab {{activeTab === 'overview' ? 'active' : ''}}" data-tab="overview" bindtap="onTabChange">📊 数据总览</view>
     <view class="tab {{activeTab === 'tasks' ? 'active' : ''}}" data-tab="tasks" bindtap="onTabChange">📋 任务管理</view>
     <view class="tab {{activeTab === 'approval' ? 'active' : ''}}" data-tab="approval" bindtap="onTabChange">✅ 审批中心</view>
     <view class="tab {{activeTab === 'ranking' ? 'active' : ''}}" data-tab="ranking" bindtap="onTabChange">🏆 排行榜</view>
-  </view>
+  </scroll-view>
 
   <!-- 审批列表 -->
   <view class="approval-list">
     <view wx:for="{{approvalList}}" wx:key="id" class="approval-item">
-      <view class="approval-avatar {{item.avatarColor}}">{{item.avatar}}</view>
-      <view class="approval-body">
-        <view class="approval-title">📋 {{item.title}} <text class="approval-tag tag-{{item.typeClass}}">{{item.type}}</text></view>
-        <view class="approval-meta">发起人 {{item.initiator}} · {{item.department}} · {{item.star}}星 · {{item.reward}} 悬赏 · {{item.submitTime}} 提交</view>
-        <view class="approval-reason">{{item.reason}}</view>
+      <view class="approval-top">
+        <view class="approval-avatar {{item.avatarColor}}">{{item.avatar}}</view>
+        <view class="approval-heading">
+          <view class="approval-title">{{item.title}}</view>
+          <view class="approval-meta">发起人 {{item.initiator}} · {{item.department}}</view>
+        </view>
+        <text class="approval-tag tag-{{item.typeClass}}">{{item.type}}</text>
       </view>
+      <view class="approval-submeta">{{item.star}}星 · {{item.reward}} 悬赏 · {{item.submitTime}} 提交</view>
+      <view class="approval-reason" wx:if="{{item.reason}}">{{item.reason}}</view>
       <view class="approval-actions">
-        <button class="approval-btn reject" data-id="{{item.id}}" data-action="reject" bindtap="onApproveTask">❌ 驳回</button>
         <button class="approval-btn approve" data-id="{{item.id}}" data-action="approve" bindtap="onApproveTask">✅ 通过</button>
+        <button class="approval-btn reject" data-id="{{item.id}}" data-action="reject" bindtap="onApproveTask">❌ 驳回</button>
       </view>
     </view>
   </view>

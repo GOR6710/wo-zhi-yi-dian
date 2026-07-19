@@ -1,27 +1,25 @@
 <!--pages/enterprise/overview/overview.wxml-->
 <view class="container">
-  <!-- 头部 -->
+  <!-- 头部（移动端纵向堆叠） -->
   <view class="header">
-    <view class="header-content">
-      <view class="title">让企业目标像游戏任务一样好玩</view>
-      <view class="subtitle">🏆 任务激励 × 📈 成长值 × 🥇 实体成就 × 🎯 目标市场 · 4 件套融合</view>
-    </view>
+    <view class="header-title">让企业目标像游戏任务一样好玩</view>
+    <view class="header-subtitle">🏆 任务激励 × 📈 成长值 × 🥇 实体成就 × 🎯 目标市场 · 4 件套融合</view>
     <view class="header-actions">
-      <button class="ai-btn" bindtap="onShowAIAdvice">🤖 AI 建议</button>
-      <button class="export-btn" bindtap="onExportReport">📥 导出报表</button>
+      <button class="header-btn header-btn--ai" bindtap="onShowAIAdvice">🤖 AI 建议</button>
+      <button class="header-btn header-btn--ghost" bindtap="onExportReport">📥 导出报表</button>
     </view>
   </view>
 
   <!-- 提示条 -->
-  <view class="hint">💡 提示：可点击侧栏 4 大模块切换，或右上角 🤖 AI 建议查看智能分析</view>
+  <view class="hint">💡 切换下方模块查看企业数据，点「AI 建议」获取智能分析</view>
 
-  <!-- 标签页 -->
-  <view class="tabs">
+  <!-- 模块切换（横向滚动） -->
+  <scroll-view class="tabs" scroll-x enhanced show-scrollbar="{{false}}">
     <view class="tab {{activeTab === 'overview' ? 'active' : ''}}" data-tab="overview" bindtap="onTabChange">📊 数据总览</view>
     <view class="tab {{activeTab === 'tasks' ? 'active' : ''}}" data-tab="tasks" bindtap="onTabChange">📋 任务管理</view>
     <view class="tab {{activeTab === 'approval' ? 'active' : ''}}" data-tab="approval" bindtap="onTabChange">✅ 审批中心</view>
     <view class="tab {{activeTab === 'ranking' ? 'active' : ''}}" data-tab="ranking" bindtap="onTabChange">🏆 排行榜</view>
-  </view>
+  </scroll-view>
 
   <!-- 加载态 -->
   <view class="loading-state" wx:if="{{loading}}">数据加载中...</view>

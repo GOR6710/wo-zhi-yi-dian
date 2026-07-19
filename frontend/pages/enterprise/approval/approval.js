@@ -1,5 +1,5 @@
 // pages/enterprise/approval/approval.js
-const { enterpriseApi } = require('../../../utils/api')
+const { enterpriseApi, taskApi } = require('../../../utils/api')
 const { guardEnterprise } = require('../../../utils/auth')
 
 const CATEGORY_NAME = { flash: '限时任务', life: '生活任务', basic: '基础任务', biz: '商业任务', sale: '销售任务', project: '项目任务', learn: '学习任务' }
@@ -48,7 +48,11 @@ Page({
   data: {
     approvalList: [],
     activeTab: 'approval',
-    loading: true
+    loading: true,
+    // 详情弹窗
+    detailVisible: false,
+    detailLoading: false,
+    taskDetail: null
   },
 
   onLoad(options) {
@@ -136,6 +140,73 @@ Page({
     }
   },
 
+  /**
+   * 点击卡片查看任务详情
+   */
+  async onCardTap(e) {
+    const taskId = e.currentTarget.dataset.id
+    if (!taskId || this.data.detailLoading) return
+
+    this.setData({ detailVisible: true, detailLoading: true, taskDetail: null })
+    try {
+      const detail = await taskApi.getDetail(taskId)
+      this.setData({
+        taskDetail: this.formatDetail(detail),
+        detailLoading: false
+      })
+    } catch (err) {
+      this.setData({ detailVisible: false, detailLoading: false })
+      wx.showToast({ title: (err && err.message) || '加载详情失败', icon: 'none' })
+    }
+  },
+
+  /**
+   * 格式化详情数据供弹窗展示
+   */
+  formatDetail(t) {
+    const rewardParts = []
+    if (t.rewardAmount > 0) rewardParts.push('¥' + formatNum(t.rewardAmount))
+    if (t.rewardPoints > 0) rewardParts.push(t.rewardPoints + ' 积分')
+    if (t.rewardExp > 0) rewardParts.push(t.rewardExp + ' 成长值')
+
+    return {
+      id: t.id,
+      title: t.title,
+      type: CATEGORY_NAME[t.category] || '任务',
+      typeClass: CATEGORY_TAG[t.category] || 'basic',
+      star: t.starLevel || 1,
+      difficultyText: ['', '简单', '中等', '困难'][t.difficulty] || '中等',
+      reward: rewardParts.length ? rewardParts.join(' + ') : '无悬赏',
+      bountyBonusPercent: t.bountyBonusPercent || 0,
+      description: t.description || '（发起人未填写任务描述）',
+      requirement: t.requirement || '',
+      milestones: (t.milestones || []).map((m, i) => ({
+        order: m.order || i + 1,
+        title: m.title || m.text || m.description || `节点 ${i + 1}`,
+        description: m.description || ''
+      })),
+      deadline: formatDate(t.deadline),
+      publisherName: t.publisherName || '未知',
+      publisherDept: t.publisherDept || '—',
+      submitTime: formatDate(t.createdAt)
+    }
+  },
+
+  onCloseDetail() {
+    this.setData({ detailVisible: false, taskDetail: null })
+  },
+
+  /**
+   * 弹窗内审批（复用列表审批逻辑，成功后关闭弹窗）
+   */
+  onDetailApprove(e) {
+    const action = e.currentTarget.dataset.action
+    const taskId = this.data.taskDetail && this.data.taskDetail.id
+    if (!taskId) return
+    // 构造与列表按钮一致的事件结构，复用 onApproveTask
+    this.onApproveTask({ currentTarget: { dataset: { id: taskId, action } } })
+  },
+
   async doApprove(taskId, action, reason) {
     wx.showLoading({ title: action === 'approve' ? '审批中...' : '驳回中...' })
     try {
@@ -145,7 +216,13 @@ Page({
         await enterpriseApi.rejectTask(taskId, reason)
       }
       const approvalList = this.data.approvalList.filter(item => item.id !== taskId)
-      this.setData({ approvalList })
+      this.setData({
+        approvalList,
+        // 若详情弹窗打开的是该任务，一并关闭
+        ...(this.data.taskDetail && this.data.taskDetail.id === taskId
+          ? { detailVisible: false, taskDetail: null }
+          : {})
+      })
       wx.hideLoading()
       wx.showToast({ title: action === 'approve' ? '审批通过' : '已驳回', icon: 'success' })
     } catch (e) {

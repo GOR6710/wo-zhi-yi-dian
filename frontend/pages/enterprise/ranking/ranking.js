@@ -27,10 +27,15 @@ Page({
     try {
       const { rankingData } = await enterpriseApi.getRanking({ type: 'points' })
       const max = (rankingData || []).reduce((m, r) => Math.max(m, r.score || 0), 0)
-      const list = (rankingData || []).map(r => ({
-        ...r,
-        pct: max > 0 ? Math.round((r.score || 0) / max * 100) : 0
-      }))
+      const list = (rankingData || []).map(r => {
+        const pct = max > 0 ? Math.round((r.score || 0) / max * 100) : 0
+        return {
+          ...r,
+          pct,
+          // 领奖台柱高（rpx）：满分 160rpx，避免百分比相对高度塌陷
+          barHeight: Math.max(24, Math.round(pct / 100 * 160))
+        }
+      })
       this.setData({
         rankingData: list,
         champion: list[0] || null,
