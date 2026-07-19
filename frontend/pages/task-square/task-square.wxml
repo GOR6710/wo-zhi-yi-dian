@@ -13,15 +13,15 @@
     <view class="guest-btn">登录</view>
   </view>
 
-  <!-- V10 紫色渐变 Header：用户行 + 2x2 统计格 -->
+  <!-- V10 紫色渐变 Header：用户行（点击进个人中心） + 2x2 统计格 -->
   <view class="v10-header" wx:if="{{!isGuest}}">
-    <view class="v10-user-row">
+    <view class="v10-user-row" bindtap="goProfile">
       <view class="v10-avatar">{{avatarChar}}</view>
       <view class="v10-user-info">
         <view class="v10-user-name">{{nickname}} · {{orgName}}</view>
         <view class="v10-user-meta">Lv.{{level}} · 累计签到 {{totalSignIns}} 天</view>
       </view>
-      <view class="v10-role-badge" wx:if="{{role}}">{{roleText}}</view>
+      <view class="v10-role-badge" wx:if="{{role}}">{{roleText}} ›</view>
     </view>
     <view class="v10-stats-grid">
       <view class="v10-stat">
@@ -68,22 +68,6 @@
     <view class="action-card card-tap" bindtap="goClaimedTasks">
       <view class="action-value action-value--info">{{myClaimedCount || 0}}</view>
       <view class="action-label">我认领的</view>
-    </view>
-  </view>
-
-  <!-- V0.1.0 员工快捷入口：签到 / 成长中心 -->
-  <view class="quick-entry-bar" wx:if="{{!isGuest && role === 'employee'}}">
-    <view class="quick-entry card-tap" bindtap="goSignin">
-      <text class="quick-entry__icon">📅</text>
-      <text class="quick-entry__label">每日签到</text>
-    </view>
-    <view class="quick-entry card-tap" bindtap="goGrowth">
-      <text class="quick-entry__icon">📈</text>
-      <text class="quick-entry__label">成长中心</text>
-    </view>
-    <view class="quick-entry card-tap" bindtap="goCreateTask">
-      <text class="quick-entry__icon">＋</text>
-      <text class="quick-entry__label">发起任务</text>
     </view>
   </view>
 

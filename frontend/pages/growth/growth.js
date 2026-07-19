@@ -49,6 +49,10 @@ Page({
   },
 
   onShow() {
+    // 自定义 tabBar 选中态同步（V10 底栏：成长=1）
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().setData({ selected: 1 })
+    }
     const loggedIn = checkLogin()
     const wasGuest = this.data.isGuest
     this.setData({ isGuest: !loggedIn })
@@ -417,7 +421,7 @@ Page({
   },
 
   goSignin() {
-    wx.navigateTo({ url: '/pages/signin/signin' })
+    wx.switchTab({ url: '/pages/signin/signin' })
   },
 
   goLogin() {

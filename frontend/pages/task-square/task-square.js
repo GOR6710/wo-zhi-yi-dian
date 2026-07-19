@@ -69,6 +69,10 @@ Page({
   },
 
   onShow() {
+    // 自定义 tabBar 选中态同步（V10 底栏：任务=0）
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().setData({ selected: 0 })
+    }
     // 每次显示时重新判断登录状态（从登录页返回后可能是已登录状态）
     this.initForCurrentUser()
     this.refreshData()
@@ -248,12 +252,12 @@ Page({
 
   goMyTasks() {
     if (!requireLogin()) return
-    wx.switchTab({ url: '/pages/profile/profile' })
+    wx.navigateTo({ url: '/pages/profile/profile' })
   },
 
   goClaimedTasks() {
     if (!requireLogin()) return
-    wx.switchTab({ url: '/pages/profile/profile' })
+    wx.navigateTo({ url: '/pages/profile/profile' })
   },
 
   /**
@@ -263,14 +267,9 @@ Page({
     wx.pageScrollTo({ selector: '#taskList', duration: 300 })
   },
 
-  goSignin() {
+  goProfile() {
     if (!requireLogin()) return
-    wx.navigateTo({ url: '/pages/signin/signin' })
-  },
-
-  goGrowth() {
-    if (!requireLogin()) return
-    wx.navigateTo({ url: '/pages/growth/growth' })
+    wx.navigateTo({ url: '/pages/profile/profile' })
   },
 
   /**

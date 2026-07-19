@@ -32,6 +32,10 @@ Page({
   },
 
   onShow() {
+    // 自定义 tabBar 选中态同步（V10 底栏：签到=2）
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().setData({ selected: 2 })
+    }
     const loggedIn = checkLogin()
     const wasGuest = this.data.isGuest
     this.setData({ isGuest: !loggedIn })

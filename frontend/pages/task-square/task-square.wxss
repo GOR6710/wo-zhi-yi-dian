@@ -199,35 +199,6 @@
   line-height: 1.6;
 }
 
-/* ===== V0.1.0 快捷入口栏 ===== */
-.quick-entry-bar {
-  display: flex;
-  gap: var(--space-6);
-  padding: 0 var(--space-8) var(--space-8);
-}
-
-.quick-entry {
-  flex: 1;
-  background: var(--color-bg-card);
-  border-radius: var(--radius-md);
-  padding: 20rpx 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12rpx;
-  box-shadow: var(--shadow-card);
-}
-
-.quick-entry__icon {
-  font-size: 32rpx;
-}
-
-.quick-entry__label {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
 /* ===== V0.1.0 分类筛选栏（横向滚动） ===== */
 .filter-bar {
   white-space: nowrap;

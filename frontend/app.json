@@ -37,28 +37,31 @@
     "backgroundColor": "#F5F6FA"
   },
   "tabBar": {
+    "custom": true,
     "color": "#9CA3AF",
-    "selectedColor": "#4A6CF7",
+    "selectedColor": "#ff6b35",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/task-square/task-square",
-        "text": "任务广场",
+        "text": "任务",
         "iconPath": "assets/icons/tab-home.png",
         "selectedIconPath": "assets/icons/tab-home-active.png"
       },
       {
-        "pagePath": "pages/achievements/achievements",
-        "text": "我的成就",
-        "iconPath": "assets/icons/tab-achievement.png",
-        "selectedIconPath": "assets/icons/tab-achievement-active.png"
+        "pagePath": "pages/growth/growth",
+        "text": "成长"
       },
       {
-        "pagePath": "pages/profile/profile",
-        "text": "个人中心",
-        "iconPath": "assets/icons/tab-profile.png",
-        "selectedIconPath": "assets/icons/tab-profile-active.png"
+        "pagePath": "pages/signin/signin",
+        "text": "签到"
+      },
+      {
+        "pagePath": "pages/achievements/achievements",
+        "text": "成就",
+        "iconPath": "assets/icons/tab-achievement.png",
+        "selectedIconPath": "assets/icons/tab-achievement-active.png"
       }
     ]
   },

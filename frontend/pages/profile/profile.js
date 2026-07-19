@@ -275,13 +275,13 @@ Page({
 
   goGrowth() {
     if (requireLogin()) {
-      wx.navigateTo({ url: '/pages/growth/growth' })
+      wx.switchTab({ url: '/pages/growth/growth' })
     }
   },
 
   goSignin() {
     if (requireLogin()) {
-      wx.navigateTo({ url: '/pages/signin/signin' })
+      wx.switchTab({ url: '/pages/signin/signin' })
     }
   },
 
