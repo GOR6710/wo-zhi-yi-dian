@@ -1,0 +1,56 @@
+<!--pages/notification/notification.wxml-->
+<view class="container">
+  <!-- 游客态 -->
+  <view class="guest-card" wx:if="{{isGuest}}">
+    <view class="guest-icon">🔔</view>
+    <view class="guest-title">消息通知</view>
+    <view class="guest-desc">登录后查看审批动态与系统通知</view>
+    <button class="btn-primary" bindtap="goLogin">去登录</button>
+  </view>
+
+  <block wx:else>
+    <!-- 顶部操作栏 -->
+    <view class="top-bar" wx:if="{{list.length > 0}}">
+      <view class="top-count">共 {{total}} 条消息</view>
+      <view class="top-action" bindtap="onMarkAllRead">全部已读</view>
+    </view>
+
+    <!-- 消息列表 -->
+    <view class="msg-list">
+      <view
+        wx:for="{{list}}"
+        wx:key="id"
+        class="msg-item {{item.read ? 'msg-item--read' : ''}}"
+        data-id="{{item.id}}"
+        data-task-id="{{item.taskId}}"
+        data-read="{{item.read}}"
+        bindtap="onMessageTap"
+      >
+        <view class="msg-icon {{item.type === 'task_rejected' ? 'msg-icon--red' : item.type === 'task_approved' ? 'msg-icon--green' : ''}}">{{item.icon}}</view>
+        <view class="msg-body">
+          <view class="msg-header">
+            <view class="msg-title">{{item.title}}</view>
+            <view class="msg-time">{{item.timeText}}</view>
+          </view>
+          <view class="msg-content">{{item.content}}</view>
+          <view class="msg-link" wx:if="{{item.taskId}}">点击查看任务 ›</view>
+        </view>
+        <view class="msg-dot" wx:if="{{!item.read}}"></view>
+      </view>
+    </view>
+
+    <!-- 加载更多 -->
+    <view class="load-more" wx:if="{{loadingMore}}">加载中...</view>
+    <view class="load-more load-more--end" wx:if="{{!loadingMore && list.length > 0 && !hasMore}}">— 没有更多了 —</view>
+
+    <!-- 加载态 -->
+    <view class="loading-state" wx:if="{{loading}}">加载中...</view>
+
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{!loading && list.length === 0}}">
+      <view class="empty-icon">🔔</view>
+      <view class="empty-text">暂无消息</view>
+      <view class="empty-desc">任务审批动态会第一时间通知你</view>
+    </view>
+  </block>
+</view>

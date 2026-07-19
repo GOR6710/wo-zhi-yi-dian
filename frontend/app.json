@@ -23,6 +23,8 @@
     "pages/signin/signin",
     "pages/growth-report/growth-report",
     "pages/shop/shop",
+    "pages/notification/notification",
+    "pages/task-mine/task-mine",
     "pages/enterprise/overview/overview",
     "pages/enterprise/tasks/tasks",
     "pages/enterprise/approval/approval",

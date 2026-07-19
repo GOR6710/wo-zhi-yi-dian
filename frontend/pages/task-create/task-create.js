@@ -21,7 +21,7 @@ const REDEEM_OPTIONS = [
 
 Page({
   data: {
-    mode: 'create', // create / edit
+    mode: 'create', // create / edit / resubmit
     taskId: '',
     role: '',
     form: {
@@ -70,11 +70,15 @@ Page({
       .catch(() => {})
 
     const mode = options.mode || 'create'
-    const taskId = options.id || ''
+    const taskId = options.id || options.taskId || ''
 
     if (mode === 'edit' && taskId) {
       this.setData({ mode: 'edit', taskId })
       wx.setNavigationBarTitle({ title: '编辑任务' })
+      this.loadTask(taskId)
+    } else if (mode === 'resubmit' && taskId) {
+      this.setData({ mode: 'resubmit', taskId })
+      wx.setNavigationBarTitle({ title: '重新提交审批' })
       this.loadTask(taskId)
     } else {
       wx.setNavigationBarTitle({ title: '发布任务' })
@@ -214,7 +218,38 @@ Page({
     this.setData({ submitting: true })
 
     try {
-      if (this.data.mode === 'edit') {
+      if (this.data.mode === 'resubmit') {
+        // 重新提交审批：携带完整字段，后端重置 approval_status 为 pending
+        const tierInfo = BOUNTY_TIERS.find(t => t.tier === bountyTier)
+        const rewardAmount = tierInfo ? Math.round(tierInfo.amount * (1 + bountyBonus / 100)) : 0
+        const milestones = this.data.milestones
+          .map(m => (m || '').trim())
+          .filter(m => m)
+          .map((m, i) => ({
+            order: i + 1,
+            title: m,
+            description: '',
+            verification_type: 'manual',
+            completed: false
+          }))
+
+        await taskApi.resubmit({
+          taskId: this.data.taskId,
+          title,
+          description,
+          requirement: requirement.trim() || undefined,
+          category,
+          starLevel,
+          difficulty,
+          pointsReward,
+          rewardPoints: pointsReward,
+          rewardExp: parseInt(rewardExp) || 0,
+          rewardAmount,
+          milestones,
+          deadline: deadline || null
+        })
+        wx.showToast({ title: '已重新提交审批', icon: 'success' })
+      } else if (this.data.mode === 'edit') {
         await taskApi.update({
           taskId: this.data.taskId,
           title,

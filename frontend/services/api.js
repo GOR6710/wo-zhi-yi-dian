@@ -25,7 +25,8 @@ const taskApi = {
   update: (data) => call('tasks', { action: 'update', ...data }),
   cancel: (taskId, reason) => call('tasks', { action: 'cancel', taskId, reason }),
   getSubmissionHistory: (taskId) => call('tasks', { action: 'getSubmissionHistory', taskId }),
-  listByCategory: (category, page = 1, pageSize = 20) => call('tasks', { action: 'listByCategory', category, page, pageSize })
+  listByCategory: (category, page = 1, pageSize = 20) => call('tasks', { action: 'listByCategory', category, page, pageSize }),
+  resubmit: (data) => call('tasks', { action: 'resubmit', ...data })
 }
 
 // ========== Achievements ==========
@@ -128,4 +129,12 @@ const shopApi = {
   listOrders: () => call('shop', { action: 'listOrders' })
 }
 
-module.exports = { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, pvpApi, enterpriseApi, notesApi, reportApi, medalApi, shopApi }
+// ========== Notification (消息中心) ==========
+const notificationApi = {
+  listMine: (page = 1, pageSize = 20) => call('notification', { action: 'listMine', page, pageSize }),
+  unreadCount: () => call('notification', { action: 'unreadCount' }),
+  markRead: (messageId) => call('notification', { action: 'markRead', messageId }),
+  markAllRead: () => call('notification', { action: 'markAllRead' })
+}
+
+module.exports = { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, pvpApi, enterpriseApi, notesApi, reportApi, medalApi, shopApi, notificationApi }

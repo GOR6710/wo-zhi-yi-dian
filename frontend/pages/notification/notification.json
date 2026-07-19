@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "消息通知",
+  "navigationBarBackgroundColor": "#1a1033",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#f5f5f7",
+  "enablePullDownRefresh": true
+}

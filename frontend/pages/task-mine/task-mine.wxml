@@ -1,0 +1,64 @@
+<!--pages/task-mine/task-mine.wxml-->
+<view class="container">
+  <!-- 游客态 -->
+  <view class="guest-card" wx:if="{{isGuest}}">
+    <view class="guest-icon">📋</view>
+    <view class="guest-title">我的发布</view>
+    <view class="guest-desc">登录后查看你发布的任务与审批状态</view>
+    <button class="btn-primary" bindtap="goLogin">去登录</button>
+  </view>
+
+  <block wx:else>
+    <!-- 顶部统计 -->
+    <view class="stats-bar" wx:if="{{totalCount > 0}}">
+      <view class="stats-item">
+        <view class="stats-num">{{totalCount}}</view>
+        <view class="stats-label">全部发布</view>
+      </view>
+      <view class="stats-item">
+        <view class="stats-num stats-num--pending">{{pendingCount}}</view>
+        <view class="stats-label">审批中</view>
+      </view>
+      <view class="stats-item">
+        <view class="stats-num stats-num--rejected">{{rejectedCount}}</view>
+        <view class="stats-label">已驳回</view>
+      </view>
+      <view class="publish-btn" bindtap="onPublish">＋ 发布</view>
+    </view>
+
+    <!-- 任务列表 -->
+    <view class="task-list">
+      <view wx:for="{{list}}" wx:key="id" class="task-card" data-id="{{item.id}}" bindtap="onCardTap">
+        <view class="task-head">
+          <view class="task-title">{{item.title}}</view>
+          <view class="approval-badge approval-badge--{{item.approvalClass}}">{{item.approvalIcon}} {{item.approvalText}}</view>
+        </view>
+        <view class="task-meta">{{item.category}} · {{item.star}}星 · {{item.reward}}</view>
+        <view class="task-time">发布于 {{item.createdAt}}</view>
+
+        <!-- 驳回原因（重点展示） -->
+        <view class="reject-box" wx:if="{{item.approvalStatus === 'rejected'}}">
+          <view class="reject-title">❌ 驳回原因</view>
+          <view class="reject-reason">{{item.approvalReason || '未填写原因'}}</view>
+          <button class="resubmit-btn" data-id="{{item.id}}" catchtap="onResubmit">✏️ 修改后重新提交</button>
+        </view>
+
+        <!-- 审批中提示 -->
+        <view class="pending-tip" wx:if="{{item.approvalStatus === 'pending'}}">
+          🕐 已提交公司审批，通过后将上架任务广场
+        </view>
+      </view>
+    </view>
+
+    <!-- 加载态 -->
+    <view class="loading-state" wx:if="{{loading}}">加载中...</view>
+
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{!loading && list.length === 0}}">
+      <view class="empty-icon">📋</view>
+      <view class="empty-text">还没有发布过任务</view>
+      <view class="empty-desc">发布个人挑战任务，提交公司审批后全员可认领</view>
+      <button class="btn-primary" bindtap="onPublish">＋ 发布任务</button>
+    </view>
+  </block>
+</view>

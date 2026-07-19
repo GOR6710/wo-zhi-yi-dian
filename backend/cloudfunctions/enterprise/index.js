@@ -259,6 +259,12 @@ async function approveTask(user, event) {
   })
   await upsertApprovalRecord(taskId, 'approved', user._id, '')
 
+  // 通知发布者：审批通过
+  notifyPublisher(task, 'task_approved', `您发布的「${task.title}」已通过审批，现已上架任务广场，全员可认领。`, {
+    taskTitle: task.title,
+    points: task.points_reward || task.reward_points || 0
+  })
+
   return { code: 0, message: '审批通过，任务已发布到任务广场' }
 }
 
@@ -281,7 +287,29 @@ async function rejectTask(user, event) {
   })
   await upsertApprovalRecord(taskId, 'rejected', user._id, reason.trim())
 
+  // 通知发布者：任务被驳回（附原因）
+  notifyPublisher(task, 'task_rejected', `您发布的「${task.title}」被驳回。原因：${reason.trim()}。修改后可在「我的发布」中重新提交审批。`, {
+    taskTitle: task.title,
+    reason: reason.trim()
+  })
+
   return { code: 0, message: '已驳回任务' }
+}
+
+// 通知任务发布者（异步，不阻塞审批响应）
+function notifyPublisher(task, type, content, extra = {}) {
+  if (!task || !task.publisher_id) return
+  cloud.callFunction({
+    name: 'notification',
+    data: {
+      action: 'notify',
+      type,
+      userId: task.publisher_id,
+      taskId: task._id,
+      content,
+      extra
+    }
+  }).catch(err => console.error('[notifyPublisher] error:', err))
 }
 
 async function upsertApprovalRecord(taskId, status, approverId, reason) {

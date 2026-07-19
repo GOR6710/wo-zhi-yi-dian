@@ -1,6 +1,6 @@
 // pages/profile/profile.js - V0.0.3 养成游戏风格个人中心
 const { checkLogin, getCurrentUser, requireLogin, logout, updateRole } = require('../../utils/auth')
-const { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi } = require('../../services/api')
+const { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, notificationApi } = require('../../services/api')
 
 // 等级称号映射
 const LEVEL_TITLES = [
@@ -52,6 +52,9 @@ Page({
     catalogTotal: 0,
     catalogUnlocked: 0,
     catalogPercent: 0,
+    // 消息与发布
+    unreadCount: 0,      // 未读消息数
+    myRejectedCount: 0,  // 我发布的被驳回任务数
     // UI
     statsLoadedAt: 0,
     signingIn: false
@@ -105,7 +108,8 @@ Page({
       this.loadStats(),
       this.loadExpInfo(),
       this.loadSignInData(),
-      this.loadCatalogProgress()
+      this.loadCatalogProgress(),
+      this.loadNotificationStats()
     ])
   },
 
@@ -119,6 +123,25 @@ Page({
     await this.loadSignInData()
     // 4. 加载图鉴进度（catalog 函数，触发冷启动）
     await this.loadCatalogProgress()
+    // 5. 加载未读消息与被驳回数
+    await this.loadNotificationStats()
+  },
+
+  // 加载未读消息数 + 我发布的被驳回任务数
+  async loadNotificationStats() {
+    try {
+      const { count } = await notificationApi.unreadCount()
+      this.setData({ unreadCount: count || 0 })
+    } catch (err) {
+      console.warn('[loadNotificationStats] unreadCount:', err.message || err)
+    }
+    try {
+      const mine = await taskApi.listMine()
+      const rejected = (mine || []).filter(t => t.approvalStatus === 'rejected').length
+      this.setData({ myRejectedCount: rejected })
+    } catch (err) {
+      console.warn('[loadNotificationStats] listMine:', err.message || err)
+    }
   },
 
   async loadStats() {
@@ -254,7 +277,15 @@ Page({
   },
 
   goMyTasks() {
-    wx.switchTab({ url: '/pages/task-square/task-square' })
+    if (requireLogin()) {
+      wx.navigateTo({ url: '/pages/task-mine/task-mine' })
+    }
+  },
+
+  goNotification() {
+    if (requireLogin()) {
+      wx.navigateTo({ url: '/pages/notification/notification' })
+    }
   },
 
   goClaimedTasks() {

@@ -176,7 +176,7 @@
   </view>
 
   <button class="btn-primary" bindtap="handleSubmit" loading="{{submitting || loading}}" disabled="{{submitting || loading}}">
-    {{mode === 'edit' ? '保存修改' : (role === 'employee' ? '📦 提交公司审批' : '发布任务')}}
+    {{mode === 'edit' ? '保存修改' : (mode === 'resubmit' ? '📦 重新提交审批' : (role === 'employee' ? '📦 提交公司审批' : '发布任务'))}}
   </button>
 
 </view>

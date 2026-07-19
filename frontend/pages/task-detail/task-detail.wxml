@@ -1,6 +1,19 @@
 <!-- pages/task-detail/task-detail.wxml · 严格对齐设计稿 -->
 <view wx:if="{{task}}">
 
+  <!-- 审批驳回横幅（发布者可见） -->
+  <view class="approval-banner" wx:if="{{task.approvalStatus === 'rejected'}}">
+    <view class="approval-banner__title">❌ 任务审批被驳回</view>
+    <view class="approval-banner__reason">{{task.approvalReason || '未填写原因'}}</view>
+    <view class="approval-banner__tip">可在「我的发布」中修改后重新提交审批</view>
+  </view>
+
+  <!-- 审批中横幅（发布者可见） -->
+  <view class="approval-banner approval-banner--pending" wx:if="{{task.approvalStatus === 'pending'}}">
+    <view class="approval-banner__title">🕐 任务审批中</view>
+    <view class="approval-banner__tip">已提交公司审批，通过后将上架任务广场</view>
+  </view>
+
   <!-- 任务信息卡 -->
   <view class="page-padded-top">
     <view class="card" style="margin-top:0;">

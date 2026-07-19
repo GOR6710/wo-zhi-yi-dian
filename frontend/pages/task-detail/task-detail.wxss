@@ -203,3 +203,40 @@
   margin-top: 12rpx;
   font-size: 24rpx;
 }
+
+/* 审批状态横幅 */
+.approval-banner {
+  margin: 20rpx 30rpx 0;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1rpx solid rgba(239, 68, 68, 0.25);
+  border-radius: 16rpx;
+  padding: 24rpx;
+}
+
+.approval-banner--pending {
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(245, 158, 11, 0.25);
+}
+
+.approval-banner__title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #ef4444;
+  margin-bottom: 10rpx;
+}
+
+.approval-banner--pending .approval-banner__title {
+  color: #d97706;
+}
+
+.approval-banner__reason {
+  font-size: 26rpx;
+  color: #6b7280;
+  line-height: 1.6;
+  margin-bottom: 10rpx;
+}
+
+.approval-banner__tip {
+  font-size: 24rpx;
+  color: #9ca3af;
+}

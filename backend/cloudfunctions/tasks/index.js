@@ -70,6 +70,8 @@ exports.main = async (event, context) => {
         return await approveTask(user, event)
       case 'rejectTask':
         return await rejectTask(user, event)
+      case 'resubmit':
+        return await resubmitTask(user, event)
       default:
         return { code: -1, message: `未知 action: ${action}` }
     }
@@ -547,6 +549,90 @@ async function updateTask(user, event) {
   return {
     code: 0,
     message: '任务更新成功',
+    data: { taskId }
+  }
+}
+
+// ========== 被驳回任务修改后重新提交审批（V0.1.0）==========
+
+/**
+ * resubmit：员工对 approval_status === 'rejected' 的任务修改内容并重新送审
+ * - 仅发布者本人可操作
+ * - 仅被驳回（rejected）或已取消（cancelled）的任务可重新提交
+ * - 成功后 approval_status 重置为 pending，等待企业端再次审批
+ */
+async function resubmitTask(user, event) {
+  const { taskId, title, description, requirement, starLevel, deadline, category, rewardAmount, rewardPoints, rewardExp, difficulty, milestones } = event
+  if (!taskId) {
+    return { code: -1, message: '缺少 taskId' }
+  }
+
+  const { data: task } = await db.collection('tasks').doc(taskId).get()
+    .catch(() => ({ data: null }))
+
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+
+  if (task.publisher_id !== user._id) {
+    return { code: -1, message: '只能操作自己发布的任务' }
+  }
+
+  if (task.approval_status !== 'rejected') {
+    return { code: -1, message: '只有被驳回的任务才能重新提交审批' }
+  }
+
+  if (task.status !== TASK_STATUS.OPEN) {
+    return { code: -1, message: '任务当前状态不支持重新提交' }
+  }
+
+  const updateData = {}
+  if (title !== undefined) {
+    if (!title.trim()) return { code: -1, message: '任务标题不能为空' }
+    updateData.title = title.trim()
+  }
+  if (description !== undefined) updateData.description = description.trim()
+  if (requirement !== undefined) updateData.requirement = (requirement || '').trim()
+  if (starLevel !== undefined) {
+    const star = parseInt(starLevel)
+    if (isNaN(star) || star < 1 || star > 5) {
+      return { code: -1, message: '星级必须是1-5的整数' }
+    }
+    updateData.star_level = star
+  }
+  if (deadline !== undefined) updateData.deadline = deadline ? new Date(deadline) : null
+  if (category !== undefined) updateData.category = (category || 'basic').trim()
+  if (rewardAmount !== undefined) updateData.reward_amount = Number(rewardAmount) || 0
+  if (rewardPoints !== undefined) updateData.reward_points = Number(rewardPoints) || 0
+  if (rewardExp !== undefined) updateData.reward_exp = Number(rewardExp) || 0
+  if (difficulty !== undefined) updateData.difficulty = parseInt(difficulty) || 1
+  if (milestones !== undefined) updateData.milestones = Array.isArray(milestones) ? milestones : []
+
+  // 重置审批状态，重新进入待审批
+  updateData.approval_status = 'pending'
+  updateData.approval_reason = ''
+  updateData.approval_at = null
+  updateData.approver_id = ''
+  updateData.resubmit_count = (task.resubmit_count || 0) + 1
+  updateData.updated_at = db.serverDate()
+
+  await db.collection('tasks').doc(taskId).update({ data: updateData })
+
+  // 同步审批记录为待审批
+  try {
+    const { data: existing } = await db.collection('approvals').where({ task_id: taskId }).limit(1).get()
+    if (existing.length > 0) {
+      await db.collection('approvals').doc(existing[0]._id).update({
+        data: { status: 'pending', reason: '', approver_id: '', updated_at: db.serverDate() }
+      })
+    }
+  } catch (err) {
+    console.error('[resubmitTask] approvals sync error:', err)
+  }
+
+  return {
+    code: 0,
+    message: '已重新提交审批，请等待管理员处理',
     data: { taskId }
   }
 }

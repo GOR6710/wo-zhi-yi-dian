@@ -38,6 +38,17 @@ exports.main = async (event, context) => {
         return await sendSubscribeMessage(event)
       case 'sendDeadlineReminders':
         return await sendDeadlineReminders()
+      // ===== V0.1.0 消息中心 =====
+      case 'notify':
+        return await notify(event)
+      case 'listMine':
+        return await listMine(event)
+      case 'unreadCount':
+        return await unreadCount(event)
+      case 'markRead':
+        return await markRead(event)
+      case 'markAllRead':
+        return await markAllRead(event)
       default:
         return { code: -1, message: `未知 action: ${action}` }
     }
@@ -240,11 +251,182 @@ function formatTime(date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-// 导出工具供其他云函数调用
-module.exports = {
+// ========== V0.1.0 消息中心 ==========
+// 业务通知与订阅消息解耦：消息中心记录必写；订阅消息仅在配置模板后发送
+
+const MESSAGE_TYPE = {
+  task_approved: { icon: '✅', title: '任务审批通过' },
+  task_rejected: { icon: '❌', title: '任务被驳回' },
+  task_certified: { icon: '🏆', title: '任务认证通过' },
+  task_sub_rejected: { icon: '⚠️', title: '提交被驳回' },
+  system: { icon: '📢', title: '系统通知' }
+}
+
+/**
+ * 发送应用内消息（供其他云函数调用）
+ * 1. 写消息中心记录（必做）
+ * 2. 若配置了订阅消息模板，顺带发微信服务通知（尽力而为）
+ */
+async function notify(event) {
+  const { type, userId, taskId, content, extra = {} } = event
+
+  if (!MESSAGE_TYPE[type]) {
+    return { code: -1, message: `未知消息类型: ${type}` }
+  }
+  if (!userId) {
+    return { code: -1, message: '缺少 userId' }
+  }
+
+  const recipient = await getUserById(userId)
+  if (!recipient) {
+    return { code: -1, message: '接收人不存在' }
+  }
+
+  const meta = MESSAGE_TYPE[type]
+  const record = {
+    user_id: userId,
+    openid: recipient.openid || '',
+    kind: 'in_app',           // in_app=消息中心 / subscribe=订阅消息发送日志
+    type,
+    icon: meta.icon,
+    title: meta.title,
+    content: content || '',
+    task_id: taskId || '',
+    read: false,
+    extra,
+    created_at: db.serverDate()
+  }
+
+  const { _id } = await db.collection('notification_records').add({ data: record })
+
+  // 尝试发订阅消息（模板未配置则静默跳过）
+  trySendSubscribe(type, recipient, taskId, extra)
+
+  return { code: 0, message: '消息已送达', data: { messageId: _id } }
+}
+
+// 消息类型 → 订阅消息场景与数据映射（模板配置后生效）
+function trySendSubscribe(type, recipient, taskId, extra) {
+  const sceneMap = {
+    task_approved: 'task_certified',  // 复用认证通过模板（任务名称/获得积分/认证时间）
+    task_rejected: 'task_rejected'    // 任务名称/驳回原因/驳回时间
+  }
+  const scene = sceneMap[type]
+  if (!scene || !TEMPLATE_IDS[scene] || !recipient.openid) return
+
+  const now = formatTime(new Date())
+  const dataMap = {
+    task_certified: { thing1: extra.taskTitle || '任务', number2: String(extra.points || 0), time3: now },
+    task_rejected: { thing1: extra.taskTitle || '任务', thing2: (extra.reason || '不符合要求').slice(0, 20), time3: now }
+  }
+
+  safeSend({
+    scene,
+    taskId,
+    touser: recipient.openid,
+    page: taskId ? `/pages/task-detail/task-detail?id=${taskId}` : '',
+    data: buildTemplateData(scene, dataMap[scene] || {}),
+    userId: recipient._id
+  }).catch(err => console.error('[trySendSubscribe] error:', err))
+}
+
+/**
+ * 我的消息列表
+ */
+async function listMine(event) {
+  const { OPENID } = cloud.getWXContext()
+  const { page = 1, pageSize = 20 } = event
+
+  const user = await getUserByOpenid(OPENID)
+  if (!user) return { code: -1, message: '用户不存在，请先登录' }
+
+  const where = { user_id: user._id, kind: 'in_app' }
+  const { total } = await db.collection('notification_records').where(where).count()
+  const { data: list } = await db.collection('notification_records')
+    .where(where)
+    .orderBy('created_at', 'desc')
+    .skip((page - 1) * pageSize)
+    .limit(pageSize)
+    .get()
+
+  return {
+    code: 0,
+    data: {
+      list: list.map(m => ({
+        id: m._id,
+        type: m.type,
+        icon: m.icon || '📢',
+        title: m.title,
+        content: m.content || '',
+        taskId: m.task_id || '',
+        read: !!m.read,
+        createdAt: m.created_at
+      })),
+      total,
+      hasMore: page * pageSize < total
+    }
+  }
+}
+
+/**
+ * 未读消息数（个人中心红点）
+ */
+async function unreadCount(event) {
+  const { OPENID } = cloud.getWXContext()
+  const user = await getUserByOpenid(OPENID)
+  if (!user) return { code: -1, message: '用户不存在，请先登录' }
+
+  const { total } = await db.collection('notification_records')
+    .where({ user_id: user._id, kind: 'in_app', read: false })
+    .count()
+
+  return { code: 0, data: { count: total } }
+}
+
+/**
+ * 标记单条已读
+ */
+async function markRead(event) {
+  const { OPENID } = cloud.getWXContext()
+  const { messageId } = event
+  if (!messageId) return { code: -1, message: '缺少 messageId' }
+
+  const user = await getUserByOpenid(OPENID)
+  if (!user) return { code: -1, message: '用户不存在，请先登录' }
+
+  await db.collection('notification_records')
+    .where({ _id: messageId, user_id: user._id })
+    .update({ data: { read: true, read_at: db.serverDate() } })
+
+  return { code: 0, message: '已读' }
+}
+
+/**
+ * 全部标记已读
+ */
+async function markAllRead(event) {
+  const { OPENID } = cloud.getWXContext()
+  const user = await getUserByOpenid(OPENID)
+  if (!user) return { code: -1, message: '用户不存在，请先登录' }
+
+  await db.collection('notification_records')
+    .where({ user_id: user._id, kind: 'in_app', read: false })
+    .update({ data: { read: true, read_at: db.serverDate() } })
+
+  return { code: 0, message: '全部已读' }
+}
+
+async function getUserByOpenid(openid) {
+  if (!openid) return null
+  const { data: users } = await db.collection('users').where({ openid }).get()
+  return users.length > 0 ? users[0] : null
+}
+
+// 导出工具供其他云函数调用（注意：不能整体替换 module.exports，会覆盖 exports.main）
+Object.assign(module.exports, {
   TEMPLATE_IDS,
   SCENE_FIELDS,
   buildTemplateData,
   safeSend,
   formatTime
-}
+})

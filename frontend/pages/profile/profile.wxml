@@ -147,6 +147,14 @@
 
   <!-- ========== 菜单组1：任务相关 ========== -->
   <view class="menu-list">
+    <view class="menu-item" bindtap="goNotification">
+      <view class="menu-left">
+        <view class="menu-emoji">🔔</view>
+        <text class="menu-text">消息通知</text>
+        <view class="badge-sm" wx:if="{{unreadCount > 0}}">{{unreadCount > 99 ? '99+' : unreadCount}}</view>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
     <view class="menu-item" bindtap="goPointsHistory">
       <view class="menu-left">
         <view class="menu-emoji">💰</view>
@@ -154,10 +162,11 @@
       </view>
       <text class="menu-arrow">›</text>
     </view>
-    <view class="menu-item" bindtap="goMyTasks" wx:if="{{user.role === 'leader'}}">
+    <view class="menu-item" bindtap="goMyTasks">
       <view class="menu-left">
         <view class="menu-emoji">📋</view>
         <text class="menu-text">我发布的任务</text>
+        <view class="badge-sm badge-sm--red" wx:if="{{myRejectedCount > 0}}">{{myRejectedCount}}</view>
       </view>
       <text class="menu-arrow">›</text>
     </view>
