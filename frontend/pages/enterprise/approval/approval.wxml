@@ -11,7 +11,7 @@
   </view>
 
   <!-- 提示条 -->
-  <view class="hint">💡 及时处理待审批任务，避免阻塞员工任务推进与积分结算</view>
+  <view class="hint">💡 点击任务卡片可查看完整详情，及时处理避免阻塞员工推进</view>
 
   <!-- 模块切换（横向滚动） -->
   <scroll-view class="tabs" scroll-x enhanced show-scrollbar="{{false}}">
@@ -23,7 +23,7 @@
 
   <!-- 审批列表 -->
   <view class="approval-list">
-    <view wx:for="{{approvalList}}" wx:key="id" class="approval-item">
+    <view wx:for="{{approvalList}}" wx:key="id" class="approval-item" data-id="{{item.id}}" bindtap="onCardTap">
       <view class="approval-top">
         <view class="approval-avatar {{item.avatarColor}}">{{item.avatar}}</view>
         <view class="approval-heading">
@@ -35,8 +35,8 @@
       <view class="approval-submeta">{{item.star}}星 · {{item.reward}} 悬赏 · {{item.submitTime}} 提交</view>
       <view class="approval-reason" wx:if="{{item.reason}}">{{item.reason}}</view>
       <view class="approval-actions">
-        <button class="approval-btn approve" data-id="{{item.id}}" data-action="approve" bindtap="onApproveTask">✅ 通过</button>
-        <button class="approval-btn reject" data-id="{{item.id}}" data-action="reject" bindtap="onApproveTask">❌ 驳回</button>
+        <button class="approval-btn approve" data-id="{{item.id}}" data-action="approve" catchtap="onApproveTask">✅ 通过</button>
+        <button class="approval-btn reject" data-id="{{item.id}}" data-action="reject" catchtap="onApproveTask">❌ 驳回</button>
       </view>
     </view>
   </view>
@@ -46,5 +46,78 @@
     <view class="empty-icon">✅</view>
     <view class="empty-text">暂无待审批任务</view>
     <view class="empty-desc">所有任务已审批完毕</view>
+  </view>
+
+  <!-- ========== 任务详情弹窗 ========== -->
+  <view class="detail-mask" wx:if="{{detailVisible}}" bindtap="onCloseDetail">
+    <view class="detail-panel" catchtap="">
+      <!-- 弹窗头部 -->
+      <view class="detail-header">
+        <view class="detail-header-title">📋 任务详情</view>
+        <view class="detail-close" bindtap="onCloseDetail">✕</view>
+      </view>
+
+      <!-- 加载态 -->
+      <view class="detail-loading" wx:if="{{detailLoading}}">加载中...</view>
+
+      <!-- 详情内容 -->
+      <scroll-view class="detail-body" scroll-y wx:if="{{!detailLoading && taskDetail}}">
+        <view class="detail-title-row">
+          <view class="detail-title">{{taskDetail.title}}</view>
+          <text class="approval-tag tag-{{taskDetail.typeClass}}">{{taskDetail.type}}</text>
+        </view>
+
+        <view class="detail-meta-grid">
+          <view class="detail-meta-item">
+            <view class="detail-meta-label">⭐ 星级</view>
+            <view class="detail-meta-value">{{taskDetail.star}} 星</view>
+          </view>
+          <view class="detail-meta-item">
+            <view class="detail-meta-label">🎯 难度</view>
+            <view class="detail-meta-value">{{taskDetail.difficultyText}}</view>
+          </view>
+          <view class="detail-meta-item detail-meta-item--wide">
+            <view class="detail-meta-label">💰 悬赏</view>
+            <view class="detail-meta-value detail-meta-value--reward">{{taskDetail.reward}}<text wx:if="{{taskDetail.bountyBonusPercent > 0}}" class="detail-bonus">（积分加成 +{{taskDetail.bountyBonusPercent}}%）</text></view>
+          </view>
+          <view class="detail-meta-item" wx:if="{{taskDetail.deadline}}">
+            <view class="detail-meta-label">⏰ 截止</view>
+            <view class="detail-meta-value">{{taskDetail.deadline}}</view>
+          </view>
+          <view class="detail-meta-item">
+            <view class="detail-meta-label">👤 发起人</view>
+            <view class="detail-meta-value">{{taskDetail.publisherName}} · {{taskDetail.publisherDept}}</view>
+          </view>
+          <view class="detail-meta-item">
+            <view class="detail-meta-label">📅 提交时间</view>
+            <view class="detail-meta-value">{{taskDetail.submitTime}}</view>
+          </view>
+        </view>
+
+        <view class="detail-section">
+          <view class="detail-section-title">📝 任务描述</view>
+          <view class="detail-section-content">{{taskDetail.description}}</view>
+        </view>
+
+        <view class="detail-section" wx:if="{{taskDetail.requirement}}">
+          <view class="detail-section-title">✅ 完成要求</view>
+          <view class="detail-section-content">{{taskDetail.requirement}}</view>
+        </view>
+
+        <view class="detail-section" wx:if="{{taskDetail.milestones.length > 0}}">
+          <view class="detail-section-title">📍 里程碑节点（{{taskDetail.milestones.length}} 个）</view>
+          <view class="milestone-item" wx:for="{{taskDetail.milestones}}" wx:key="order">
+            <view class="milestone-num">{{item.order}}</view>
+            <view class="milestone-text">{{item.title}}</view>
+          </view>
+        </view>
+      </scroll-view>
+
+      <!-- 弹窗底部审批按钮 -->
+      <view class="detail-actions" wx:if="{{!detailLoading && taskDetail}}">
+        <button class="approval-btn reject" data-action="reject" catchtap="onDetailApprove">❌ 驳回</button>
+        <button class="approval-btn approve" data-action="approve" catchtap="onDetailApprove">✅ 通过</button>
+      </view>
+    </view>
   </view>
 </view>
