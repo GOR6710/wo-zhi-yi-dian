@@ -1,0 +1,199 @@
+<!-- pages/growth/growth.wxml · V0.1.0 成长中心（对齐 V10 设计） -->
+
+<!-- 游客引导 -->
+<view class="guest-login-card guest-on-dark" wx:if="{{isGuest}}">
+  <view class="guest-login-icon">📈</view>
+  <view class="guest-login-title" style="color:#fff;">成长中心</view>
+  <view class="guest-login-desc" style="color:rgba(255,255,255,0.7);">登录后查看成长雷达、学习任务与值分明细</view>
+  <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录</button>
+</view>
+
+<block wx:else>
+  <!-- 顶部折叠 Header -->
+  <view class="growth-header {{expanded ? 'expanded' : ''}}" bindtap="toggleExpand">
+    <view class="growth-header-left">
+      <view class="growth-icon">📊</view>
+      <view class="growth-meta">
+        <view class="growth-title">成长中心</view>
+        <view class="growth-sub">5 维度平均 {{radarAvgGrade}} · {{stageName}}阶段</view>
+      </view>
+    </view>
+    <view class="growth-score-pill">{{totalExp}} 值分 <text class="growth-toggle-icon">▼</text></view>
+  </view>
+
+  <!-- 折叠区：雷达 + 阶段 -->
+  <view class="growth-radar-wrap {{expanded ? 'open' : ''}}">
+    <view class="radar-section">
+      <view class="radar-title">MY GROWTH RADAR · 成长雷达</view>
+      <canvas type="2d" id="radarCanvas" class="radar-canvas"></canvas>
+      <view class="stage-badge">
+        <view class="stage-text">您现在处于</view>
+        <view class="stage-line"><text class="stage-name">{{stageName}}</text>阶段 · Lv.{{level}} {{title}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 本周值分明细 -->
+  <view class="score-section">
+    <view class="score-header">
+      <view class="score-title">📊 本周活跃值分</view>
+      <view class="score-pill">{{weekExpTotal}}</view>
+    </view>
+    <view class="week-bars">
+      <view class="week-bar" wx:for="{{weekExp}}" wx:key="label">
+        <view class="week-bar-val">{{item.value}}</view>
+        <view class="week-bar-track">
+          <view class="week-bar-fill" style="height: {{item.pct}}%;"></view>
+        </view>
+        <view class="week-bar-label">{{item.label}}</view>
+      </view>
+    </view>
+    <view class="stage-axis">
+      <view class="axis-item"><view class="axis-num">0</view><view class="axis-stage">启程</view></view>
+      <view class="axis-item"><view class="axis-num">350</view><view class="axis-stage">进阶</view></view>
+      <view class="axis-item"><view class="axis-num">500</view><view class="axis-stage">优秀</view></view>
+      <view class="axis-item"><view class="axis-num">700</view><view class="axis-stage">卓越</view></view>
+      <view class="axis-item"><view class="axis-num">800</view><view class="axis-stage">顶尖</view></view>
+    </view>
+  </view>
+
+  <!-- 今日学习任务 -->
+  <view class="dark-section-title">📚 学习任务 · 完成得成长值</view>
+  <view class="dark-section-body">
+    <view
+      class="learn-card card-tap"
+      wx:for="{{learnTasks}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      bindtap="onLearnTaskTap"
+    >
+      <view class="learn-reward-box">
+        <view class="learn-reward-num">+{{item.rewardExp || item.rewardPoints}}</view>
+        <view class="learn-reward-label">成长值</view>
+      </view>
+      <view class="learn-info">
+        <view class="learn-title">{{item.title}}</view>
+        <view class="learn-desc">{{item.description}}</view>
+      </view>
+      <view class="learn-stars">{{item.starsText}}</view>
+    </view>
+    <view class="dark-empty" wx:if="{{!loading && learnTasks.length === 0}}">暂无进行中的学习任务</view>
+    <button class="upload-btn" bindtap="openNoteModal">📝 上传学习笔记 +8 成长值</button>
+  </view>
+
+  <!-- 白色区：学习笔记 + 成长报告 + 勋章 -->
+  <view class="light-section">
+    <!-- 学习笔记 -->
+    <view class="light-header">
+      <text>📒 我的学习笔记（{{noteTotal}} 条）</text>
+      <text class="light-header-link" bindtap="openNoteModal">写笔记 ›</text>
+    </view>
+    <view class="note-card" wx:for="{{notes}}" wx:key="id">
+      <view class="note-body">
+        <view class="note-top">
+          <text class="note-task" wx:if="{{noteTaskTitleMap[item.taskId]}}">📖 {{noteTaskTitleMap[item.taskId]}}</text>
+          <text class="note-task note-task--free" wx:else>✏️ 自由笔记</text>
+          <text class="note-time">{{item.timeText}}</text>
+        </view>
+        <view class="note-content">{{item.content}}</view>
+        <view class="note-images" wx:if="{{item.images.length > 0}}">
+          <image
+            wx:for="{{item.images}}"
+            wx:for-item="img"
+            wx:key="*this"
+            class="note-img"
+            src="{{img}}"
+            mode="aspectFill"
+            data-urls="{{item.images}}"
+            data-current="{{img}}"
+            bindtap="previewNoteImage"
+          ></image>
+        </view>
+        <view class="note-actions">
+          <view class="note-action" data-id="{{item.id}}" data-index="{{index}}" bindtap="onNoteLike">❤️ {{item.likes}} 赞</view>
+          <view class="note-action">💬 {{item.commentCount}} 评论</view>
+          <view class="note-action note-action--danger" data-id="{{item.id}}" bindtap="onNoteDelete">🗑 删除</view>
+        </view>
+      </view>
+    </view>
+    <view class="light-empty" wx:if="{{!loading && notes.length === 0}}">
+      还没有学习笔记，点「写笔记」记录第一条吧
+    </view>
+
+    <!-- 成长报告入口 -->
+    <view class="entry-card card-tap" bindtap="goGrowthReport">
+      <view class="entry-icon entry-icon--yellow">📊</view>
+      <view class="entry-info">
+        <view class="entry-title">我的成长报告</view>
+        <view class="entry-sub">周/月维度数据复盘 · AI 定制分析</view>
+      </view>
+      <view class="entry-arrow">›</view>
+    </view>
+
+    <!-- 签到入口 -->
+    <view class="entry-card card-tap" bindtap="goSignin">
+      <view class="entry-icon entry-icon--orange">📅</view>
+      <view class="entry-info">
+        <view class="entry-title">每日签到</view>
+        <view class="entry-sub">连续签到领成长值与积分奖励</view>
+      </view>
+      <view class="entry-arrow">›</view>
+    </view>
+
+    <!-- 勋章摘要 -->
+    <view class="entry-card card-tap" bindtap="goAchievements">
+      <view class="entry-icon entry-icon--purple">🏅</view>
+      <view class="entry-info">
+        <view class="entry-title">已获勋章（{{medalUnlocked}}/{{medalTotal}}）</view>
+        <view class="entry-sub">查看勋章墙与实体奖牌兑换</view>
+      </view>
+      <view class="entry-arrow">›</view>
+    </view>
+  </view>
+</block>
+
+<!-- 写笔记弹层 -->
+<view class="note-modal-mask" wx:if="{{showNoteModal}}" bindtap="closeNoteModal">
+  <view class="note-modal" catchtap="">
+    <view class="note-modal-header">
+      <view class="note-modal-title">📝 写学习笔记</view>
+      <view class="note-modal-close" bindtap="closeNoteModal">✕</view>
+    </view>
+
+    <view class="note-modal-label">关联学习任务（可选，关联奖励 +8 成长值）</view>
+    <picker
+      class="note-picker"
+      mode="selector"
+      range="{{learnTaskPickerList}}"
+      range-key="title"
+      value="{{noteTaskIndex}}"
+      bindchange="onNoteTaskChange"
+    >
+      <view class="note-picker-value">{{learnTaskPickerList[noteTaskIndex].title}}</view>
+    </picker>
+
+    <view class="note-modal-label">笔记内容</view>
+    <textarea
+      class="note-textarea"
+      placeholder="记录今天的学习收获…（不少于 10 字）"
+      maxlength="2000"
+      value="{{noteContent}}"
+      bindinput="onNoteInput"
+    ></textarea>
+
+    <view class="note-modal-label">图片（最多 3 张，可选）</view>
+    <view class="note-img-picker">
+      <view class="note-img-item" wx:for="{{noteImages}}" wx:key="*this">
+        <image class="note-img-preview" src="{{item}}" mode="aspectFill"></image>
+        <view class="note-img-remove" data-index="{{index}}" bindtap="removeNoteImage">✕</view>
+      </view>
+      <view class="note-img-add" wx:if="{{noteImages.length < 3}}" bindtap="chooseNoteImage">＋</view>
+    </view>
+
+    <button class="btn-primary note-submit" bindtap="submitNote" disabled="{{submittingNote}}">
+      {{submittingNote ? '发布中…' : '发布笔记'}}
+    </button>
+  </view>
+</view>
+
+<privacy-popup id="privacy-popup" />

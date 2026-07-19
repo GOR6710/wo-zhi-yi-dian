@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "每日签到",
+  "navigationBarBackgroundColor": "#f97316",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#f5f5f7",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "privacy-popup": "/components/privacy-popup/privacy-popup"
+  }
+}

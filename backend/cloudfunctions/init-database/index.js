@@ -137,6 +137,20 @@ const collections = [
     indexes: [
       { name: 'idx_org', keys: { org_id: 1, created_at: -1 } }
     ]
+  },
+  {
+    name: 'medal_exchanges',
+    indexes: [
+      { name: 'idx_user_medal', keys: { user_id: 1, medal_code: 1 } },
+      { name: 'idx_status', keys: { status: 1, created_at: -1 } }
+    ]
+  },
+  {
+    name: 'shop_exchanges',
+    indexes: [
+      { name: 'idx_user', keys: { user_id: 1, created_at: -1 } },
+      { name: 'idx_status', keys: { status: 1, created_at: -1 } }
+    ]
   }
 ]
 

@@ -1,0 +1,110 @@
+<!-- pages/signin/signin.wxml · V0.1.0 签到页（对齐 V10 设计） -->
+
+<!-- 游客引导 -->
+<view class="guest-login-card" wx:if="{{isGuest}}">
+  <view class="guest-login-icon">📅</view>
+  <view class="guest-login-title">每日签到</view>
+  <view class="guest-login-desc text-secondary">登录后每日签到，领取成长值与积分奖励</view>
+  <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录签到</button>
+</view>
+
+<block wx:else>
+  <!-- 橙色 Hero：累计天数 + 今日格言 -->
+  <view class="signin-hero">
+    <view class="signin-hero-row">
+      <view class="signin-flame">🔥</view>
+      <view class="signin-num-block">
+        <view class="signin-num">{{totalDays}}</view>
+        <view class="signin-num-label">累计签到天数</view>
+      </view>
+      <view class="signin-motto">
+        <view class="motto-label">✨ 今日格言</view>
+        <view class="motto-text">"{{motto.text}}"</view>
+        <view class="motto-author">—— {{motto.author}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 签到按钮 -->
+  <view class="signin-btn-section">
+    <view
+      class="btn-signin-circle {{signedToday ? 'signed' : ''}} {{signingIn ? 'signing' : ''}}"
+      bindtap="handleSignIn"
+    >
+      <view class="check">{{signedToday ? '✓' : '✎'}}</view>
+      <view class="main-text">{{signedToday ? '已签到' : (signingIn ? '签到中' : '签到')}}</view>
+      <view class="sub-text">{{signedToday ? '明日再来' : '领取今日奖励'}}</view>
+    </view>
+    <view class="signin-streak" wx:if="{{consecutiveDays > 0}}">
+      🔥 已连续签到 <text class="signin-streak-num">{{consecutiveDays}}</text> 天
+    </view>
+    <view class="signin-streak text-placeholder" wx:else>今天还没签到哦，点上方按钮签到</view>
+  </view>
+
+  <!-- 本周签到 -->
+  <view class="signin-stats-section">
+    <view class="section-title-sm">📅 本周签到</view>
+    <view class="week-grid">
+      <view
+        wx:for="{{weekDays}}"
+        wx:key="label"
+        class="week-day {{item.signed ? 'signed' : ''}} {{item.isToday ? 'today' : ''}} {{item.future ? 'future' : ''}}"
+      >{{item.label}}</view>
+    </view>
+  </view>
+
+  <!-- 连续签到奖励 -->
+  <view class="reward-section">
+    <view class="section-title-sm">🏅 连续签到奖励</view>
+    <view class="reward-cards">
+      <view
+        wx:for="{{rewards}}"
+        wx:key="days"
+        class="reward-card {{item.unlocked ? 'unlocked' : 'locked'}}"
+      >
+        <text class="medal">{{item.medal}}</text>
+        <view class="days">{{item.label}}</view>
+        <view class="bonus">{{item.bonus}}</view>
+      </view>
+    </view>
+    <view class="next-milestone" wx:if="{{nextMilestone}}">
+      🎁 再坚持 {{nextMilestone.days - consecutiveDays}} 天可解锁：{{nextMilestone.reward}}
+    </view>
+  </view>
+
+  <!-- 本月统计 -->
+  <view class="monthly-stats">
+    <view class="monthly-title">📊 本月签到统计</view>
+    <view class="monthly-desc">
+      本月已签 <text class="hl-orange">{{monthSigned}}</text>/{{monthTotal}} 天
+      <block wx:if="{{monthMissed > 0}}"> · 漏签 {{monthMissed}} 天</block>
+      <block wx:else> · 全勤保持中</block>
+    </view>
+  </view>
+</block>
+
+<!-- 签到成功弹层 -->
+<view class="result-mask {{showResult ? 'show' : ''}}" bindtap="closeResult" wx:if="{{showResult}}">
+  <view class="result-card" catchtap="">
+    <view class="result-icon">🎉</view>
+    <view class="result-title">签到成功</view>
+    <view class="result-sub">已连续签到 {{resultData.consecutiveDays}} 天</view>
+    <view class="result-rewards">
+      <view class="result-reward-item">
+        <view class="result-reward-num">+{{resultData.exp}}</view>
+        <view class="result-reward-label">成长值</view>
+      </view>
+      <view class="result-reward-item">
+        <view class="result-reward-num">+{{resultData.points}}</view>
+        <view class="result-reward-label">积分</view>
+      </view>
+    </view>
+    <view class="result-levelup" wx:if="{{resultData.leveledUp}}">🎊 恭喜升到 Lv.{{resultData.newLevel}}！</view>
+    <view class="result-milestone" wx:if="{{resultData.nextMilestone}}">
+      距离「{{resultData.nextMilestone.reward}}」还差 {{resultData.nextMilestone.days - resultData.consecutiveDays}} 天
+    </view>
+    <button class="btn-primary result-btn" bindtap="closeResult">太好了</button>
+  </view>
+</view>
+
+<privacy-popup id="privacy-popup" />

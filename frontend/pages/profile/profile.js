@@ -273,6 +273,18 @@ Page({
     }
   },
 
+  goGrowth() {
+    if (requireLogin()) {
+      wx.navigateTo({ url: '/pages/growth/growth' })
+    }
+  },
+
+  goSignin() {
+    if (requireLogin()) {
+      wx.navigateTo({ url: '/pages/signin/signin' })
+    }
+  },
+
   goPointsHistory() {
     if (requireLogin()) {
       wx.navigateTo({ url: '/pages/points-history/points-history' })

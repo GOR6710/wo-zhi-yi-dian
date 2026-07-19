@@ -13,14 +13,33 @@
     <view class="guest-btn">登录</view>
   </view>
 
-  <!-- 问候区 + 角色徽章 -->
-  <view class="section-header" wx:if="{{!isGuest}}">
-    <view class="flex-between">
-      <view>
-        <view class="title-lg">{{greeting}}</view>
-        <view class="text-secondary">{{orgName}}</view>
+  <!-- V10 紫色渐变 Header：用户行 + 2x2 统计格 -->
+  <view class="v10-header" wx:if="{{!isGuest}}">
+    <view class="v10-user-row">
+      <view class="v10-avatar">{{avatarChar}}</view>
+      <view class="v10-user-info">
+        <view class="v10-user-name">{{nickname}} · {{orgName}}</view>
+        <view class="v10-user-meta">Lv.{{level}} · 累计签到 {{totalSignIns}} 天</view>
       </view>
-      <view class="role-badge" wx:if="{{role}}">{{roleText}}</view>
+      <view class="v10-role-badge" wx:if="{{role}}">{{roleText}}</view>
+    </view>
+    <view class="v10-stats-grid">
+      <view class="v10-stat">
+        <view class="v10-stat-v">{{achievementCount}}</view>
+        <view class="v10-stat-l">✅ 已完成任务</view>
+      </view>
+      <view class="v10-stat">
+        <view class="v10-stat-v green">{{openCount}}</view>
+        <view class="v10-stat-l">✚ 可认领任务</view>
+      </view>
+      <view class="v10-stat">
+        <view class="v10-stat-v">{{points}}</view>
+        <view class="v10-stat-l">💎 积分余额</view>
+      </view>
+      <view class="v10-stat">
+        <view class="v10-stat-v purple">{{totalExp}}</view>
+        <view class="v10-stat-l">📚 值分</view>
+      </view>
     </view>
   </view>
 
@@ -52,9 +71,48 @@
     </view>
   </view>
 
+  <!-- V0.1.0 员工快捷入口：签到 / 成长中心 -->
+  <view class="quick-entry-bar" wx:if="{{!isGuest && role === 'employee'}}">
+    <view class="quick-entry card-tap" bindtap="goSignin">
+      <text class="quick-entry__icon">📅</text>
+      <text class="quick-entry__label">每日签到</text>
+    </view>
+    <view class="quick-entry card-tap" bindtap="goGrowth">
+      <text class="quick-entry__icon">📈</text>
+      <text class="quick-entry__label">成长中心</text>
+    </view>
+    <view class="quick-entry card-tap" bindtap="goCreateTask">
+      <text class="quick-entry__icon">＋</text>
+      <text class="quick-entry__label">发起任务</text>
+    </view>
+  </view>
+
   <!-- 员工认领引导提示 -->
   <view class="claim-tip" wx:if="{{!isGuest && role === 'employee' && openCount > 0}}">
     👇 点击下方任务卡片即可认领，完成任务获得积分与成就
+  </view>
+
+  <!-- V0.1.0 分类筛选栏 -->
+  <scroll-view class="filter-bar" scroll-x enhanced show-scrollbar="{{false}}">
+    <view
+      wx:for="{{categories}}"
+      wx:key="code"
+      class="filter-pill {{activeCategory === item.code ? 'filter-pill--active' : ''}}"
+      data-code="{{item.code}}"
+      bindtap="onCategoryTap"
+    >{{item.emoji}} {{item.name}}</view>
+  </scroll-view>
+
+  <!-- V0.1.0 限时任务专区（全部分类下展示） -->
+  <view class="flash-section" wx:if="{{flashTasks.length > 0}}">
+    <view class="flash-section-title">⚡ 限时任务 <text class="flash-section-sub">多领多涨，先到先得</text></view>
+    <task-card
+      wx:for="{{flashTasks}}"
+      wx:key="id"
+      task="{{item}}"
+      canClaim="{{item.status === 'open' && role === 'employee'}}"
+      bind:tap="onTaskTap"
+    ></task-card>
   </view>
 
   <!-- 任务卡片列表 -->
@@ -72,7 +130,7 @@
   <empty-state
     wx:if="{{!loading && tasks.length === 0}}"
     icon="任"
-    text="暂无开放任务"
+    text="{{activeCategory !== 'all' ? '该分类下暂无任务' : '暂无开放任务'}}"
     subText="{{isGuest ? '登录后可发布或认领任务' : (role === 'leader' ? '点击上方「发布任务」创建' : '请等待领导发布新任务')}}"
   ></empty-state>
 

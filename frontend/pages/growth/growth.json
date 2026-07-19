@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "成长中心",
+  "navigationBarBackgroundColor": "#4c1d95",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#4c1d95",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "empty-state": "/components/empty-state/empty-state",
+    "privacy-popup": "/components/privacy-popup/privacy-popup"
+  }
+}

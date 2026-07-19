@@ -15,6 +15,19 @@
     <text class="ranking-link" bindtap="goRanking">排行榜 ›</text>
   </view>
 
+  <!-- V10 成就树（canvas 果实树） -->
+  <view class="tree-section">
+    <view class="tree-header" bindtap="toggleTree">
+      <view class="tree-title">🌳 我的成就树 <text class="tree-count">{{fruitCount}} 颗果实</text></view>
+      <view class="tree-toggle">{{treeExpanded ? '收起 ▲' : '展开 ▼'}}</view>
+    </view>
+    <view class="tree-wrap {{treeExpanded ? 'tree-wrap--open' : ''}}">
+      <canvas type="2d" id="treeCanvas" class="tree-canvas" bindtap="onTreeTap"></canvas>
+      <view class="tree-hint" wx:if="{{fruitCount > 0}}">点击果实查看成就详情 →</view>
+      <view class="tree-hint" wx:else>完成任务获得认证后，成就果实将挂满枝头</view>
+    </view>
+  </view>
+
   <!-- 统计卡片行 -->
   <view class="stats-row">
     <view class="stat-card">
@@ -31,7 +44,71 @@
     </view>
   </view>
 
+  <!-- V0.1.0 勋章墙 -->
+  <view class="medal-section" wx:if="{{medals.length > 0}}">
+    <view class="medal-section-header">
+      <view class="medal-section-title">🏅 勋章墙 <text class="medal-count">{{medalUnlocked}}/{{medalTotal}}</text></view>
+      <view class="medal-progress">
+        <view class="medal-progress-bar">
+          <view class="medal-progress-fill" style="width: {{medalPercent}}%;"></view>
+        </view>
+        <view class="medal-progress-text">{{medalPercent}}%</view>
+      </view>
+    </view>
+    <view class="medal-grid">
+      <view
+        wx:for="{{medals}}"
+        wx:key="code"
+        class="medal-cell {{item.unlocked ? 'medal-cell--unlocked' : 'medal-cell--locked'}}"
+        data-item="{{item}}"
+        bindtap="onMedalTap"
+      >
+        <view class="medal-icon medal-icon--{{item.gradient}}">{{item.unlocked ? item.icon : '🔒'}}</view>
+        <view class="medal-name">{{item.name}}</view>
+        <view class="medal-status {{item.unlocked ? 'medal-status--unlocked' : 'medal-status--locked'}}">
+          {{item.unlocked ? '已解锁' : item.desc}}
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- V0.1.0 实体奖牌兑换区 -->
+  <view class="material-section" wx:if="{{materialMedals.length > 0}}">
+    <view class="material-header">
+      <view class="material-title">💎 实体奖牌兑换</view>
+      <view class="material-tag">资格绑定 · 仅限内部员工</view>
+    </view>
+    <view class="material-sub">达成签到里程碑即可获得兑换资格</view>
+    <view class="material-grid">
+      <view
+        wx:for="{{materialMedals}}"
+        wx:key="code"
+        class="material-cell {{item.unlocked ? '' : 'material-cell--locked'}}"
+        data-item="{{item}}"
+        bindtap="onMaterialMedalTap"
+      >
+        <view class="material-icon material-icon--{{item.gradient}}">{{item.unlocked ? '🏅' : '🔒'}}</view>
+        <view class="material-name">{{item.name}}</view>
+        <view class="material-price">¥{{item.price}}</view>
+        <view class="material-btn {{item.unlocked && !item.exchanged ? 'material-btn--ready' : ''}}">
+          {{item.exchanged ? '已兑换' : (item.unlocked ? '可兑换' : '未解锁')}}
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- V0.1.0 成就点商城入口 -->
+  <view class="shop-entry card-tap" bindtap="goShop">
+    <view class="shop-entry-icon">🛍</view>
+    <view class="shop-entry-info">
+      <view class="shop-entry-title">成就点商城</view>
+      <view class="shop-entry-sub">{{points}} 积分可兑换 · 即将上线</view>
+    </view>
+    <view class="shop-entry-arrow">›</view>
+  </view>
+
   <!-- 成就列表 -->
+  <view class="section-header section-header--sub">📜 成就记录</view>
   <view wx:if="{{achievements.length > 0}}">
     <achievement-card
       wx:for="{{achievements}}"

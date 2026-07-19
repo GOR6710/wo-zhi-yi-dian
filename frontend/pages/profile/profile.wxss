@@ -366,6 +366,9 @@
 .feature-item__icon--purple {
   background: #F0EDFF;
 }
+.feature-item__icon--orange {
+  background: #FFF0E5;
+}
 .feature-item__icon--green {
   background: #E8F9EE;
 }

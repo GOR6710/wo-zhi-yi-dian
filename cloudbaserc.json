@@ -92,6 +92,27 @@
         "timeout": 20,
         "envVariables": {}
       }
+    },
+    {
+      "name": "report",
+      "config": {
+        "timeout": 30,
+        "envVariables": {}
+      }
+    },
+    {
+      "name": "medals",
+      "config": {
+        "timeout": 20,
+        "envVariables": {}
+      }
+    },
+    {
+      "name": "shop",
+      "config": {
+        "timeout": 20,
+        "envVariables": {}
+      }
     }
   ]
 }

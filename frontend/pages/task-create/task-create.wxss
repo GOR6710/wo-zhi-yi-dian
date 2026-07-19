@@ -49,3 +49,351 @@
   display: flex;
   align-items: center;
 }
+
+/* V0.1.0 员工审批提示 */
+.approval-tip {
+  background: linear-gradient(135deg, #e8f1ff, #dbeafe);
+  border: 1rpx solid #b6d4fe;
+  border-radius: var(--radius-md);
+  padding: 20rpx 24rpx;
+  margin-bottom: 24rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #1e3a8a;
+}
+
+/* V0.1.0 分类选择 */
+.category-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.category-option {
+  padding: 16rpx 24rpx;
+  background: var(--color-input-bg);
+  border: 4rpx solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.category-active {
+  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+  border-color: transparent;
+  color: var(--color-white);
+}
+
+/* V0.1.0 难度选择 */
+.difficulty-picker {
+  display: flex;
+  gap: 16rpx;
+}
+
+.difficulty-option {
+  flex: 1;
+  background: var(--color-input-bg);
+  border: 4rpx solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 20rpx 12rpx;
+  text-align: center;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.difficulty-active {
+  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+  border-color: transparent;
+}
+
+.difficulty-label {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.difficulty-desc {
+  font-size: 20rpx;
+  color: var(--color-text-placeholder);
+  margin-top: 4rpx;
+}
+
+.difficulty-active .difficulty-label,
+.difficulty-active .difficulty-desc {
+  color: var(--color-white);
+}
+
+/* V0.1.0 输入提示 */
+.input-hint {
+  font-size: 22rpx;
+  color: var(--color-text-placeholder);
+  margin-top: 12rpx;
+}
+
+.required {
+  color: #ef4444;
+}
+
+.approval-tip-strong {
+  font-weight: 700;
+}
+
+/* ========== V10 悬赏区（黄色渐变卡） ========== */
+.bounty-card {
+  background: linear-gradient(135deg, #fff8e1 0%, #ffeab8 50%, #fff5d4 100%);
+  border: 3rpx solid #f59e0b;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-bottom: 36rpx;
+}
+
+.bounty-head {
+  margin-bottom: 12rpx;
+}
+
+.bounty-title {
+  font-size: 28rpx;
+  color: #92400e;
+  font-weight: 700;
+}
+
+.bounty-tip {
+  font-size: 22rpx;
+  color: #92400e;
+  line-height: 1.5;
+  margin-bottom: 20rpx;
+  padding: 12rpx 16rpx;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 12rpx;
+}
+
+.bounty-subtitle {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #92400e;
+  margin-bottom: 16rpx;
+}
+
+.bounty-stars {
+  display: flex;
+  gap: 12rpx;
+  margin-bottom: 20rpx;
+}
+
+.bounty-star {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.7);
+  border: 3rpx solid #fbbf24;
+  border-radius: 16rpx;
+  padding: 16rpx 8rpx;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.bounty-star--active {
+  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+  border-color: #ff6b35;
+  box-shadow: 0 8rpx 24rpx rgba(255, 107, 53, 0.4);
+}
+
+.bs-stars {
+  font-size: 22rpx;
+  color: #f59e0b;
+  margin-bottom: 6rpx;
+}
+
+.bs-amount {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #92400e;
+  margin-bottom: 4rpx;
+}
+
+.bs-meta {
+  font-size: 18rpx;
+  color: #a16207;
+}
+
+.bounty-star--active .bs-stars,
+.bounty-star--active .bs-amount,
+.bounty-star--active .bs-meta {
+  color: #fff;
+}
+
+/* 积分兑换提升悬赏金子卡 */
+.redeem-card {
+  background: rgba(255, 255, 255, 0.55);
+  border: 3rpx dashed #f97316;
+  border-radius: 20rpx;
+  padding: 20rpx;
+}
+
+.redeem-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+
+.redeem-title {
+  font-size: 24rpx;
+  color: #9a3412;
+  font-weight: 700;
+}
+
+.redeem-percent {
+  background: linear-gradient(135deg, #fed7aa, #fdba74);
+  color: #9a3412;
+  padding: 6rpx 20rpx;
+  border-radius: 20rpx;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.redeem-bar {
+  height: 10rpx;
+  background: #fde68a;
+  border-radius: 5rpx;
+  overflow: hidden;
+  margin-bottom: 16rpx;
+}
+
+.redeem-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f97316, #fb923c);
+  border-radius: 5rpx;
+  transition: width 0.4s ease;
+}
+
+.redeem-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10rpx 0;
+}
+
+.redeem-row-label {
+  font-size: 22rpx;
+  color: #7c2d12;
+}
+
+.redeem-row-label .strong,
+.redeem-summary .strong {
+  color: #9a3412;
+  font-weight: 700;
+}
+
+.redeem-btn {
+  background: linear-gradient(135deg, #f97316, #fb923c);
+  color: #fff;
+  padding: 10rpx 24rpx;
+  border-radius: 24rpx;
+  font-size: 22rpx;
+  font-weight: 700;
+  box-shadow: 0 4rpx 12rpx rgba(249, 115, 22, 0.3);
+}
+
+.redeem-btn--active {
+  background: linear-gradient(135deg, #10b981, #34d399);
+}
+
+.redeem-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12rpx;
+  padding-top: 16rpx;
+  border-top: 2rpx dashed #fbbf24;
+  font-size: 22rpx;
+  color: #7c2d12;
+}
+
+.redeem-note {
+  font-size: 20rpx;
+  color: #a16207;
+  margin-top: 8rpx;
+}
+
+/* 成长值输入行 */
+.reward-exp-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+
+.reward-exp-label {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.reward-exp-input {
+  flex: 1;
+}
+
+/* ========== 里程碑编辑器 ========== */
+.milestone-list {
+  background: linear-gradient(135deg, #faf5ff, #f3e8ff);
+  border: 1rpx solid #e9d5ff;
+  border-radius: 20rpx;
+  padding: 16rpx 20rpx;
+  margin-bottom: 16rpx;
+}
+
+.milestone-item {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 12rpx 0;
+  border-bottom: 2rpx dashed #e9d5ff;
+}
+
+.milestone-item:last-child {
+  border-bottom: none;
+}
+
+.milestone-pin {
+  color: #a855f7;
+  font-size: 22rpx;
+  flex-shrink: 0;
+}
+
+.milestone-num {
+  font-weight: 700;
+  color: #7e22ce;
+  font-size: 24rpx;
+  flex-shrink: 0;
+  min-width: 40rpx;
+}
+
+.milestone-input {
+  flex: 1;
+  font-size: 24rpx;
+  color: #581c87;
+  background: transparent;
+  min-height: 48rpx;
+}
+
+.milestone-remove {
+  color: #ef4444;
+  font-size: 28rpx;
+  padding: 0 8rpx;
+  flex-shrink: 0;
+}
+
+.milestone-add-btn {
+  width: 100%;
+  padding: 20rpx;
+  background: transparent;
+  border: 3rpx dashed #d8b4fe;
+  border-radius: 20rpx;
+  color: #a855f7;
+  font-size: 26rpx;
+  font-weight: 600;
+  text-align: center;
+}
+
+

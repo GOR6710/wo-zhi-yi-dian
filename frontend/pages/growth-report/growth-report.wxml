@@ -1,0 +1,80 @@
+<!-- pages/growth-report/growth-report.wxml · V0.1.0 成长报告 -->
+
+<!-- 游客引导 -->
+<view class="guest-login-card" wx:if="{{isGuest}}">
+  <view class="guest-login-icon">📊</view>
+  <view class="guest-login-title">成长报告</view>
+  <view class="guest-login-desc text-secondary">登录后查看你的周/月成长报告与 AI 分析</view>
+  <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录查看</button>
+</view>
+
+<block wx:else>
+  <!-- 周期切换 -->
+  <view class="period-bar">
+    <view class="period-tab {{period === 'week' ? 'active' : ''}}" data-period="week" bindtap="switchPeriod">本周报告</view>
+    <view class="period-tab {{period === 'month' ? 'active' : ''}}" data-period="month" bindtap="switchPeriod">本月报告</view>
+  </view>
+  <view class="period-range">{{periodText}}</view>
+
+  <!-- 成长数据卡 -->
+  <view class="report-card">
+    <view class="report-card-title">🌱 {{period === 'week' ? '本周' : '本月'}}成长数据</view>
+    <view class="report-grid">
+      <view class="report-item">
+        <view class="report-item-label">🔥 连续打卡</view>
+        <view class="report-item-value">{{consecutiveDays}}<text class="unit">天</text></view>
+      </view>
+      <view class="report-item">
+        <view class="report-item-label">✅ 完成任务</view>
+        <view class="report-item-value">{{doneCount}}<text class="unit">个</text></view>
+      </view>
+      <view class="report-item">
+        <view class="report-item-label">💎 获得积分</view>
+        <view class="report-item-value">+{{periodPoints}}</view>
+      </view>
+      <view class="report-item" wx:if="{{hasBeatData}}">
+        <view class="report-item-label">📈 超越同事</view>
+        <view class="report-item-value">{{beatPercent}}<text class="unit">%</text></view>
+      </view>
+      <view class="report-item">
+        <view class="report-item-label">📅 活跃天数</view>
+        <view class="report-item-value">{{activeDays}}<text class="unit">/{{totalDaysInPeriod}}天</text></view>
+      </view>
+      <view class="report-item">
+        <view class="report-item-label">🌟 累计成长值</view>
+        <view class="report-item-value">{{totalExp}}</view>
+      </view>
+    </view>
+    <view class="stage-line">当前阶段：<text class="stage-name">{{stageName}}</text> · Lv.{{level}} {{title}}</view>
+  </view>
+
+  <!-- 激励数据卡 -->
+  <view class="report-card report-card--amber">
+    <view class="report-card-title">💰 激励数据</view>
+    <view class="report-grid">
+      <view class="report-item">
+        <view class="report-item-label">💵 积分余额</view>
+        <view class="report-item-value">{{points}}</view>
+      </view>
+      <view class="report-item">
+        <view class="report-item-label">🎯 进行中任务</view>
+        <view class="report-item-value">{{inProgressCount}}<text class="unit">个</text></view>
+      </view>
+    </view>
+    <view class="go-tasks" bindtap="goTaskSquare">去任务广场认领新任务 ›</view>
+  </view>
+
+  <!-- AI 分析卡 -->
+  <view class="ai-card">
+    <view class="ai-card-title">✨ AI 管家定制分析</view>
+    <view class="ai-card-content">{{aiSummary}}</view>
+    <view class="ai-tips">
+      <view class="ai-tip" wx:for="{{aiTips}}" wx:key="*this">💡 {{item}}</view>
+    </view>
+  </view>
+
+  <view class="report-footer">报告每日实时生成 · 数据来自任务/签到/积分记录</view>
+</block>
+
+<!-- 加载态 -->
+<view class="loading-tip" wx:if="{{loading && !isGuest}}">报告生成中…</view>

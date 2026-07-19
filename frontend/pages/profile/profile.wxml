@@ -113,6 +113,16 @@
 
   <!-- ========== 游戏化功能入口 ========== -->
   <view class="feature-grid">
+    <view class="feature-item card-tap" bindtap="goGrowth">
+      <view class="feature-item__icon feature-item__icon--purple">📈</view>
+      <view class="feature-item__label">成长中心</view>
+      <view class="feature-item__sub">雷达与笔记</view>
+    </view>
+    <view class="feature-item card-tap" bindtap="goSignin">
+      <view class="feature-item__icon feature-item__icon--orange">📅</view>
+      <view class="feature-item__label">每日签到</view>
+      <view class="feature-item__sub">连续 {{consecutiveDays}} 天</view>
+    </view>
     <view class="feature-item card-tap" bindtap="goAchievementCatalog">
       <view class="feature-item__icon feature-item__icon--purple">📖</view>
       <view class="feature-item__label">成就图鉴</view>

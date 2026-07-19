@@ -1,9 +1,13 @@
 const { checkLogin, getCurrentUser, requireLogin } = require('../../utils/auth')
-const { taskApi } = require('../../services/api')
+const { taskApi, authApi } = require('../../services/api')
+const { TASK_CATEGORIES } = require('../../config/categories')
 
 Page({
   data: {
     tasks: [],
+    flashTasks: [],          // 限时任务专区（全部分类下展示）
+    categories: TASK_CATEGORIES,
+    activeCategory: 'all',
     loading: true,
     isGuest: true,
     role: '',
@@ -14,6 +18,14 @@ Page({
     myPublishedCount: 0,
     myClaimedCount: 0,
     openCount: 0,
+    // V10 Header 统计
+    nickname: '',
+    avatarChar: '值',
+    level: 1,
+    totalSignIns: 0,
+    achievementCount: 0,
+    points: 0,
+    totalExp: 0,
     loadedAt: 0
   },
 
@@ -52,7 +64,53 @@ Page({
       role: user.role,
       orgName: user.orgName || '我值一点',
       greeting: `${greeting}，${user.nickname || '同学'}`,
-      roleText: user.role === 'leader' ? '领导' : '员工'
+      roleText: user.role === 'leader' ? '领导' : '员工',
+      nickname: user.nickname || '同学',
+      avatarChar: (user.nickname || '值').charAt(0)
+    })
+  },
+
+  /**
+   * V10 Header 统计（等级/签到/成就/积分/值分）
+   */
+  loadHeaderStats() {
+    authApi.getStats()
+      .then(stats => {
+        if (!stats) return
+        this.setData({
+          level: stats.level || 1,
+          totalSignIns: stats.totalSignIns || 0,
+          achievementCount: stats.achievementCount || 0,
+          points: stats.points || 0,
+          totalExp: stats.totalExp || 0
+        })
+      })
+      .catch(err => console.warn('[loadHeaderStats] skip:', err.message || err))
+  },
+
+  /**
+   * 分类筛选切换（V0.1.0）
+   */
+  onCategoryTap(e) {
+    const category = e.currentTarget.dataset.code
+    if (!category || category === this.data.activeCategory) return
+    this.setData({ activeCategory: category })
+    this.loadPublicTasks()
+  },
+
+  /**
+   * 按当前分类取任务列表
+   * 登录用户：'all' 用 listOpen（兼容旧行为），具体分类用 listByCategory
+   * 游客：listOpen 后客户端筛选（游客调用失败时保持空态）
+   */
+  fetchTasksByCategory() {
+    const category = this.data.activeCategory
+    if (!this.data.isGuest && category !== 'all') {
+      return taskApi.listByCategory(category)
+    }
+    return taskApi.listOpen().then(tasks => {
+      if (category === 'all') return tasks
+      return (tasks || []).filter(t => (t.category || 'basic') === category)
     })
   },
 
@@ -61,10 +119,19 @@ Page({
    */
   loadPublicTasks() {
     this.setData({ loading: true })
-    taskApi.listOpen()
+    this.fetchTasksByCategory()
       .then(tasks => {
+        tasks = tasks || []
+        // 全部分类下抽出限时任务专区（主列表去重）
+        const flashTasks = this.data.activeCategory === 'all'
+          ? tasks.filter(t => (t.category || '') === 'flash')
+          : []
+        const mainTasks = flashTasks.length > 0
+          ? tasks.filter(t => (t.category || '') !== 'flash')
+          : tasks
         this.setData({
-          tasks,
+          tasks: mainTasks,
+          flashTasks,
           openCount: tasks.filter(t => t.status === 'open').length,
           loadedAt: Date.now(),
           loading: false
@@ -92,9 +159,10 @@ Page({
 
     if (!stale && !empty) return
 
+    this.loadHeaderStats()
     this.setData({ loading: true })
 
-    const mainPromise = taskApi.listOpen()
+    const mainPromise = this.fetchTasksByCategory()
     const pendingPromise = (this.data.role === 'leader' ? taskApi.listPending() : Promise.resolve(null)).catch(err => {
       console.warn('[refreshData] listPending skip:', err.message || err)
       return null
@@ -110,7 +178,14 @@ Page({
 
     Promise.all([mainPromise, pendingPromise, minePromise, claimedPromise])
       .then(([tasks, pending, mine, claimed]) => {
-        const update = { tasks, loadedAt: now, loading: false }
+        tasks = tasks || []
+        const flashTasks = this.data.activeCategory === 'all'
+          ? tasks.filter(t => (t.category || '') === 'flash')
+          : []
+        const mainTasks = flashTasks.length > 0
+          ? tasks.filter(t => (t.category || '') !== 'flash')
+          : tasks
+        const update = { tasks: mainTasks, flashTasks, loadedAt: now, loading: false }
         if (pending !== null && Array.isArray(pending)) update.pendingCount = pending.length
         update.myPublishedCount = (mine || []).length
         update.myClaimedCount = (claimed || []).length
@@ -157,6 +232,16 @@ Page({
    */
   goBrowseTasks() {
     wx.pageScrollTo({ selector: '#taskList', duration: 300 })
+  },
+
+  goSignin() {
+    if (!requireLogin()) return
+    wx.navigateTo({ url: '/pages/signin/signin' })
+  },
+
+  goGrowth() {
+    if (!requireLogin()) return
+    wx.navigateTo({ url: '/pages/growth/growth' })
   },
 
   /**

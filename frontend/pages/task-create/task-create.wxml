@@ -1,22 +1,94 @@
-<!-- pages/task-create/task-create.wxml · 严格对齐设计稿 -->
+<!-- pages/task-create/task-create.wxml · V0.1.0 完整 V10 发布表单 -->
 <view class="page-padded">
 
+  <!-- 员工审批提示（V10 蓝色说明区） -->
+  <view class="approval-tip" wx:if="{{mode === 'create' && role === 'employee'}}">
+    💡 <text class="approval-tip-strong">说明：</text>员工可发起个人挑战任务，提交后由公司审批。通过后任务进入「任务广场」，全员可以认领。
+  </view>
+
   <view class="card" style="margin:0 0 32rpx;">
-    <!-- 标题 -->
+    <!-- 任务名称 -->
     <view class="input-group">
-      <text class="input-label">任务标题</text>
-      <input class="input-field" placeholder="请输入任务标题" value="{{form.title}}" bindinput="onInput" data-field="title" maxlength="50" />
+      <text class="input-label">任务名称 <text class="required">*</text></text>
+      <input class="input-field" placeholder="如：本月签下 10 个新客户" value="{{form.title}}" bindinput="onInput" data-field="title" maxlength="50" />
     </view>
 
-    <!-- 描述 -->
+    <!-- 任务分类 -->
+    <view class="input-group">
+      <text class="input-label">任务分类 <text class="required">*</text></text>
+      <view class="category-picker">
+        <view
+          wx:for="{{categories}}"
+          wx:key="code"
+          class="category-option {{item.code === form.category ? 'category-active' : ''}}"
+          data-value="{{item.code}}"
+          bindtap="pickCategory"
+        >{{item.emoji}} {{item.short}}</view>
+      </view>
+    </view>
+
+    <!-- 任务描述 -->
     <view class="input-group">
       <text class="input-label">任务描述</text>
-      <textarea class="input-field" placeholder="详细描述任务内容、要求和预期成果" value="{{form.description}}" bindinput="onInput" data-field="description" maxlength="500" />
+      <textarea class="input-field" placeholder="请详细说明任务目标、完成标准…" value="{{form.description}}" bindinput="onInput" data-field="description" maxlength="500" />
     </view>
 
-    <!-- 积分 -->
+    <!-- V10 悬赏区（黄色渐变卡，仅创建模式） -->
+    <view class="bounty-card" wx:if="{{mode === 'create'}}">
+      <view class="bounty-head">🔥 <text class="bounty-title">悬赏金设置</text></view>
+      <view class="bounty-tip">💡 不同星级任务有不同基础悬赏金，可用积分兑换提升悬赏比例</view>
+      <view class="bounty-subtitle">选择悬赏星级（基础悬赏金）</view>
+      <view class="bounty-stars">
+        <view
+          class="bounty-star {{form.bountyTier === 0 ? 'bounty-star--active' : ''}}"
+          data-value="0"
+          bindtap="pickBountyTier"
+        >
+          <view class="bs-stars">—</view>
+          <view class="bs-amount">无悬赏</view>
+          <view class="bs-meta">仅积分奖励</view>
+        </view>
+        <view
+          wx:for="{{bountyTiers}}"
+          wx:key="tier"
+          class="bounty-star {{form.bountyTier === item.tier ? 'bounty-star--active' : ''}}"
+          data-value="{{item.tier}}"
+          bindtap="pickBountyTier"
+        >
+          <view class="bs-stars">{{item.label}}</view>
+          <view class="bs-amount">¥{{item.amountText}}</view>
+          <view class="bs-meta">最高+{{item.maxBonus}}%</view>
+        </view>
+      </view>
+
+      <!-- 积分兑换提升悬赏金子卡 -->
+      <view class="redeem-card" wx:if="{{form.bountyTier > 0}}">
+        <view class="redeem-head">
+          <view class="redeem-title">⚡ 积分兑换提升悬赏金</view>
+          <view class="redeem-percent">+{{form.bountyBonus}}%</view>
+        </view>
+        <view class="redeem-bar">
+          <view class="redeem-bar-fill" style="width:{{form.bountyBonus * 10}}%;"></view>
+        </view>
+        <view class="redeem-row" wx:for="{{redeemOptions}}" wx:key="percent">
+          <view class="redeem-row-label">{{index + 1}}× 兑换：<text class="strong">{{item.costText}} 积分</text> → +{{item.percent}}%</view>
+          <view
+            class="redeem-btn {{form.bountyBonus === item.percent ? 'redeem-btn--active' : ''}}"
+            data-value="{{item.percent}}"
+            bindtap="pickBountyBonus"
+          >{{form.bountyBonus === item.percent ? '已选' : '+' + item.percent + '% 兑换'}}</view>
+        </view>
+        <view class="redeem-summary">
+          <text>当前：<text class="strong">{{userPoints}}</text> 积分</text>
+          <text>提升后悬赏：<text class="strong">¥{{finalRewardAmountText}}</text></text>
+        </view>
+        <view class="redeem-note">积分将在任务认证通过后结算扣除</view>
+      </view>
+    </view>
+
+    <!-- 任务完成奖励 -->
     <view class="input-group">
-      <text class="input-label">积分奖励</text>
+      <text class="input-label">任务完成奖励</text>
       <view class="points-picker">
         <view
           wx:for="{{pointsOptions}}"
@@ -26,12 +98,17 @@
           bindtap="pickPoints"
         >{{item}}</view>
       </view>
+      <view class="reward-exp-row">
+        <text class="reward-exp-label">🌱 成长值</text>
+        <input class="input-field reward-exp-input" type="number" placeholder="建议 10-100" value="{{form.rewardExp}}" bindinput="onInput" data-field="rewardExp" />
+      </view>
+      <view class="input-hint">💎 积分 + 🌱 成长值在任务认证通过后发放</view>
     </view>
 
-    <!-- 日期 + 难度 -->
+    <!-- 时间设置 -->
     <view class="row-two">
       <view class="input-group" style="flex:1;">
-        <text class="input-label">截止日期</text>
+        <text class="input-label">截止日期 <text class="required">*</text></text>
         <picker mode="date" value="{{form.deadline}}" start="{{today}}" bindchange="pickDate">
           <view class="input-field date-display">
             <text wx:if="{{form.deadline}}">{{form.deadline}}</text>
@@ -40,7 +117,7 @@
         </picker>
       </view>
       <view class="input-group" style="flex:1;">
-        <text class="input-label">难度等级</text>
+        <text class="input-label">星级</text>
         <view class="star-picker">
           <text
             wx:for="{{[1,2,3,4,5]}}"
@@ -53,6 +130,44 @@
       </view>
     </view>
 
+    <!-- 里程碑节点（仅创建模式） -->
+    <view class="input-group" wx:if="{{mode === 'create'}}">
+      <text class="input-label">里程碑节点（1-5 个，可选）</text>
+      <view class="milestone-list">
+        <view class="milestone-item" wx:for="{{milestones}}" wx:key="index">
+          <text class="milestone-pin">📍</text>
+          <text class="milestone-num">{{index + 1}}</text>
+          <input
+            class="milestone-input"
+            placeholder="如：客户拜访 30 家"
+            value="{{item}}"
+            data-index="{{index}}"
+            bindinput="onMilestoneInput"
+            maxlength="50"
+          />
+          <text class="milestone-remove" wx:if="{{milestones.length > 1}}" data-index="{{index}}" bindtap="removeMilestone">✕</text>
+        </view>
+      </view>
+      <view class="milestone-add-btn" wx:if="{{milestones.length < 5}}" bindtap="addMilestone">＋ 添加里程碑节点</view>
+    </view>
+
+    <!-- 挑战难度 -->
+    <view class="input-group">
+      <text class="input-label">挑战难度</text>
+      <view class="difficulty-picker">
+        <view
+          wx:for="{{difficultyOptions}}"
+          wx:key="value"
+          class="difficulty-option {{item.value === form.difficulty ? 'difficulty-active' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="pickDifficulty"
+        >
+          <view class="difficulty-label">{{item.label}}</view>
+          <view class="difficulty-desc">{{item.desc}}</view>
+        </view>
+      </view>
+    </view>
+
     <!-- 提交要求 -->
     <view class="input-group">
       <text class="input-label">提交要求（可选）</text>
@@ -60,6 +175,8 @@
     </view>
   </view>
 
-  <button class="btn-primary" bindtap="handleSubmit" loading="{{submitting || loading}}" disabled="{{submitting || loading}}">{{mode === 'edit' ? '保存修改' : '发布任务'}}</button>
+  <button class="btn-primary" bindtap="handleSubmit" loading="{{submitting || loading}}" disabled="{{submitting || loading}}">
+    {{mode === 'edit' ? '保存修改' : (role === 'employee' ? '📦 提交公司审批' : '发布任务')}}
+  </button>
 
 </view>

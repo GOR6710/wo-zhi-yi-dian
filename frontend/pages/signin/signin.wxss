@@ -1,0 +1,372 @@
+/* pages/signin/signin.wxss · V0.1.0 签到页（对齐 V10 设计） */
+
+/* ========== 橙色 Hero ========== */
+.signin-hero {
+  background: linear-gradient(135deg, #fb923c 0%, #f97316 50%, #ea580c 100%);
+  padding: 48rpx 32rpx 56rpx;
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+}
+
+.signin-hero::before {
+  content: '';
+  position: absolute;
+  top: -80rpx;
+  right: -40rpx;
+  width: 280rpx;
+  height: 280rpx;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.15), transparent 70%);
+}
+
+.signin-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  position: relative;
+  z-index: 1;
+}
+
+.signin-flame {
+  font-size: 84rpx;
+  flex-shrink: 0;
+}
+
+.signin-num-block {
+  flex-shrink: 0;
+  min-width: 160rpx;
+}
+
+.signin-num {
+  font-size: 64rpx;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -2rpx;
+}
+
+.signin-num-label {
+  font-size: 22rpx;
+  opacity: 0.9;
+  margin-top: 8rpx;
+  white-space: nowrap;
+}
+
+.signin-motto {
+  flex: 1;
+  min-width: 0;
+  padding-left: 24rpx;
+  border-left: 4rpx solid rgba(255, 255, 255, 0.3);
+}
+
+.motto-label {
+  font-size: 20rpx;
+  opacity: 0.9;
+  margin-bottom: 8rpx;
+}
+
+.motto-text {
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.motto-author {
+  font-size: 20rpx;
+  opacity: 0.8;
+  margin-top: 8rpx;
+  text-align: right;
+}
+
+/* ========== 签到按钮 ========== */
+.signin-btn-section {
+  padding: 48rpx 32rpx 32rpx;
+  text-align: center;
+  background: #fff;
+}
+
+.btn-signin-circle {
+  width: 240rpx;
+  height: 240rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  box-shadow: 0 16rpx 48rpx rgba(16, 185, 129, 0.4);
+  transition: transform 0.2s;
+  position: relative;
+}
+
+.btn-signin-circle::after {
+  content: '';
+  position: absolute;
+  top: -16rpx;
+  left: -16rpx;
+  right: -16rpx;
+  bottom: -16rpx;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.15);
+  z-index: -1;
+}
+
+.btn-signin-circle:active {
+  transform: scale(0.95);
+}
+
+.btn-signin-circle.signed {
+  background: linear-gradient(135deg, #34d399, #10b981);
+  box-shadow: 0 16rpx 48rpx rgba(52, 211, 153, 0.35);
+}
+
+.btn-signin-circle.signing {
+  opacity: 0.7;
+}
+
+.btn-signin-circle .check {
+  font-size: 72rpx;
+  line-height: 1;
+}
+
+.btn-signin-circle .main-text {
+  font-size: 30rpx;
+  font-weight: 700;
+  margin-top: 8rpx;
+}
+
+.btn-signin-circle .sub-text {
+  font-size: 20rpx;
+  opacity: 0.9;
+  margin-top: 4rpx;
+}
+
+.signin-streak {
+  margin-top: 32rpx;
+  font-size: 26rpx;
+  color: #6b7280;
+}
+
+.signin-streak-num {
+  color: #f97316;
+  font-weight: 800;
+  font-size: 32rpx;
+}
+
+/* ========== 本周签到 ========== */
+.signin-stats-section {
+  background: #fff;
+  padding: 24rpx 32rpx 32rpx;
+  border-top: 1rpx solid #f0f0f0;
+}
+
+.section-title-sm {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 20rpx;
+}
+
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 12rpx;
+}
+
+.week-day {
+  aspect-ratio: 1;
+  background: #f5f5f7;
+  color: #9ca3af;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.week-day.signed {
+  background: #10b981;
+  color: #fff;
+  box-shadow: 0 4rpx 8rpx rgba(16, 185, 129, 0.2);
+}
+
+.week-day.today {
+  background: #fff;
+  border: 4rpx solid #ff6b35;
+  color: #ff6b35;
+}
+
+/* ========== 连续签到奖励 ========== */
+.reward-section {
+  background: #fff;
+  padding: 24rpx 32rpx 32rpx;
+  margin-top: 16rpx;
+}
+
+.reward-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16rpx;
+}
+
+.reward-card {
+  background: linear-gradient(135deg, #fef9c3, #fef3c7);
+  border-radius: 24rpx;
+  padding: 24rpx 16rpx;
+  text-align: center;
+  border: 2rpx solid #fde047;
+}
+
+.reward-card .medal {
+  font-size: 60rpx;
+  line-height: 1;
+  margin-bottom: 12rpx;
+  display: block;
+}
+
+.reward-card .days {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #92400e;
+  margin-bottom: 6rpx;
+}
+
+.reward-card .bonus {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #f97316;
+  line-height: 1;
+}
+
+.reward-card.locked {
+  opacity: 0.5;
+  background: #f5f5f7;
+  border-color: #e5e5ea;
+}
+
+.reward-card.locked .bonus {
+  color: #9ca3af;
+}
+
+.reward-card.unlocked {
+  background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+  border-color: #10b981;
+}
+
+.next-milestone {
+  margin-top: 20rpx;
+  font-size: 24rpx;
+  color: #92400e;
+  background: #fffbeb;
+  border-radius: 16rpx;
+  padding: 16rpx 20rpx;
+}
+
+/* ========== 本月统计 ========== */
+.monthly-stats {
+  background: #fff;
+  margin: 16rpx 32rpx 32rpx;
+  padding: 28rpx;
+  border-radius: 24rpx;
+  border: 1rpx solid #f0f0f0;
+}
+
+.monthly-title {
+  font-size: 26rpx;
+  color: #7c3aed;
+  font-weight: 700;
+  margin-bottom: 12rpx;
+}
+
+.monthly-desc {
+  font-size: 24rpx;
+  color: #6b7280;
+  line-height: 1.6;
+}
+
+.hl-orange {
+  color: #ff6b35;
+  font-weight: 700;
+}
+
+/* ========== 签到成功弹层 ========== */
+.result-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.result-card {
+  width: 600rpx;
+  background: #fff;
+  border-radius: 32rpx;
+  padding: 48rpx 40rpx 40rpx;
+  text-align: center;
+}
+
+.result-icon {
+  font-size: 96rpx;
+  line-height: 1;
+}
+
+.result-title {
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #1a1a1a;
+  margin-top: 16rpx;
+}
+
+.result-sub {
+  font-size: 26rpx;
+  color: #6b7280;
+  margin-top: 8rpx;
+}
+
+.result-rewards {
+  display: flex;
+  justify-content: center;
+  gap: 48rpx;
+  margin-top: 32rpx;
+}
+
+.result-reward-num {
+  font-size: 48rpx;
+  font-weight: 800;
+  color: #f97316;
+}
+
+.result-reward-label {
+  font-size: 22rpx;
+  color: #6b7280;
+  margin-top: 4rpx;
+}
+
+.result-levelup {
+  margin-top: 24rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #7c3aed;
+}
+
+.result-milestone {
+  margin-top: 24rpx;
+  font-size: 24rpx;
+  color: #92400e;
+  background: #fffbeb;
+  padding: 16rpx 20rpx;
+  border-radius: 16rpx;
+}
+
+.result-btn {
+  margin-top: 32rpx;
+  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+}

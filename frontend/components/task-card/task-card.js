@@ -19,7 +19,10 @@ Component({
     statusInfo: {},
     pointsText: '',
     deadlineText: '',
-    timeText: ''
+    timeText: '',
+    categoryInfo: null,
+    rewardAmountText: '',
+    rewardExpText: ''
   },
 
   observers: {
@@ -49,6 +52,19 @@ Component({
       }
 
       const statusInfo = STATUS_MAP[task.status] || { label: task.status, tagClass: '' }
+      const CATEGORY_MAP = {
+        flash: { label: '限时', emoji: '⚡' },
+        life: { label: '生活', emoji: '🏠' },
+        basic: { label: '基础', emoji: '📌' },
+        biz: { label: '商业', emoji: '🎯' },
+        sale: { label: '销售', emoji: '💼' },
+        project: { label: '项目', emoji: '📁' },
+        learn: { label: '学习', emoji: '📚' }
+      }
+      // V0.1.0：分类 / 悬赏金 / 成长值
+      const categoryInfo = CATEGORY_MAP[task.category] || null
+      const rewardAmountText = (task.rewardAmount || 0) > 0 ? `¥${task.rewardAmount}` : ''
+      const rewardExpText = (task.rewardExp || 0) > 0 ? `+${task.rewardExp}` : ''
       const stars = '\u2605'.repeat(task.starLevel || 0) + '\u2606'.repeat(5 - (task.starLevel || 0))
       const pointsText = `${task.pointsReward || 0} 积分`
 
@@ -76,7 +92,7 @@ Component({
         }
       }
 
-      this.setData({ stars, statusInfo, pointsText, deadlineText, timeText })
+      this.setData({ stars, statusInfo, pointsText, deadlineText, timeText, categoryInfo, rewardAmountText, rewardExpText })
     },
 
     onTap() {

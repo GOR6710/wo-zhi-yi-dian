@@ -1,0 +1,73 @@
+<!-- pages/shop/shop.wxml · V0.1.0 成就点商城 -->
+
+<!-- 游客引导 -->
+<view class="guest-login-card" wx:if="{{isGuest}}">
+  <view class="guest-login-icon">🛍</view>
+  <view class="guest-login-title">成就点商城</view>
+  <view class="guest-login-desc text-secondary">登录后用成就点兑换礼品卡与周边好物</view>
+  <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录</button>
+</view>
+
+<block wx:else>
+  <!-- 余额 Header -->
+  <view class="shop-header">
+    <view class="shop-header-info">
+      <view class="shop-header-label">💎 我的成就点</view>
+      <view class="shop-header-points">{{points}}</view>
+    </view>
+    <view class="shop-header-tip">完成任务 / 每日签到可赚取成就点</view>
+  </view>
+
+  <!-- 接口未上线占位 -->
+  <view class="coming-soon" wx:if="{{!available}}">
+    <view class="coming-soon-icon">🛍</view>
+    <view class="coming-soon-title">商城即将上线</view>
+    <view class="coming-soon-desc">成就点兑换礼品卡、定制周边、限量勋章…敬请期待</view>
+  </view>
+
+  <block wx:else>
+    <!-- 商品列表 -->
+    <view class="section-title">🎁 好物兑换</view>
+    <view class="product-grid" wx:if="{{products.length > 0}}">
+      <view class="product-card" wx:for="{{products}}" wx:key="id">
+        <view class="product-image">{{item.image}}</view>
+        <view class="product-name">{{item.name}}</view>
+        <view class="product-desc">{{item.description}}</view>
+        <view class="product-footer">
+          <view class="product-price">
+            <text class="product-price-num">{{item.pointsPrice}}</text>
+            <text class="product-price-unit">积分</text>
+          </view>
+          <view class="product-stock {{item.stock <= 3 ? 'product-stock--low' : ''}}">
+            {{item.stock > 0 ? '仅剩' + item.stock : '已兑完'}}
+          </view>
+        </view>
+        <view
+          class="product-btn {{item.stock <= 0 || points < item.pointsPrice ? 'product-btn--disabled' : ''}}"
+          data-item="{{item}}"
+          bindtap="onExchange"
+        >{{item.stock <= 0 ? '已兑完' : (points < item.pointsPrice ? '积分不足' : '立即兑换')}}</view>
+      </view>
+    </view>
+    <empty-state
+      wx:if="{{!loading && products.length === 0}}"
+      icon="🛍"
+      text="商品筹备中"
+      subText="好物即将上架，先去赚点成就点吧"
+    ></empty-state>
+
+    <!-- 兑换记录 -->
+    <block wx:if="{{orders.length > 0}}">
+      <view class="section-title">📦 我的兑换记录</view>
+      <view class="order-list">
+        <view class="order-item" wx:for="{{orders}}" wx:key="id">
+          <view class="order-info">
+            <view class="order-name">{{item.productName}}</view>
+            <view class="order-time">{{item.timeText}}</view>
+          </view>
+          <view class="order-cost">-{{item.pointsCost}} 积分</view>
+        </view>
+      </view>
+    </block>
+  </block>
+</block>
