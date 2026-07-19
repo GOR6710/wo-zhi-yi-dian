@@ -1,5 +1,22 @@
 <!-- components/task-card/task-card.wxml · 严格对齐设计稿 -->
-<view class="card card-tap" bindtap="onTap">
+<!-- V10 奖励盒卡片（任务广场） -->
+<view class="v10-card card-tap" wx:if="{{v10}}" bindtap="onTap">
+  <view class="v10-reward-box {{v10BoxClass}}">
+    <view class="v10-reward-num">{{v10RewardNum}}</view>
+    <view class="v10-reward-label">{{v10RewardLabel}}</view>
+  </view>
+  <view class="v10-info">
+    <view class="v10-title">{{task.title}}</view>
+    <view class="v10-desc">{{v10DescText}}</view>
+    <view class="v10-tags" wx:if="{{categoryInfo}}">
+      <text class="v10-tag">{{categoryInfo.emoji}} {{categoryInfo.label}}</text>
+    </view>
+  </view>
+  <view class="v10-btn {{v10BtnClass}}">{{v10BtnText}}</view>
+</view>
+
+<!-- 经典卡片（默认） -->
+<view class="card card-tap" wx:else bindtap="onTap">
 
   <!-- 顶行：状态标签 + 积分 -->
   <view class="flex-between" style="margin-bottom:24rpx;">

@@ -11,6 +11,11 @@ Component({
     canClaim: {
       type: Boolean,
       value: false
+    },
+    // V0.1.0：V10 奖励盒卡片模式（任务广场使用）
+    v10: {
+      type: Boolean,
+      value: false
     }
   },
 
@@ -22,12 +27,22 @@ Component({
     timeText: '',
     categoryInfo: null,
     rewardAmountText: '',
-    rewardExpText: ''
+    rewardExpText: '',
+    // V10 模式展示数据
+    v10RewardNum: '',
+    v10RewardLabel: '',
+    v10BoxClass: '',
+    v10DescText: '',
+    v10BtnText: '',
+    v10BtnClass: ''
   },
 
   observers: {
     'task': function(task) {
       this.updateDisplay(task)
+    },
+    'canClaim': function() {
+      this.updateV10Button()
     }
   },
 
@@ -65,7 +80,7 @@ Component({
       const categoryInfo = CATEGORY_MAP[task.category] || null
       const rewardAmountText = (task.rewardAmount || 0) > 0 ? `¥${task.rewardAmount}` : ''
       const rewardExpText = (task.rewardExp || 0) > 0 ? `+${task.rewardExp}` : ''
-      const stars = '\u2605'.repeat(task.starLevel || 0) + '\u2606'.repeat(5 - (task.starLevel || 0))
+      const stars = '★'.repeat(task.starLevel || 0) + '☆'.repeat(5 - (task.starLevel || 0))
       const pointsText = `${task.pointsReward || 0} 积分`
 
       let deadlineText = ''
@@ -92,7 +107,57 @@ Component({
         }
       }
 
-      this.setData({ stars, statusInfo, pointsText, deadlineText, timeText, categoryInfo, rewardAmountText, rewardExpText })
+      // ===== V10 模式数据 =====
+      // 奖励盒：优先成长值，其次悬赏金，兜底积分
+      let v10RewardNum, v10RewardLabel, v10BoxClass
+      if ((task.rewardExp || 0) > 0) {
+        v10RewardNum = `+${task.rewardExp}`
+        v10RewardLabel = '成长值'
+        v10BoxClass = ''
+      } else if ((task.rewardAmount || 0) > 0) {
+        v10RewardNum = `¥${task.rewardAmount}`
+        v10RewardLabel = '悬赏'
+        v10BoxClass = 'v10-reward-box--gold'
+      } else {
+        v10RewardNum = `+${task.pointsReward || 0}`
+        v10RewardLabel = '积分'
+        v10BoxClass = ''
+      }
+      if (task.status === 'completed') v10BoxClass = 'v10-reward-box--muted'
+
+      // 描述行：奖励 ¥X · 截止 M/D · N积分
+      const descParts = []
+      if ((task.rewardAmount || 0) > 0) descParts.push(`奖励 ¥${task.rewardAmount}`)
+      if (deadlineText) descParts.push(`截止 ${deadlineText}`)
+      if (descParts.length === 0) descParts.push(`${task.pointsReward || 0} 积分奖励`)
+
+      this.setData({
+        stars, statusInfo, pointsText, deadlineText, timeText,
+        categoryInfo, rewardAmountText, rewardExpText,
+        v10RewardNum, v10RewardLabel, v10BoxClass,
+        v10DescText: descParts.join(' · ')
+      })
+      this.updateV10Button()
+    },
+
+    updateV10Button() {
+      const task = this.data.task || {}
+      let v10BtnText = '去看看'
+      let v10BtnClass = 'v10-btn--plain'
+      if (this.data.canClaim) {
+        v10BtnText = '领任务'
+        v10BtnClass = ''
+      } else if (task.status === 'completed') {
+        v10BtnText = '已完成'
+        v10BtnClass = 'v10-btn--muted'
+      } else if (task.status === 'in_progress') {
+        v10BtnText = '进行中'
+        v10BtnClass = 'v10-btn--plain'
+      } else if (task.status === 'pending') {
+        v10BtnText = '待认证'
+        v10BtnClass = 'v10-btn--plain'
+      }
+      this.setData({ v10BtnText, v10BtnClass })
     },
 
     onTap() {

@@ -2,10 +2,44 @@ const { checkLogin, getCurrentUser, requireLogin } = require('../../utils/auth')
 const { taskApi, authApi } = require('../../services/api')
 const { TASK_CATEGORIES } = require('../../config/categories')
 
+// V10 分类分组：展示顺序 + 副标题
+const SECTION_ORDER = ['flash', 'sale', 'biz', 'project', 'learn', 'life', 'basic']
+const SECTION_SUBTITLES = {
+  flash: '多领多涨，单日最高 500',
+  sale: '冲刺业绩 · 完成得激励',
+  biz: '完成得激励',
+  project: '协作交付 · 里程碑验证',
+  learn: '读书/笔记/成长',
+  life: '健身/阅读/陪伴家人',
+  basic: '新人上手 · 日常必做'
+}
+
+// 按 V10 分组组装任务区块
+function buildSections(tasks) {
+  const groups = {}
+  ;(tasks || []).forEach(t => {
+    const code = t.category || 'basic'
+    if (!groups[code]) groups[code] = []
+    groups[code].push(t)
+  })
+  return SECTION_ORDER
+    .filter(code => groups[code] && groups[code].length > 0)
+    .map(code => {
+      const info = TASK_CATEGORIES.find(c => c.code === code) || {}
+      return {
+        code,
+        name: info.name || code,
+        emoji: info.emoji || '📋',
+        subtitle: SECTION_SUBTITLES[code] || '',
+        tasks: groups[code]
+      }
+    })
+}
+
 Page({
   data: {
     tasks: [],
-    flashTasks: [],          // 限时任务专区（全部分类下展示）
+    taskSections: [],        // V10 分类分组（全部分类下展示）
     categories: TASK_CATEGORIES,
     activeCategory: 'all',
     loading: true,
@@ -122,16 +156,11 @@ Page({
     this.fetchTasksByCategory()
       .then(tasks => {
         tasks = tasks || []
-        // 全部分类下抽出限时任务专区（主列表去重）
-        const flashTasks = this.data.activeCategory === 'all'
-          ? tasks.filter(t => (t.category || '') === 'flash')
-          : []
-        const mainTasks = flashTasks.length > 0
-          ? tasks.filter(t => (t.category || '') !== 'flash')
-          : tasks
+        // 全部分类下按 V10 分组展示；单分类平铺
+        const taskSections = this.data.activeCategory === 'all' ? buildSections(tasks) : []
         this.setData({
-          tasks: mainTasks,
-          flashTasks,
+          tasks: this.data.activeCategory === 'all' ? [] : tasks,
+          taskSections,
           openCount: tasks.filter(t => t.status === 'open').length,
           loadedAt: Date.now(),
           loading: false
@@ -149,7 +178,7 @@ Page({
   refreshData() {
     const now = Date.now()
     const stale = !this.data.loadedAt || now - this.data.loadedAt > 30000
-    const empty = this.data.tasks.length === 0
+    const empty = this.data.tasks.length === 0 && this.data.taskSections.length === 0
 
     // 游客模式只刷新公开任务
     if (this.data.isGuest) {
@@ -179,13 +208,13 @@ Page({
     Promise.all([mainPromise, pendingPromise, minePromise, claimedPromise])
       .then(([tasks, pending, mine, claimed]) => {
         tasks = tasks || []
-        const flashTasks = this.data.activeCategory === 'all'
-          ? tasks.filter(t => (t.category || '') === 'flash')
-          : []
-        const mainTasks = flashTasks.length > 0
-          ? tasks.filter(t => (t.category || '') !== 'flash')
-          : tasks
-        const update = { tasks: mainTasks, flashTasks, loadedAt: now, loading: false }
+        const taskSections = this.data.activeCategory === 'all' ? buildSections(tasks) : []
+        const update = {
+          tasks: this.data.activeCategory === 'all' ? [] : tasks,
+          taskSections,
+          loadedAt: now,
+          loading: false
+        }
         if (pending !== null && Array.isArray(pending)) update.pendingCount = pending.length
         update.myPublishedCount = (mine || []).length
         update.myClaimedCount = (claimed || []).length

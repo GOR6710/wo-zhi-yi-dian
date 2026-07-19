@@ -103,23 +103,33 @@
     >{{item.emoji}} {{item.name}}</view>
   </scroll-view>
 
-  <!-- V0.1.0 限时任务专区（全部分类下展示） -->
-  <view class="flash-section" wx:if="{{flashTasks.length > 0}}">
-    <view class="flash-section-title">⚡ 限时任务 <text class="flash-section-sub">多领多涨，先到先得</text></view>
-    <task-card
-      wx:for="{{flashTasks}}"
-      wx:key="id"
-      task="{{item}}"
-      canClaim="{{item.status === 'open' && role === 'employee'}}"
-      bind:tap="onTaskTap"
-    ></task-card>
-  </view>
+  <!-- V10 分类分组任务区（全部分类下展示） -->
+  <block wx:if="{{activeCategory === 'all'}}">
+    <view
+      wx:for="{{taskSections}}"
+      wx:key="code"
+      class="task-section-v10 {{item.code === 'flash' ? 'task-section-v10--flash' : ''}}"
+    >
+      <view class="section-title-v10">
+        {{item.emoji}} {{item.name}}<text class="section-sub-v10" wx:if="{{item.subtitle}}"> · {{item.subtitle}}</text>
+      </view>
+      <task-card
+        wx:for="{{item.tasks}}"
+        wx:key="id"
+        v10
+        task="{{item}}"
+        canClaim="{{item.status === 'open' && role === 'employee'}}"
+        bind:tap="onTaskTap"
+      ></task-card>
+    </view>
+  </block>
 
-  <!-- 任务卡片列表 -->
-  <view class="task-list" wx:if="{{tasks.length > 0}}" id="taskList">
+  <!-- 单分类任务列表（V10 卡片） -->
+  <view class="task-list" wx:elif="{{tasks.length > 0}}" id="taskList">
     <task-card
       wx:for="{{tasks}}"
       wx:key="id"
+      v10
       task="{{item}}"
       canClaim="{{item.status === 'open' && role === 'employee'}}"
       bind:tap="onTaskTap"
@@ -128,7 +138,7 @@
 
   <!-- 空状态 -->
   <empty-state
-    wx:if="{{!loading && tasks.length === 0}}"
+    wx:if="{{!loading && tasks.length === 0 && taskSections.length === 0}}"
     icon="任"
     text="{{activeCategory !== 'all' ? '该分类下暂无任务' : '暂无开放任务'}}"
     subText="{{isGuest ? '登录后可发布或认领任务' : (role === 'leader' ? '点击上方「发布任务」创建' : '请等待领导发布新任务')}}"
