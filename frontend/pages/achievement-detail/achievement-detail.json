@@ -3,5 +3,8 @@
     "privacy-popup": "/components/privacy-popup/privacy-popup"
   },
   "navigationBarTitleText": "成就详情",
+  "navigationBarBackgroundColor": "#2a1f4e",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#1a1033",
   "enablePullDownRefresh": false
 }

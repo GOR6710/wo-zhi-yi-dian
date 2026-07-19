@@ -1,5 +1,5 @@
 const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
-const { achievementApi } = require('../../services/api')
+const { achievementApi, taskApi } = require('../../services/api')
 
 const CANVAS_WIDTH = 300
 const CANVAS_HEIGHT = 480
@@ -21,10 +21,22 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath()
 }
 
+// V10 成就图标（按星级）
+function iconOf(achievement) {
+  const level = achievement.starLevel || 0
+  if (level >= 5) return '🏆'
+  if (level >= 4) return '💎'
+  if (level >= 3) return '🎯'
+  return '🏅'
+}
+
 Page({
   data: {
     achievementId: '',
     achievement: null,
+    emojiIcon: '🏆',
+    starsText: '',
+    milestones: [],
     loading: false,
     posterLoading: false,
     showPoster: false,
@@ -42,7 +54,21 @@ Page({
     this.setData({ loading: true })
     try {
       const achievement = await achievementApi.getDetail(this.data.achievementId)
-      this.setData({ achievement, loading: false })
+      this.setData({
+        achievement,
+        emojiIcon: iconOf(achievement),
+        starsText: '★'.repeat(achievement.score || 0) + '☆'.repeat(5 - (achievement.score || 0)),
+        loading: false
+      })
+      // 拉取任务里程碑（V10 关键节点，失败静默）
+      if (achievement.taskId) {
+        taskApi.getDetail(achievement.taskId)
+          .then(task => {
+            const milestones = (task && task.milestones) || []
+            if (milestones.length > 0) this.setData({ milestones })
+          })
+          .catch(() => {})
+      }
     } catch (err) {
       console.error('[loadAchievement] error:', err)
       this.setData({ loading: false })

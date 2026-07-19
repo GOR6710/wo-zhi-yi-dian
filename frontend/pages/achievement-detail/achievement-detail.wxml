@@ -1,27 +1,72 @@
-<!-- pages/achievement-detail/achievement-detail.wxml -->
-<view class="page-padded-top" wx:if="{{achievement}}">
-  <!-- 成就卡片 -->
-  <view class="achievement-summary card">
-    <view class="achievement-icon">
-      <image src="/assets/icons/tab-achievement.png" mode="aspectFit" class="achievement-icon-img"></image>
-    </view>
-    <view class="achievement-title">{{achievement.taskTitle}}</view>
-    <view class="achievement-points">+{{achievement.pointsReward}} 积分</view>
-    <view class="achievement-meta text-secondary">
-      评分 {{achievement.score}} / 5 · {{achievement.certifierName}} 认证
-    </view>
-    <view class="achievement-meta text-secondary">{{achievement.certifiedAt}}</view>
+<!-- pages/achievement-detail/achievement-detail.wxml · V10 深色成就详情 -->
+<view class="v10-page" wx:if="{{achievement}}">
+
+  <!-- 顶部：图标 + 标题 -->
+  <view class="v10-hero">
+    <view class="v10-hero-icon">{{emojiIcon}}</view>
+    <view class="v10-hero-title">{{achievement.taskTitle}}</view>
+    <view class="v10-hero-subtitle">🏅 成就认证 · {{achievement.certifiedAt}}</view>
   </view>
 
-  <!-- 评语 -->
-  <view class="card" wx:if="{{achievement.comment}}">
-    <view class="section-label">认证评语</view>
-    <view class="comment-text">{{achievement.comment}}</view>
+  <!-- 数据卡 -->
+  <view class="v10-stats-row">
+    <view class="v10-stat">
+      <view class="v10-stat-value">+{{achievement.pointsReward}}</view>
+      <view class="v10-stat-label">成就点</view>
+    </view>
+    <view class="v10-stat">
+      <view class="v10-stat-value">{{achievement.score}}<text class="v10-stat-unit">/5</text></view>
+      <view class="v10-stat-label">认证评分</view>
+    </view>
+    <view class="v10-stat">
+      <view class="v10-stat-value">{{achievement.starLevel}}<text class="v10-stat-unit">星</text></view>
+      <view class="v10-stat-label">任务星级</view>
+    </view>
+  </view>
+
+  <!-- 关键节点（里程碑） -->
+  <view class="v10-section" wx:if="{{milestones.length > 0}}">
+    <view class="v10-section-title">📍 关键节点</view>
+    <view class="v10-milestone" wx:for="{{milestones}}" wx:key="index">
+      <view class="v10-milestone-num">{{index + 1}}</view>
+      <view class="v10-milestone-body">
+        <view class="v10-milestone-title">{{item.title}}</view>
+        <view class="v10-milestone-verify">✓ {{item.completed ? '已验证' : '已完成任务验证'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 提交成果 -->
+  <view class="v10-section" wx:if="{{achievement.submissionContent}}">
+    <view class="v10-section-title">📦 提交成果</view>
+    <view class="v10-submission">{{achievement.submissionContent}}</view>
+    <view class="v10-submission-images" wx:if="{{achievement.submissionImages.length > 0}}">
+      <image
+        wx:for="{{achievement.submissionImages}}"
+        wx:key="*this"
+        class="v10-submission-img"
+        src="{{item}}"
+        mode="aspectFill"
+      ></image>
+    </view>
+  </view>
+
+  <!-- 审核认证 -->
+  <view class="v10-section">
+    <view class="v10-section-title">✅ 审核认证</view>
+    <view class="v10-verify-box">
+      <view class="v10-verify-icon">{{achievement.certifierName ? achievement.certifierName[0] : '认'}}</view>
+      <view class="v10-verify-info">
+        <view class="v10-verify-name">{{achievement.certifierName || '认证人'}} · {{starsText}}</view>
+        <view class="v10-verify-comment" wx:if="{{achievement.comment}}">"{{achievement.comment}}"</view>
+        <view class="v10-verify-comment v10-verify-comment--empty" wx:else>认证通过，未留评语</view>
+      </view>
+    </view>
   </view>
 
   <!-- 生成海报 -->
-  <view class="page-padded" style="margin-top:32rpx;">
-    <button class="btn-primary" bindtap="generatePoster" loading="{{posterLoading}}">生成分享海报</button>
+  <view class="v10-poster-btn-wrap">
+    <button class="v10-poster-btn" bindtap="generatePoster" loading="{{posterLoading}}">🎨 生成分享海报</button>
   </view>
 
   <!-- 海报弹窗 -->

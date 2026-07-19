@@ -1,52 +1,220 @@
-/* pages/achievement-detail/achievement-detail.wxss */
+/* pages/achievement-detail/achievement-detail.wxss · V10 深色成就详情 */
 
-.achievement-summary {
-  text-align: center;
-  padding: 48rpx 32rpx;
+page {
+  background: linear-gradient(180deg, #2a1f4e 0%, #1a1033 100%);
+  min-height: 100vh;
 }
 
-.achievement-icon {
-  width: 120rpx;
-  height: 120rpx;
+.v10-page {
+  padding: 48rpx 32rpx 80rpx;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+/* ========== 顶部 Hero ========== */
+.v10-hero {
+  text-align: center;
+  padding: 32rpx 0 40rpx;
+}
+
+.v10-hero-icon {
+  font-size: 120rpx;
+  line-height: 1;
+  margin-bottom: 24rpx;
+}
+
+.v10-hero-title {
+  font-size: 44rpx;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 12rpx;
+  line-height: 1.3;
+}
+
+.v10-hero-subtitle {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* ========== 数据卡 ========== */
+.v10-stats-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 20rpx;
+  margin-bottom: 24rpx;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1rpx solid rgba(168, 85, 247, 0.2);
+  border-radius: 24rpx;
+  padding: 28rpx 20rpx;
+}
+
+.v10-stat {
+  text-align: center;
+}
+
+.v10-stat-value {
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #fbbf24;
+}
+
+.v10-stat-unit {
+  font-size: 22rpx;
+  font-weight: 600;
+  margin-left: 2rpx;
+}
+
+.v10-stat-label {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.6);
+  margin-top: 6rpx;
+}
+
+/* ========== 区块 ========== */
+.v10-section {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+}
+
+.v10-section-title {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #c4b5fd;
+  margin-bottom: 20rpx;
+}
+
+/* 关键节点 */
+.v10-milestone {
+  display: flex;
+  gap: 20rpx;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.v10-milestone:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.v10-milestone:first-child {
+  padding-top: 0;
+}
+
+.v10-milestone-num {
+  width: 48rpx;
+  height: 48rpx;
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
   border-radius: 50%;
-  background: linear-gradient(135deg, #E8EDFE, #F5F7FF);
-  margin: 0 auto 24rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
 }
 
-.achievement-icon-img {
+.v10-milestone-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.v10-milestone-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #fff;
+}
+
+.v10-milestone-verify {
+  font-size: 22rpx;
+  color: #10b981;
+  margin-top: 6rpx;
+}
+
+/* 提交成果 */
+.v10-submission {
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.8);
+  line-height: 1.7;
+}
+
+.v10-submission-images {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 20rpx;
+  flex-wrap: wrap;
+}
+
+.v10-submission-img {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* 审核认证 */
+.v10-verify-box {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.v10-verify-icon {
   width: 72rpx;
   height: 72rpx;
-}
-
-.achievement-title {
-  font-size: 36rpx;
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
   font-weight: 700;
-  color: var(--color-text);
-  margin-bottom: 16rpx;
+  color: #fff;
+  flex-shrink: 0;
 }
 
-.achievement-points {
-  font-size: 40rpx;
-  font-weight: 700;
-  color: var(--color-primary);
-  margin-bottom: 16rpx;
+.v10-verify-info {
+  flex: 1;
+  min-width: 0;
 }
 
-.achievement-meta {
+.v10-verify-name {
   font-size: 26rpx;
+  font-weight: 600;
+  color: #fff;
+}
+
+.v10-verify-comment {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.7);
+  margin-top: 6rpx;
   line-height: 1.6;
 }
 
-.comment-text {
-  font-size: 28rpx;
-  color: var(--color-text-secondary);
-  line-height: 1.8;
+.v10-verify-comment--empty {
+  color: rgba(255, 255, 255, 0.4);
 }
 
+/* ========== 海报按钮 ========== */
+.v10-poster-btn-wrap {
+  margin-top: 40rpx;
+}
+
+.v10-poster-btn {
+  width: 100%;
+  padding: 26rpx 0;
+  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+  color: #fff;
+  border: none;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  box-shadow: 0 8rpx 24rpx rgba(255, 107, 53, 0.4);
+}
+
+/* ========== 海报弹窗 ========== */
 .poster-modal {
   position: fixed;
   top: 0;
