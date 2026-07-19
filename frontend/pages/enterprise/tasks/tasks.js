@@ -1,6 +1,6 @@
 // pages/enterprise/tasks/tasks.js
-const { enterpriseApi } = require('../../utils/api')
-const { guardEnterprise } = require('../../utils/auth')
+const { enterpriseApi } = require('../../../utils/api')
+const { guardEnterprise } = require('../../../utils/auth')
 
 const CATEGORY_NAME = { flash: '限时任务', life: '生活任务', basic: '基础任务', biz: '商业任务', sale: '销售任务', project: '项目任务', learn: '学习任务' }
 const CATEGORY_COLOR = { flash: 'orange', life: 'green', basic: 'purple', biz: 'blue', sale: 'orange', project: 'blue', learn: 'purple' }

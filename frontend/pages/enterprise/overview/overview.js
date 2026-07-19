@@ -1,6 +1,6 @@
 // pages/enterprise/overview/overview.js
-const { enterpriseApi } = require('../../utils/api')
-const { guardEnterprise } = require('../../utils/auth')
+const { enterpriseApi } = require('../../../utils/api')
+const { guardEnterprise } = require('../../../utils/auth')
 
 function formatNum(n) {
   return Number(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')

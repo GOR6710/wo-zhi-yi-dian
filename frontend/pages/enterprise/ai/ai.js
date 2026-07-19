@@ -1,6 +1,6 @@
 // pages/enterprise/ai/ai.js
-const { enterpriseApi } = require('../../utils/api')
-const { guardEnterprise } = require('../../utils/auth')
+const { enterpriseApi } = require('../../../utils/api')
+const { guardEnterprise } = require('../../../utils/auth')
 
 Page({
   data: {
