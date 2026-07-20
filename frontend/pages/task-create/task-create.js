@@ -3,7 +3,7 @@
 const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
 const { taskApi, pointApi } = require('../../services/api')
 const { requestSubscribeMessage } = require('../../utils/cloud')
-const { TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_DEADLINE } = require('../../config/notification')
+const { TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_DEADLINE, TEMPLATE_REJECTED } = require('../../config/notification')
 const { CREATABLE_CATEGORIES } = require('../../config/categories')
 
 // V10 悬赏星级（基础悬赏金）
@@ -299,6 +299,9 @@ Page({
         // 领导发布任务时引导开启被认领/提交提醒
         if (isApprover) {
           requestSubscribeMessage([TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_DEADLINE].filter(Boolean))
+        } else {
+          // 员工提交审批时引导订阅审批结果通知（驳回/通过）
+          requestSubscribeMessage([TEMPLATE_REJECTED, TEMPLATE_DEADLINE].filter(Boolean))
         }
       }
       setTimeout(() => wx.navigateBack(), 1500)
