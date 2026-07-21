@@ -254,11 +254,12 @@ async function searchUsers(openid, event) {
     return { code: -1, message: '缺少搜索关键词' }
   }
 
-  // 根据昵称搜索用户
+  // 根据昵称或姓名搜索用户
   const { data: users } = await db.collection('users')
-    .where({
-      nickname: db.RegExp({ regexp: keyword, options: 'i' })
-    })
+    .where(_.or([
+      { nickname: db.RegExp({ regexp: keyword, options: 'i' }) },
+      { name: db.RegExp({ regexp: keyword, options: 'i' }) }
+    ]))
     .limit(20)
     .get()
 
@@ -266,7 +267,7 @@ async function searchUsers(openid, event) {
     code: 0,
     data: users.map(user => ({
       id: user._id,
-      nickname: user.nickname,
+      nickname: user.nickname || user.name || '未知用户',
       avatar: user.avatar,
       level: user.level,
       title: user.title
