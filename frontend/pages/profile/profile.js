@@ -72,6 +72,10 @@ Page({
     if (loggedIn) {
       this.refreshData()
     }
+    // 自定义 tabBar 选中态同步（V10 底栏：我的=3）
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().setData({ selected: 3 })
+    }
   },
 
   refreshData(force = false) {

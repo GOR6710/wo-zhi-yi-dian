@@ -1,12 +1,27 @@
-const { checkLogin, requireLogin } = require('../../utils/auth')
-const { achievementApi, pointApi, taskApi, authApi, notesApi, medalApi } = require('../../services/api')
-const { MEDALS, MATERIAL_MEDALS, withUnlockState } = require('../../config/growth')
+const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
+const { achievementApi, pointApi, taskApi, authApi, notesApi, medalApi, reportApi } = require('../../services/api')
+const { MEDALS, MATERIAL_MEDALS, STARTER_TASKS, STARTER_MEDALS, withUnlockState } = require('../../config/growth')
+const { timeAgo } = require('../../utils/format')
 const BACKEND_STATUS = require('../../config/backend-status')
 
 // medals 接口是否可用（mock 模式恒可用）
 function useMedalApi() {
   const app = getApp()
   return (app && app.globalData && app.globalData.mockMode) || BACKEND_STATUS.medals
+}
+
+function useReportApi() {
+  const app = getApp()
+  return (app && app.globalData && app.globalData.mockMode) || BACKEND_STATUS.report
+}
+
+// 成就树最多 6 颗果实（V10）
+const MAX_FRUITS = 6
+
+// 挂树果实存储（按用户隔离，后端 trophies 能力上线前的本地实现）
+function pinnedStorageKey() {
+  const user = getCurrentUser() || {}
+  return `pinnedFruits_${user.userId || 'guest'}`
 }
 
 Page({
@@ -16,37 +31,68 @@ Page({
     points: 0,
     claimedCount: 0,
     completionRate: 0,
+    userId: null, // 新增：用于存储要查看的用户ID，null表示查看当前用户
+    targetUser: null, // 新增：存储目标用户信息
+    // V0.1.0 启程任务
+    starterTasks: [],
+    starterDoneCount: 0,
     // V0.1.0 勋章墙 / 实体奖牌
     medals: [],
     medalUnlocked: 0,
-    medalTotal: MEDALS.length,
+    medalTotal: MEDALS.length + STARTER_MEDALS.length,
     medalPercent: 0,
-    // V0.1.0 成就树
+    materialMedals: [],
+    // V0.1.0 成就树（用户自选 6 颗果实）
     treeExpanded: true,
-    fruitCount: 0,
+    pinnedFruits: [],
+    // 拖动状态
+    draggingMedal: null,
+    dragX: 0,
+    dragY: 0,
+    // 分享海报
+    showShareModal: false,
+    shareImagePath: '',
+    shareLoading: false,
+    // V0.1.0 我的笔记
+    notes: [],
+    noteTotal: 0,
+    // V0.1.0 我的成长报告
+    report: null,
     loading: true,
     loadedAt: 0
   },
 
-  onLoad() {
+  onLoad(options) {
     const loggedIn = checkLogin()
     this.setData({ isGuest: !loggedIn })
-    if (loggedIn) this.refreshData(true)
-    else this.setData({ loading: false })
+    if (options.userId) {
+      this.setData({ userId: options.userId })
+    }
+    if (loggedIn) {
+      this.loadPinnedFruits()
+      this.refreshData(true)
+    } else {
+      this.setData({ loading: false })
+    }
   },
 
   onShow() {
-    // 自定义 tabBar 选中态同步（V10 底栏：成就=3）
+    // 自定义 tabBar 选中态同步（V10 底栏：成就=2）
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 3 })
+      this.getTabBar().setData({ selected: 2 })
     }
     const loggedIn = checkLogin()
     const wasGuest = this.data.isGuest
     this.setData({ isGuest: !loggedIn })
     if (!loggedIn && !wasGuest) {
       // 刚退出登录
-      this.setData({ achievements: [], points: 0, claimedCount: 0, completionRate: 0, medals: [], materialMedals: [], loading: false })
+      this.setData({
+        achievements: [], points: 0, claimedCount: 0, completionRate: 0,
+        medals: [], materialMedals: [], pinnedFruits: [], starterTasks: [],
+        notes: [], report: null, loading: false
+      })
     } else if (loggedIn) {
+      this.loadPinnedFruits()
       this.refreshData()
     }
   },
@@ -59,14 +105,53 @@ Page({
 
     this.setData({ loading: true })
 
-    return Promise.all([
-      achievementApi.listMine(),
-      pointApi.getBalance(),
-      taskApi.listClaimed(),
-      authApi.getStats().catch(err => { console.warn('[achievements] getStats:', err.message || err); return null }),
-      notesApi.listMine(1, 1).catch(err => { console.warn('[achievements] notes:', err.message || err); return { total: 0 } })
-    ])
-      .then(async ([achievements, pointsData, claimedTasks, stats, notesRes]) => {
+    // 根据是否有 userId 参数来决定加载当前用户还是目标用户的数据
+    if (this.data.userId) {
+      // 加载目标用户的数据
+      return Promise.all([
+        achievementApi.listByUser(this.data.userId),
+        medalApi.listMedals(this.data.userId)
+      ])
+        .then(async ([achievements, medalRes]) => {
+          const update = {
+            achievements: achievements || [],
+            points: 0,
+            claimedCount: 0,
+            completionRate: 0,
+            loadedAt: now,
+            loading: false,
+            // 目标用户的勋章数据
+            medals: medalRes.medals || [],
+            medalUnlocked: medalRes.unlocked || 0,
+            medalPercent: medalRes.total > 0 ? Math.round((medalRes.unlocked / medalRes.total) * 100) : 0,
+            materialMedals: []
+          }
+
+          // 不显示启程任务和我的笔记，因为这些是当前用户的
+          update.starterTasks = []
+          update.starterDoneCount = 0
+          update.notes = []
+          update.noteTotal = 0
+
+          this.setData(update)
+          this.drawTree()
+
+          // 不显示成长报告，因为这是当前用户的
+        })
+        .catch(err => {
+          console.error('[refreshData] error:', err)
+          this.setData({ loading: false })
+        })
+    } else {
+      // 加载当前用户的数据
+      return Promise.all([
+        achievementApi.listMine(),
+        pointApi.getBalance(),
+        taskApi.listClaimed(),
+        authApi.getStats().catch(err => { console.warn('[achievements] getStats:', err.message || err); return null }),
+        notesApi.listMine(1, 3).catch(err => { console.warn('[achievements] notes:', err.message || err); return { list: [], total: 0 } })
+      ])
+        .then(async ([achievements, pointsData, claimedTasks, stats, notesRes]) => {
         const claimedCount = (claimedTasks || []).length
         const completionRate = claimedCount > 0
           ? Math.round((achievements || []).length / claimedCount * 100)
@@ -81,11 +166,45 @@ Page({
           loading: false
         }
 
-        // V0.1.0 勋章墙 + 实体奖牌（双通道：medals 云函数或本地计算）
-        await this.loadMedals(stats, notesRes, update)
+        // 用户统计（勋章/启程任务共用）
+        const user = getCurrentUser() || {}
+        const medalStats = stats ? {
+          totalSignIns: stats.totalSignIns || 0,
+          consecutiveDays: stats.consecutiveDays || 0,
+          achievementCount: stats.achievementCount || 0,
+          claimedCount: stats.claimedCount || 0,
+          noteCount: (notesRes && notesRes.total) || 0,
+          level: stats.level || 1,
+          points: stats.points || 0,
+          pvpWins: stats.pvpWins || 0,
+          hasProfile: (user.nickname && user.nickname !== '新用户' && user.nickname !== '未设置昵称') ? 1 : 0
+        } : null
+
+        // 启程任务（新手引导）
+        if (medalStats) {
+          const starterTasks = STARTER_TASKS.map(t => ({
+            ...t,
+            done: (medalStats[t.condition.type] || 0) >= t.condition.value
+          }))
+          update.starterTasks = starterTasks
+          update.starterDoneCount = starterTasks.filter(t => t.done).length
+        }
+
+        // 勋章墙 + 实体奖牌（双通道 + 新手勋章前置）
+        await this.loadMedals(stats, notesRes, update, medalStats)
+
+        // 我的笔记
+        update.notes = ((notesRes && notesRes.list) || []).map(n => ({
+          ...n,
+          timeText: timeAgo(n.createdAt)
+        })).slice(0, 3) // 只显示最新3条
+        update.noteTotal = (notesRes && notesRes.total) || 0
 
         this.setData(update)
         this.drawTree()
+
+        // 我的成长报告（独立通道，失败静默）
+        this.loadReport()
       })
       .catch(err => {
         console.error('[refreshData] error:', err)
@@ -93,8 +212,10 @@ Page({
       })
   },
 
-  // V0.1.0 勋章墙 + 实体奖牌（双通道）
-  async loadMedals(stats, notesRes, update) {
+  // ========== 勋章墙（新手勋章前置 + 后端 12 枚） ==========
+  async loadMedals(stats, notesRes, update, medalStats) {
+    const starterMedals = medalStats ? withUnlockState(STARTER_MEDALS, medalStats) : []
+
     // 通道一：medals 云函数（mock 或已上线）
     if (useMedalApi()) {
       try {
@@ -102,11 +223,14 @@ Page({
           medalApi.listMedals(),
           medalApi.listMaterial()
         ])
-        const medals = (medalRes && medalRes.medals) || []
-        const unlocked = (medalRes && medalRes.unlocked) || medals.filter(m => m.unlocked).length
-        update.medals = medals
+        const backendMedals = ((medalRes && medalRes.medals) || [])
+          // 后端若将来也下发新手勋章，按 code 去重
+          .filter(m => !STARTER_MEDALS.some(s => s.code === m.code))
+        const medals = starterMedals.concat(backendMedals)
+        const unlocked = medals.filter(m => m.unlocked).length
+        update.medals = this.markPinned(medals)
         update.medalUnlocked = unlocked
-        update.medalPercent = MEDALS.length > 0 ? Math.round(unlocked / MEDALS.length * 100) : 0
+        update.medalPercent = update.medalTotal > 0 ? Math.round(unlocked / update.medalTotal * 100) : 0
         update.materialMedals = (materialRes && materialRes.list) || []
         return
       } catch (err) {
@@ -115,31 +239,153 @@ Page({
     }
 
     // 通道二：本地配置 + 用户统计计算
-    if (stats) {
-      const medalStats = {
-        totalSignIns: stats.totalSignIns || 0,
-        consecutiveDays: stats.consecutiveDays || 0,
-        achievementCount: stats.achievementCount || 0,
-        noteCount: (notesRes && notesRes.total) || 0,
-        level: stats.level || 1,
-        points: stats.points || 0,
-        pvpWins: stats.pvpWins || 0
-      }
-      const medals = withUnlockState(MEDALS, medalStats)
+    if (medalStats) {
+      const medals = starterMedals.concat(withUnlockState(MEDALS, medalStats))
       const unlocked = medals.filter(m => m.unlocked).length
-      update.medals = medals
+      update.medals = this.markPinned(medals)
       update.medalUnlocked = unlocked
-      update.medalPercent = Math.round(unlocked / MEDALS.length * 100)
+      update.medalPercent = Math.round(unlocked / update.medalTotal * 100)
       update.materialMedals = withUnlockState(MATERIAL_MEDALS, medalStats)
     }
   },
 
-  onAchievementTap(e) {
-    const { id } = e.detail.achievement
-    wx.navigateTo({ url: `/pages/achievement-detail/achievement-detail?id=${id}` })
+  // 标记勋章是否已挂上成就树
+  markPinned(medals) {
+    const pinnedCodes = new Set((this.data.pinnedFruits || []).map(f => f.code))
+    return (medals || []).map(m => ({ ...m, pinned: pinnedCodes.has(m.code) }))
   },
 
-  // ========== V10 成就树（canvas 绘制，果实 = 最近 6 个成就） ==========
+  // ========== 启程任务 ==========
+  onStarterTaskTap(e) {
+    const { item } = e.currentTarget.dataset
+    if (!item) return
+    if (item.done) {
+      wx.showToast({ title: `已完成，勋章「${item.medalName}」已解锁`, icon: 'none' })
+      return
+    }
+    if (item.navType === 'tab') {
+      wx.switchTab({ url: item.page })
+    } else {
+      wx.navigateTo({ url: item.page })
+    }
+  },
+
+  // ========== 挂树果实（本地持久化） ==========
+  loadPinnedFruits() {
+    const list = wx.getStorageSync(pinnedStorageKey()) || []
+    this.setData({ pinnedFruits: Array.isArray(list) ? list.slice(0, MAX_FRUITS) : [] })
+  },
+
+  savePinnedFruits(list) {
+    wx.setStorageSync(pinnedStorageKey(), list)
+    this.setData({ pinnedFruits: list })
+  },
+
+  pinMedal(medal) {
+    if (!medal || !medal.unlocked) return
+    const pinned = this.data.pinnedFruits.slice()
+    if (pinned.some(f => f.code === medal.code)) {
+      wx.showToast({ title: '该勋章已在树上', icon: 'none' })
+      return
+    }
+    if (pinned.length >= MAX_FRUITS) {
+      wx.showModal({
+        title: '🌳 成就树已满',
+        content: '成就树最多展示 6 颗果实，请选择最关键的 6 个成就挂上。可以先点树上的果实取下，再挂上新的。',
+        confirmText: '去整理',
+        cancelText: '知道了',
+        success: (res) => {
+          if (res.confirm && !this.data.treeExpanded) {
+            this.setData({ treeExpanded: true })
+            setTimeout(() => this.drawTree(), 50)
+          }
+        }
+      })
+      return
+    }
+    pinned.push({ code: medal.code, name: medal.name, icon: medal.icon, gradient: medal.gradient })
+    this.savePinnedFruits(pinned)
+    this.setData({ medals: this.markPinned(this.data.medals) })
+    if (this.data.treeExpanded) this.drawTree()
+    wx.showToast({ title: `「${medal.name}」已挂上成就树`, icon: 'none' })
+  },
+
+  unpinFruit(code) {
+    const pinned = this.data.pinnedFruits.filter(f => f.code !== code)
+    this.savePinnedFruits(pinned)
+    this.setData({ medals: this.markPinned(this.data.medals) })
+    this.drawTree()
+  },
+
+  // ========== 勋章点击 / 拖动 ==========
+  onMedalTap(e) {
+    const { item } = e.currentTarget.dataset
+    if (!item) return
+    if (!item.unlocked) {
+      wx.showModal({
+        title: `🔒 ${item.name}`,
+        content: `${item.desc}，还差 ${item.remaining}（当前进度 ${item.progress}%）`,
+        showCancel: false,
+        confirmText: '知道了'
+      })
+      return
+    }
+    // 已解锁：操作菜单（挂树/查看）
+    const actions = item.pinned ? ['从成就树取下', '查看勋章'] : ['挂上成就树', '查看勋章']
+    wx.showActionSheet({
+      itemList: actions,
+      success: (res) => {
+        if (res.tapIndex === 0) {
+          if (item.pinned) this.unpinFruit(item.code)
+          else this.pinMedal(item)
+        } else {
+          wx.showToast({ title: `${item.icon} ${item.name}：${item.desc}`, icon: 'none' })
+        }
+      }
+    })
+  },
+
+  // 长按开始拖动（仅已解锁勋章）
+  onMedalDragStart(e) {
+    const { item } = e.currentTarget.dataset
+    if (!item || !item.unlocked || item.pinned) return
+    const touch = e.touches && e.touches[0]
+    if (!touch) return
+    this.setData({
+      draggingMedal: item,
+      dragX: touch.clientX,
+      dragY: touch.clientY
+    })
+  },
+
+  onMedalDragMove(e) {
+    if (!this.data.draggingMedal) return
+    const touch = e.touches && e.touches[0]
+    if (!touch) return
+    this.setData({ dragX: touch.clientX, dragY: touch.clientY })
+  },
+
+  onMedalDragEnd(e) {
+    const medal = this.data.draggingMedal
+    if (!medal) return
+    const touch = (e.changedTouches && e.changedTouches[0]) || {}
+    const x = touch.clientX
+    const y = touch.clientY
+
+    this.createSelectorQuery()
+      .select('#treeSection')
+      .boundingClientRect((rect) => {
+        this.setData({ draggingMedal: null })
+        if (rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+          this.pinMedal(medal)
+        } else {
+          wx.showToast({ title: '拖到成就树区域即可挂上', icon: 'none' })
+        }
+      })
+      .exec()
+  },
+
+  // ========== V10 成就树（canvas 绘制，果实 = 用户自选的 6 颗） ==========
   toggleTree() {
     const treeExpanded = !this.data.treeExpanded
     this.setData({ treeExpanded })
@@ -151,16 +397,15 @@ Page({
       { x: 115, y: 200 }, { x: 180, y: 110 }, { x: 245, y: 155 },
       { x: 260, y: 240 }, { x: 100, y: 265 }, { x: 180, y: 245 }
     ]
-    const FRUIT_COLORS = [
-      ['#fef3c7', '#f59e0b', '#b45309'], // 金
-      ['#ddd6fe', '#7c3aed', '#4c1d95'], // 紫
-      ['#fce7f3', '#ec4899', '#831843'], // 粉
-      ['#dbeafe', '#3b82f6', '#1e3a8a'], // 蓝
-      ['#d1fae5', '#10b981', '#065f46'], // 绿
-      ['#fed7aa', '#ea580c', '#7c2d12']  // 橙
+    const SLOT_COLORS = [
+      ['#fef3c7', '#f59e0b', '#b45309'],
+      ['#ddd6fe', '#7c3aed', '#4c1d95'],
+      ['#fce7f3', '#ec4899', '#831843'],
+      ['#dbeafe', '#3b82f6', '#1e3a8a'],
+      ['#d1fae5', '#10b981', '#065f46'],
+      ['#fed7aa', '#ea580c', '#7c2d12']
     ]
-    const FRUIT_EMOJIS = ['🏆', '📅', '💝', '💡', '💎', '📚']
-    const achievements = (this.data.achievements || []).slice(0, 6)
+    const pinned = this.data.pinnedFruits || []
 
     this.createSelectorQuery()
       .select('#treeCanvas')
@@ -178,8 +423,8 @@ Page({
         canvas.height = H * dpr
         ctx.scale(dpr, dpr)
         ctx.clearRect(0, 0, W, H)
+        this._treeCanvas = { canvas, ctx, W, H, dpr }
 
-        // V10 设计空间 360×420 → 实际尺寸映射
         const sx = W / 360
         const sy = H / 420
         const X = (v) => v * sx
@@ -201,7 +446,7 @@ Page({
         ctx.fillStyle = 'rgba(0,0,0,0.4)'
         ctx.fill()
 
-        // 树干
+        // 树干 + 树枝
         ctx.strokeStyle = '#5d2f0a'
         ctx.lineCap = 'round'
         ctx.lineWidth = 16 * sx
@@ -210,7 +455,6 @@ Page({
         ctx.quadraticCurveTo(X(178), Y(360), X(180), Y(310))
         ctx.quadraticCurveTo(X(182), Y(260), X(180), Y(220))
         ctx.stroke()
-        // 树枝
         ctx.lineWidth = 6 * sx
         ctx.beginPath(); ctx.moveTo(X(180), Y(280)); ctx.quadraticCurveTo(X(150), Y(260), X(130), Y(245)); ctx.stroke()
         ctx.beginPath(); ctx.moveTo(X(180), Y(280)); ctx.quadraticCurveTo(X(215), Y(255), X(240), Y(235)); ctx.stroke()
@@ -227,18 +471,18 @@ Page({
         ctx.fillStyle = crownGrad
         ctx.fill()
 
-        // 果实（有成就的位置点亮，其余锁定态）
+        // 果实（挂树的勋章点亮，其余锁定位）
         this._fruitSlots = []
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < MAX_FRUITS; i++) {
           const pos = FRUIT_POS[i]
           const r = 24 * sx
-          const ach = achievements[i]
+          const fruit = pinned[i]
           const cx = X(pos.x)
           const cy = Y(pos.y)
 
-          if (ach) {
+          if (fruit) {
+            const colors = SLOT_COLORS[i]
             const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r)
-            const colors = FRUIT_COLORS[i]
             g.addColorStop(0, colors[0])
             g.addColorStop(0.5, colors[1])
             g.addColorStop(1, colors[2])
@@ -254,10 +498,9 @@ Page({
             ctx.font = `${20 * sx}px sans-serif`
             ctx.textAlign = 'center'
             ctx.textBaseline = 'middle'
-            ctx.fillText(FRUIT_EMOJIS[i], cx, cy)
+            ctx.fillText(fruit.icon || '🏅', cx, cy)
 
-            // 果实标签（任务名截断）
-            const title = (ach.taskTitle || '成就').slice(0, 6)
+            const title = (fruit.name || '勋章').slice(0, 6)
             ctx.font = `600 ${10 * sx}px sans-serif`
             ctx.fillStyle = '#fff'
             ctx.shadowColor = 'rgba(0,0,0,0.8)'
@@ -265,9 +508,8 @@ Page({
             ctx.fillText(title, cx, cy + r + 14 * sy)
             ctx.shadowBlur = 0
 
-            this._fruitSlots.push({ x: cx, y: cy, r: r + 8, achievementId: ach.id })
+            this._fruitSlots.push({ x: cx, y: cy, r: r + 8, code: fruit.code })
           } else {
-            // 未解锁果实位
             ctx.beginPath()
             ctx.arc(cx, cy, r, 0, Math.PI * 2)
             ctx.fillStyle = 'rgba(255,255,255,0.06)'
@@ -283,10 +525,9 @@ Page({
             ctx.globalAlpha = 0.4
             ctx.fillText('🔒', cx, cy)
             ctx.globalAlpha = 1
+            this._fruitSlots.push({ x: cx, y: cy, r: r + 8, code: null })
           }
         }
-
-        this.setData({ fruitCount: achievements.length })
       })
   },
 
@@ -295,27 +536,93 @@ Page({
     if (!slots.length) return
     const { x, y } = e.detail
     const hit = slots.find(s => Math.hypot(x - s.x, y - s.y) <= s.r)
-    if (hit && hit.achievementId) {
-      wx.navigateTo({ url: `/pages/achievement-detail/achievement-detail?id=${hit.achievementId}` })
+    if (!hit) return
+    if (!hit.code) {
+      wx.showToast({ title: '长按已解锁勋章拖到树上即可点亮', icon: 'none' })
+      return
+    }
+    const fruit = (this.data.pinnedFruits || []).find(f => f.code === hit.code)
+    wx.showActionSheet({
+      itemList: ['取下这颗果实'],
+      success: (res) => {
+        if (res.tapIndex === 0 && fruit) {
+          this.unpinFruit(fruit.code)
+          wx.showToast({ title: `已取下「${fruit.name}」`, icon: 'none' })
+        }
+      }
+    })
+  },
+
+  // ========== 成就树一键分享 ==========
+  async onShareTree() {
+    if (this.data.shareLoading) return
+    if (!this.data.treeExpanded) {
+      this.setData({ treeExpanded: true })
+      await new Promise(r => setTimeout(r, 300))
+      this.drawTree()
+      await new Promise(r => setTimeout(r, 300))
+    }
+    if (!this._treeCanvas) {
+      wx.showToast({ title: '请先展开成就树', icon: 'none' })
+      return
+    }
+
+    this.setData({ shareLoading: true })
+    try {
+      const { tempFilePath } = await wx.canvasToTempFilePath({
+        canvas: this._treeCanvas.canvas
+      })
+      this._shareImageUrl = tempFilePath
+      this.setData({ showShareModal: true, shareImagePath: tempFilePath, shareLoading: false })
+    } catch (err) {
+      console.error('[onShareTree] error:', err)
+      this.setData({ shareLoading: false })
+      wx.showToast({ title: '海报生成失败，请重试', icon: 'none' })
     }
   },
 
+  closeShareModal() {
+    this.setData({ showShareModal: false })
+  },
 
-  onMedalTap(e) {
-    const { item } = e.currentTarget.dataset
-    if (!item) return
-    if (item.unlocked) {
-      wx.showToast({ title: `已解锁「${item.name}」`, icon: 'none' })
-    } else {
+  // 保存海报到相册（用户可拿去发朋友圈）
+  async saveShareImage() {
+    try {
+      wx.showLoading({ title: '保存中...' })
+      await wx.saveImageToPhotosAlbum({ filePath: this.data.shareImagePath })
+      wx.hideLoading()
       wx.showModal({
-        title: `🔒 ${item.name}`,
-        content: `${item.desc}，还差 ${item.remaining}（当前进度 ${item.progress}%）`,
+        title: '已保存到相册',
+        content: '打开朋友圈，选择刚保存的成就树海报即可分享你的高光时刻',
         showCancel: false,
         confirmText: '知道了'
       })
+    } catch (err) {
+      wx.hideLoading()
+      if (err && err.errMsg && err.errMsg.includes('auth')) {
+        wx.showModal({
+          title: '需要授权',
+          content: '请允许保存图片到相册',
+          success: (res) => { if (res.confirm) wx.openSetting() }
+        })
+      } else {
+        wx.showToast({ title: '保存失败', icon: 'none' })
+      }
     }
   },
 
+  onShareAppMessage() {
+    const count = (this.data.pinnedFruits || []).length
+    return {
+      title: count > 0
+        ? `我的成就树已挂 ${count} 颗果实，来「我值一点」一起种树吧！`
+        : '我在「我值一点」种下了自己的成就树，一起来看看吧！',
+      path: '/pages/achievements/achievements',
+      imageUrl: this._shareImageUrl || ''
+    }
+  },
+
+  // ========== 实体奖牌 ==========
   onMaterialMedalTap(e) {
     const { item } = e.currentTarget.dataset
     if (!item) return
@@ -365,8 +672,35 @@ Page({
     })
   },
 
+  // ========== 我的成长报告 ==========
+  async loadReport() {
+    if (!useReportApi()) return
+    try {
+      const res = await reportApi.get('week')
+      if (res && res.data) {
+        this.setData({ report: res })
+      }
+    } catch (err) {
+      console.warn('[achievements] loadReport skip:', err.message || err)
+    }
+  },
+
+  goGrowthReport() {
+    wx.navigateTo({ url: '/pages/growth-report/growth-report' })
+  },
+
+  // ========== 我的笔记 ==========
+  goGrowth() {
+    wx.switchTab({ url: '/pages/growth/growth' })
+  },
+
   goShop() {
     wx.navigateTo({ url: '/pages/shop/shop' })
+  },
+
+  onAchievementTap(e) {
+    const { id } = e.detail.achievement
+    wx.navigateTo({ url: `/pages/achievement-detail/achievement-detail?id=${id}` })
   },
 
   goRanking() {

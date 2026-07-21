@@ -29,6 +29,8 @@ exports.main = async (event, context) => {
         return await updateRole(OPENID, event)
       case 'setUserProfile':
         return await setUserProfile(OPENID, event)
+      case 'searchUsers':
+        return await searchUsers(OPENID, event)
       default:
         return { code: -1, message: `未知 action: ${action}` }
     }
@@ -244,6 +246,34 @@ async function setUserProfile(openid, event) {
  * 获取用户统计概览（个人中心卡片数据）
  * 并行查询：发布任务数、认领任务数、待认证数、成就数
  */
+// ========== 搜索用户 ==========
+
+async function searchUsers(openid, event) {
+  const { keyword } = event
+  if (!keyword) {
+    return { code: -1, message: '缺少搜索关键词' }
+  }
+
+  // 根据昵称搜索用户
+  const { data: users } = await db.collection('users')
+    .where({
+      nickname: db.RegExp({ regexp: keyword, options: 'i' })
+    })
+    .limit(20)
+    .get()
+
+  return {
+    code: 0,
+    data: users.map(user => ({
+      id: user._id,
+      nickname: user.nickname,
+      avatar: user.avatar,
+      level: user.level,
+      title: user.title
+    }))
+  }
+}
+
 async function getUserStats(openid) {
   const { data: users } = await db.collection('users').where({ openid }).get()
   if (users.length === 0) {

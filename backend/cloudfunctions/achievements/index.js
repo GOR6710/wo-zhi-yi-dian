@@ -37,6 +37,8 @@ exports.main = async (event, context) => {
         return await rejectTask(user, event)
       case 'listMine':
         return await listMyAchievements(user, event)
+      case 'listByUser':
+        return await listByUser(user, event)
       case 'getDetail':
         return await getAchievementDetail(user, event)
       case 'getShareCard':
@@ -440,6 +442,30 @@ async function listMyAchievements(user, event) {
 
   const { data: achievements } = await db.collection('achievements')
     .where({ user_id: user._id })
+    .orderBy('created_at', 'desc')
+    .skip((page - 1) * pageSize)
+    .limit(pageSize)
+    .get()
+
+  return {
+    code: 0,
+    data: achievements.map(formatAchievement)
+  }
+}
+
+// ========== 获取指定用户的成就列表 ==========
+
+async function listByUser(user, event) {
+  const { userId } = event
+  const page = event.page || 1
+  const pageSize = event.pageSize || 20
+
+  if (!userId) {
+    return { code: -1, message: '缺少 userId' }
+  }
+
+  const { data: achievements } = await db.collection('achievements')
+    .where({ user_id: userId })
     .orderBy('created_at', 'desc')
     .skip((page - 1) * pageSize)
     .limit(pageSize)

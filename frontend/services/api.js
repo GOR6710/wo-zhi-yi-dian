@@ -8,7 +8,8 @@ const authApi = {
   getUserInfo: () => call('auth', { action: 'getUserInfo' }),
   getStats: () => call('auth', { action: 'getStats' }),
   updateRole: (role) => call('auth', { action: 'updateRole', role }),
-  setProfile: (nickname, avatar) => call('auth', { action: 'setUserProfile', nickname, avatar })
+  setProfile: (nickname, avatar) => call('auth', { action: 'setUserProfile', nickname, avatar }),
+  searchUsers: (keyword) => call('auth', { action: 'searchUsers', keyword })
 }
 
 // ========== Tasks ==========
@@ -34,6 +35,7 @@ const achievementApi = {
   certify: (taskId, score, comment) => call('achievements', { action: 'certify', taskId, score, comment }),
   reject: (taskId, reason) => call('achievements', { action: 'reject', taskId, reason }),
   listMine: (page = 1, pageSize = 20) => call('achievements', { action: 'listMine', page, pageSize }),
+  listByUser: (userId, page = 1, pageSize = 20) => call('achievements', { action: 'listByUser', userId, page, pageSize }),
   getDetail: (achievementId) => call('achievements', { action: 'getDetail', achievementId }),
   getShareCard: (achievementId) => call('achievements', { action: 'getShareCard', achievementId })
 }
@@ -115,7 +117,7 @@ const reportApi = {
 // 后端 medals 云函数尚未上线（V0.1.0 P2），契约见 V0.1.0前端接口契约.md。
 // 部署后将 config/backend-status.js 的 medals 置 true 即自动切换真实接口。
 const medalApi = {
-  listMedals: () => call('medals', { action: 'listMedals' }),
+  listMedals: (userId) => call('medals', { action: 'listMedals', userId }),
   listMaterial: () => call('medals', { action: 'listMaterial' }),
   checkUnlock: () => call('medals', { action: 'checkUnlock' }),
   exchangeMedal: (medalId) => call('medals', { action: 'exchangeMedal', medalId })

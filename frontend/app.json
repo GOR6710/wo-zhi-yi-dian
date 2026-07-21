@@ -56,14 +56,14 @@
         "text": "成长"
       },
       {
-        "pagePath": "pages/signin/signin",
-        "text": "签到"
-      },
-      {
         "pagePath": "pages/achievements/achievements",
         "text": "成就",
         "iconPath": "assets/icons/tab-achievement.png",
         "selectedIconPath": "assets/icons/tab-achievement-active.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的"
       }
     ]
   },

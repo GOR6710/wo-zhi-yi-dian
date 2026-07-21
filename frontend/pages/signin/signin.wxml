@@ -9,36 +9,65 @@
 </view>
 
 <block wx:else>
-  <!-- 橙色 Hero：累计天数 + 今日格言 -->
-  <view class="signin-hero">
-    <view class="signin-hero-row">
-      <view class="signin-flame">🔥</view>
-      <view class="signin-num-block">
-        <view class="signin-num">{{totalDays}}</view>
-        <view class="signin-num-label">累计签到天数</view>
-      </view>
-      <view class="signin-motto">
-        <view class="motto-label">✨ 今日格言</view>
-        <view class="motto-text">"{{motto.text}}"</view>
-        <view class="motto-author">—— {{motto.author}}</view>
+  <!-- 搜索框 -->
+  <view class="search-section">
+    <view class="search-box" bindtap="onSearchTap">
+      <view class="search-icon">🔍</view>
+      <view class="search-placeholder">搜索人员昵称或姓名</view>
+      <view class="search-cancel" wx:if="{{searchText}}" bindtap="onSearchCancel">取消</view>
+    </view>
+    <!-- 搜索输入框 -->
+    <input
+      wx:if="{{showSearchInput}}"
+      class="search-input"
+      placeholder="搜索人员昵称或姓名"
+      value="{{searchText}}"
+      bindinput="onSearchInput"
+      bindconfirm="onSearchConfirm"
+      focus="{{showSearchInput}}"
+    />
+    <!-- 搜索结果 -->
+    <view class="search-results" wx:if="{{searchResults.length > 0}}">
+      <view
+        wx:for="{{searchResults}}"
+        wx:key="id"
+        class="search-result-item"
+        bindtap="onSearchResultTap"
+        data-user="{{item}}"
+      >
+        <view class="result-avatar">{{item.avatarChar}}</view>
+        <view class="result-info">
+          <view class="result-name">{{item.nickname}}</view>
+          <view class="result-level">Lv.{{item.level}} {{item.title}}</view>
+        </view>
+        <view class="result-arrow">></view>
       </view>
     </view>
   </view>
 
-  <!-- 签到按钮 -->
-  <view class="signin-btn-section">
-    <view
-      class="btn-signin-circle {{signedToday ? 'signed' : ''}} {{signingIn ? 'signing' : ''}}"
-      bindtap="handleSignIn"
-    >
-      <view class="check">{{signedToday ? '✓' : '✎'}}</view>
-      <view class="main-text">{{signedToday ? '已签到' : (signingIn ? '签到中' : '签到')}}</view>
-      <view class="sub-text">{{signedToday ? '明日再来' : '领取今日奖励'}}</view>
+  <!-- 橙色 Hero：累计天数 + 今日格言 + 右上角签到按钮 -->
+  <view class="signin-hero">
+    <view class="signin-hero-header">
+      <view class="signin-hero-row">
+        <view class="signin-flame">🔥</view>
+        <view class="signin-num-block">
+          <view class="signin-num">{{totalDays}}</view>
+          <view class="signin-num-label">累计签到天数</view>
+        </view>
+        <view class="signin-motto">
+          <view class="motto-label">✨ 今日格言</view>
+          <view class="motto-text">"{{motto.text}}"</view>
+          <view class="motto-author">—— {{motto.author}}</view>
+        </view>
+      </view>
+      <view
+        class="btn-signin-corner {{signedToday ? 'signed' : ''}} {{signingIn ? 'signing' : ''}}"
+        bindtap="handleSignIn"
+      >
+        <view class="check">{{signedToday ? '✓' : '✎'}}</view>
+        <view class="main-text">{{signedToday ? '已签到' : (signingIn ? '签到中' : '签到')}}</view>
+      </view>
     </view>
-    <view class="signin-streak" wx:if="{{consecutiveDays > 0}}">
-      🔥 已连续签到 <text class="signin-streak-num">{{consecutiveDays}}</text> 天
-    </view>
-    <view class="signin-streak text-placeholder" wx:else>今天还没签到哦，点上方按钮签到</view>
   </view>
 
   <!-- 本周签到 -->
@@ -72,6 +101,14 @@
     </view>
   </view>
 
+  <!-- 连续签到天数 -->
+  <view class="signin-streak-section">
+    <view class="signin-streak" wx:if="{{consecutiveDays > 0}}">
+      🔥 已连续签到 <text class="signin-streak-num">{{consecutiveDays}}</text> 天
+    </view>
+    <view class="signin-streak text-placeholder" wx:else>今天还没签到哦，点右上角按钮签到</view>
+  </view>
+
   <!-- 本月统计 -->
   <view class="monthly-stats">
     <view class="monthly-title">📊 本月签到统计</view>
@@ -80,6 +117,12 @@
       <block wx:if="{{monthMissed > 0}}"> · 漏签 {{monthMissed}} 天</block>
       <block wx:else> · 全勤保持中</block>
     </view>
+  </view>
+
+  <!-- 右下角"我的"按钮 -->
+  <view class="my-button" bindtap="goProfile">
+    <view class="my-button-icon">👤</view>
+    <view class="my-button-text">我的</view>
   </view>
 </block>
 

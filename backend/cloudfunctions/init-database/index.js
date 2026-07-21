@@ -208,11 +208,11 @@ exports.main = async (event, context) => {
     if (catCount.total === 0) {
       const categories = [
         { code: 'flash', name: '限时任务', icon: '⚡', sort_order: 0, is_active: true },
-        { code: 'life', name: '生活任务', icon: '🌱', sort_order: 1, is_active: true },
-        { code: 'basic', name: '基础任务', icon: '📋', sort_order: 2, is_active: true },
-        { code: 'biz', name: '商业任务', icon: '💼', sort_order: 3, is_active: true },
-        { code: 'sale', name: '销售任务', icon: '📈', sort_order: 4, is_active: true },
-        { code: 'project', name: '项目任务', icon: '🚀', sort_order: 5, is_active: true },
+        { code: 'life', name: '生活任务', icon: '🏠', sort_order: 1, is_active: true },
+        { code: 'basic', name: '基础任务', icon: '📌', sort_order: 2, is_active: true },
+        { code: 'biz', name: '商业任务', icon: '🎯', sort_order: 3, is_active: true },
+        { code: 'sale', name: '销售任务', icon: '💼', sort_order: 4, is_active: true },
+        { code: 'project', name: '项目任务', icon: '📁', sort_order: 5, is_active: true },
         { code: 'learn', name: '学习任务', icon: '📚', sort_order: 6, is_active: true }
       ]
       for (const cat of categories) {
@@ -224,6 +224,180 @@ exports.main = async (event, context) => {
     }
   } catch (err) {
     results.push({ seed: 'categories', status: 'error', error: err.message })
+  }
+
+  // 写入演示任务种子数据
+  try {
+    const taskCount = await db.collection('tasks').count()
+    if (taskCount.total === 0) {
+      // 首先获取演示企业ID
+      const { data: orgs } = await db.collection('organizations').get()
+      const demoOrgId = orgs.length > 0 ? orgs[0]._id : null
+
+      if (demoOrgId) {
+        // 首先创建一个演示用户（领导）
+        const demoUser = {
+          openid: 'demo_leader',
+          nickname: '演示领导',
+          avatar: '',
+          role: 'leader',
+          org_id: demoOrgId,
+          org_name: '我值一点（演示企业）',
+          level: 10,
+          points: 10000,
+          total_sign_ins: 365,
+          consecutive_days: 7,
+          achievement_count: 50,
+          pvp_wins: 10,
+          created_at: db.serverDate()
+        }
+        const { _id: demoUserId } = await db.collection('users').add({ data: demoUser })
+        results.push({ seed: 'demo user', status: 'created' })
+
+        // 创建演示任务
+        const tasks = [
+          {
+            title: '完善个人资料',
+            description: '上传头像，设置昵称，让同事认识你',
+            requirement: '上传清晰头像，填写真实姓名和职位',
+            star_level: 1,
+            difficulty: 1,
+            category: 'basic',
+            points_reward: 50,
+            reward_amount: 0,
+            reward_points: 50,
+            reward_exp: 10,
+            publisher_dept: '人力资源部',
+            milestones: [],
+            approval_status: 'approved',
+            status: 'open',
+            publisher_id: demoUserId,
+            publisher_name: demoUser.nickname,
+            publisher_avatar: demoUser.avatar,
+            claimer_id: '',
+            claimer_name: '',
+            claimer_avatar: '',
+            org_id: demoOrgId,
+            org_name: '我值一点（演示企业）',
+            created_at: db.serverDate(),
+            updated_at: db.serverDate()
+          },
+          {
+            title: '首次签到',
+            description: '完成首次签到，开启你的学习之旅',
+            requirement: '点击签到按钮，完成当日签到',
+            star_level: 1,
+            difficulty: 1,
+            category: 'basic',
+            points_reward: 30,
+            reward_amount: 0,
+            reward_points: 30,
+            reward_exp: 5,
+            publisher_dept: '学习发展部',
+            milestones: [],
+            approval_status: 'approved',
+            status: 'open',
+            publisher_id: demoUserId,
+            publisher_name: demoUser.nickname,
+            publisher_avatar: demoUser.avatar,
+            claimer_id: '',
+            claimer_name: '',
+            claimer_avatar: '',
+            org_id: demoOrgId,
+            org_name: '我值一点（演示企业）',
+            created_at: db.serverDate(),
+            updated_at: db.serverDate()
+          },
+          {
+            title: '发布第一篇学习笔记',
+            description: '在成长中心发布你的第一篇学习笔记',
+            requirement: '字数不少于100字，内容真实有价值',
+            star_level: 2,
+            difficulty: 2,
+            category: 'learn',
+            points_reward: 100,
+            reward_amount: 0,
+            reward_points: 100,
+            reward_exp: 20,
+            publisher_dept: '学习发展部',
+            milestones: [],
+            approval_status: 'approved',
+            status: 'open',
+            publisher_id: demoUserId,
+            publisher_name: demoUser.nickname,
+            publisher_avatar: demoUser.avatar,
+            claimer_id: '',
+            claimer_name: '',
+            claimer_avatar: '',
+            org_id: demoOrgId,
+            org_name: '我值一点（演示企业）',
+            created_at: db.serverDate(),
+            updated_at: db.serverDate()
+          },
+          {
+            title: '完成一个生活任务',
+            description: '记录一件生活中的小事，分享你的生活态度',
+            requirement: '上传照片或文字描述，真实记录生活',
+            star_level: 2,
+            difficulty: 1,
+            category: 'life',
+            points_reward: 80,
+            reward_amount: 0,
+            reward_points: 80,
+            reward_exp: 15,
+            publisher_dept: '企业文化部',
+            milestones: [],
+            approval_status: 'approved',
+            status: 'open',
+            publisher_id: demoUserId,
+            publisher_name: demoUser.nickname,
+            publisher_avatar: demoUser.avatar,
+            claimer_id: '',
+            claimer_name: '',
+            claimer_avatar: '',
+            org_id: demoOrgId,
+            org_name: '我值一点（演示企业）',
+            created_at: db.serverDate(),
+            updated_at: db.serverDate()
+          },
+          {
+            title: '销售技能培训',
+            description: '完成销售技能在线培训课程',
+            requirement: '观看完整课程视频，完成课后测试',
+            star_level: 3,
+            difficulty: 3,
+            category: 'sale',
+            points_reward: 200,
+            reward_amount: 0,
+            reward_points: 200,
+            reward_exp: 40,
+            publisher_dept: '销售部',
+            milestones: [],
+            approval_status: 'approved',
+            status: 'open',
+            publisher_id: demoUserId,
+            publisher_name: demoUser.nickname,
+            publisher_avatar: demoUser.avatar,
+            claimer_id: '',
+            claimer_name: '',
+            claimer_avatar: '',
+            org_id: demoOrgId,
+            org_name: '我值一点（演示企业）',
+            created_at: db.serverDate(),
+            updated_at: db.serverDate()
+          }
+        ]
+
+        for (const task of tasks) {
+          await db.collection('tasks').add({ data: task })
+        }
+        results.push({ seed: 'demo tasks', status: 'created', count: tasks.length })
+      }
+    } else {
+      results.push({ seed: 'demo tasks', status: 'already exists' })
+    }
+  } catch (err) {
+    results.push({ seed: 'demo tasks', status: 'error', error: err.message })
   }
 
   return {

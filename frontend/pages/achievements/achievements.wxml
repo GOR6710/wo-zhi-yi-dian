@@ -15,16 +15,26 @@
     <text class="ranking-link" bindtap="goRanking">排行榜 ›</text>
   </view>
 
-  <!-- V10 成就树（canvas 果实树） -->
-  <view class="tree-section">
-    <view class="tree-header" bindtap="toggleTree">
-      <view class="tree-title">🌳 我的成就树 <text class="tree-count">{{fruitCount}} 颗果实</text></view>
-      <view class="tree-toggle">{{treeExpanded ? '收起 ▲' : '展开 ▼'}}</view>
+  <!-- V0.1.0 启程任务（新手引导，全部完成后自动隐藏） -->
+  <view class="starter-section" wx:if="{{starterDoneCount < starterTasks.length && starterTasks.length > 0}}">
+    <view class="starter-header">
+      <view class="starter-title">🌱 启程任务</view>
+      <view class="starter-progress">{{starterDoneCount}}/{{starterTasks.length}} 已完成</view>
     </view>
-    <view class="tree-wrap {{treeExpanded ? 'tree-wrap--open' : ''}}">
-      <canvas type="2d" id="treeCanvas" class="tree-canvas" bindtap="onTreeTap"></canvas>
-      <view class="tree-hint" wx:if="{{fruitCount > 0}}">点击果实查看成就详情 →</view>
-      <view class="tree-hint" wx:else>完成任务获得认证后，成就果实将挂满枝头</view>
+    <view class="starter-desc">完成启程任务，解锁你的第一枚勋章并挂上成就树</view>
+    <view
+      wx:for="{{starterTasks}}"
+      wx:key="id"
+      class="starter-item {{item.done ? 'starter-item--done' : ''}}"
+      data-item="{{item}}"
+      bindtap="onStarterTaskTap"
+    >
+      <view class="starter-item-icon">{{item.done ? '✅' : item.icon}}</view>
+      <view class="starter-item-body">
+        <view class="starter-item-title">{{item.title}}</view>
+        <view class="starter-item-desc">{{item.done ? '已解锁勋章「' + item.medalName + '」' : item.desc + ' · 解锁勋章「' + item.medalName + '」'}}</view>
+      </view>
+      <view class="starter-item-action {{item.done ? 'starter-item-action--done' : ''}}">{{item.done ? '✓' : '去完成 ›'}}</view>
     </view>
   </view>
 
@@ -44,7 +54,21 @@
     </view>
   </view>
 
-  <!-- V0.1.0 勋章墙 -->
+  <!-- V10 成就树（用户自选 6 颗果实） -->
+  <view class="tree-section" id="treeSection">
+    <view class="tree-header" bindtap="toggleTree">
+      <view class="tree-title">🌳 我的成就树 <text class="tree-count">{{pinnedFruits.length}}/6 颗果实</text></view>
+      <view class="tree-toggle">{{treeExpanded ? '收起 ▲' : '展开 ▼'}}</view>
+    </view>
+    <view class="tree-wrap {{treeExpanded ? 'tree-wrap--open' : ''}}">
+      <canvas type="2d" id="treeCanvas" class="tree-canvas" bindtap="onTreeTap"></canvas>
+      <view class="tree-hint" wx:if="{{pinnedFruits.length === 0}}">长按下方已解锁勋章，拖到树上点亮果实</view>
+      <view class="tree-hint" wx:else>点击果实可取下 · 长按勋章可继续挂树</view>
+      <view class="tree-share-btn" bindtap="onShareTree">{{shareLoading ? '生成中…' : '📤 一键分享成就树'}}</view>
+    </view>
+  </view>
+
+  <!-- V0.1.0 勋章墙（可拖动挂树） -->
   <view class="medal-section" wx:if="{{medals.length > 0}}">
     <view class="medal-section-header">
       <view class="medal-section-title">🏅 勋章墙 <text class="medal-count">{{medalUnlocked}}/{{medalTotal}}</text></view>
@@ -55,18 +79,23 @@
         <view class="medal-progress-text">{{medalPercent}}%</view>
       </view>
     </view>
+    <view class="medal-drag-tip">💡 长按已解锁勋章可拖到成就树上展示</view>
     <view class="medal-grid">
       <view
         wx:for="{{medals}}"
         wx:key="code"
-        class="medal-cell {{item.unlocked ? 'medal-cell--unlocked' : 'medal-cell--locked'}}"
+        class="medal-cell {{item.unlocked ? 'medal-cell--unlocked' : 'medal-cell--locked'}} {{item.pinned ? 'medal-cell--pinned' : ''}}"
         data-item="{{item}}"
         bindtap="onMedalTap"
+        bindlongpress="onMedalDragStart"
+        catchtouchmove="onMedalDragMove"
+        bindtouchend="onMedalDragEnd"
       >
+        <view class="medal-pinned-badge" wx:if="{{item.pinned}}">🌳</view>
         <view class="medal-icon medal-icon--{{item.gradient}}">{{item.unlocked ? item.icon : '🔒'}}</view>
         <view class="medal-name">{{item.name}}</view>
         <view class="medal-status {{item.unlocked ? 'medal-status--unlocked' : 'medal-status--locked'}}">
-          {{item.unlocked ? '已解锁' : item.desc}}
+          {{item.unlocked ? (item.pinned ? '已上树' : '已解锁') : item.desc}}
         </view>
       </view>
     </view>
@@ -102,9 +131,54 @@
     <view class="shop-entry-icon">🛍</view>
     <view class="shop-entry-info">
       <view class="shop-entry-title">成就点商城</view>
-      <view class="shop-entry-sub">{{points}} 积分可兑换 · 即将上线</view>
+      <view class="shop-entry-sub">{{points}} 积分可兑换 · 好物持续上架</view>
     </view>
     <view class="shop-entry-arrow">›</view>
+  </view>
+
+  <!-- V0.1.0 我的笔记展示栏 -->
+  <view class="notes-section">
+    <view class="notes-header">
+      <view class="notes-title">📒 我的笔记 <text class="notes-count">{{noteTotal}} 条</text></view>
+      <view class="notes-link" bindtap="goGrowth">去成长中心写笔记 ›</view>
+    </view>
+    <view class="note-card" wx:for="{{notes}}" wx:key="id">
+      <view class="note-content">{{item.content}}</view>
+      <view class="note-footer">
+        <text class="note-time">{{item.timeText}}</text>
+        <text class="note-likes">❤️ {{item.likes}} · 💬 {{item.comments.length}}</text>
+      </view>
+    </view>
+    <view class="notes-empty" wx:if="{{notes.length === 0 && !loading}}">
+      还没有学习笔记，去成长中心记录第一条吧 ›
+    </view>
+  </view>
+
+  <!-- V0.1.0 我的成长报告展示栏 -->
+  <view class="report-section" wx:if="{{report}}">
+    <view class="report-header">
+      <view class="report-title">📊 我的成长报告</view>
+      <view class="report-link" bindtap="goGrowthReport">查看完整报告 ›</view>
+    </view>
+    <view class="report-mini-grid">
+      <view class="report-mini-item">
+        <view class="report-mini-value">{{report.data.consecutiveDays}}</view>
+        <view class="report-mini-label">🔥 连续打卡</view>
+      </view>
+      <view class="report-mini-item">
+        <view class="report-mini-value">{{report.data.doneCount}}</view>
+        <view class="report-mini-label">✅ 本周完成</view>
+      </view>
+      <view class="report-mini-item">
+        <view class="report-mini-value">+{{report.data.periodPoints}}</view>
+        <view class="report-mini-label">💎 本周积分</view>
+      </view>
+      <view class="report-mini-item" wx:if="{{report.data.beatPercent > 0}}">
+        <view class="report-mini-value">{{report.data.beatPercent}}%</view>
+        <view class="report-mini-label">📈 超越同事</view>
+      </view>
+    </view>
+    <view class="report-ai" wx:if="{{report.aiSummary}}">✨ {{report.aiSummary}}</view>
   </view>
 
   <!-- 成就列表 -->
@@ -140,3 +214,24 @@
   </view>
 
 </block>
+
+<!-- 拖动中的勋章（跟随手指） -->
+<view
+  class="drag-ghost"
+  wx:if="{{draggingMedal}}"
+  style="left: {{dragX - 40}}px; top: {{dragY - 40}}px;"
+>{{draggingMedal.icon}}</view>
+
+<!-- 成就树分享弹窗 -->
+<view class="share-mask" wx:if="{{showShareModal}}" bindtap="closeShareModal">
+  <view class="share-panel" catchtap="">
+    <view class="share-title">🌳 分享我的成就树</view>
+    <image class="share-image" src="{{shareImagePath}}" mode="widthFix"></image>
+    <view class="share-desc">{{pinnedFruits.length}} 颗果实已挂上枝头</view>
+    <view class="share-actions">
+      <button class="share-btn share-btn--primary" open-type="share">发送给朋友</button>
+      <button class="share-btn share-btn--ghost" bindtap="saveShareImage">保存海报 · 发朋友圈</button>
+    </view>
+    <view class="share-close" bindtap="closeShareModal">✕</view>
+  </view>
+</view>

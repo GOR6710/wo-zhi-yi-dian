@@ -106,6 +106,76 @@ const MATERIAL_MEDALS = [
   { code: 'gold_1000', name: '1000天金牌', price: 399, gradient: 'gold', condition: { type: 'totalSignIns', value: 1000 }, conditionDesc: '累计签到满 1000 天' }
 ]
 
+// ========== 新手启程任务（V0.1.0：让新用户有事可做） ==========
+// 完成启程任务可解锁对应基础勋章；page 为引导跳转地址，navType 区分跳转方式
+const STARTER_TASKS = [
+  {
+    id: 'profile',
+    icon: '✏️',
+    title: '完善个人资料',
+    desc: '设置头像与昵称，让同事认识你',
+    page: '/pages/profile-edit/profile-edit',
+    navType: 'navigate',
+    condition: { type: 'hasProfile', value: 1 },
+    medalName: '初来乍到',
+    medalIcon: '🌱'
+  },
+  {
+    id: 'signin',
+    icon: '📅',
+    title: '完成首次签到',
+    desc: '每日签到领取成长值与积分奖励',
+    page: '/pages/signin/signin',
+    navType: 'tab',
+    condition: { type: 'totalSignIns', value: 1 },
+    medalName: '启程打卡',
+    medalIcon: '📅'
+  },
+  {
+    id: 'claim',
+    icon: '💪',
+    title: '认领第一个任务',
+    desc: '去任务广场挑一个心仪的任务',
+    page: '/pages/task-square/task-square',
+    navType: 'tab',
+    condition: { type: 'claimedCount', value: 1 },
+    medalName: '主动出击',
+    medalIcon: '💪'
+  },
+  {
+    id: 'note',
+    icon: '📝',
+    title: '发布第一篇学习笔记',
+    desc: '到成长中心记录今天的学习心得',
+    page: '/pages/growth/growth',
+    navType: 'tab',
+    condition: { type: 'noteCount', value: 1 },
+    medalName: '学而不倦',
+    medalIcon: '📚'
+  },
+  {
+    id: 'achieve',
+    icon: '🏆',
+    title: '获得首个成就认证',
+    desc: '提交任务成果，通过认证摘下第一颗果实',
+    page: '/pages/task-square/task-square',
+    navType: 'tab',
+    condition: { type: 'achievementCount', value: 1 },
+    medalName: '初出茅庐',
+    medalIcon: '🎯'
+  }
+]
+
+// ========== 新手基础勋章（前端计算，随启程任务解锁） ==========
+// 注意：后端 medals 云函数返回 12 枚进阶勋章，前端在此基础上前置 5 枚新手勋章
+const STARTER_MEDALS = [
+  { code: 'starter_profile', name: '初来乍到', icon: '🌱', gradient: 'green', condition: { type: 'hasProfile', value: 1 }, desc: '完善个人资料' },
+  { code: 'starter_signin', name: '启程打卡', icon: '📅', gradient: 'orange', condition: { type: 'totalSignIns', value: 1 }, desc: '完成首次签到' },
+  { code: 'starter_claim', name: '主动出击', icon: '💪', gradient: 'blue', condition: { type: 'claimedCount', value: 1 }, desc: '认领第一个任务' },
+  { code: 'starter_note', name: '学而不倦', icon: '📚', gradient: 'purple', condition: { type: 'noteCount', value: 1 }, desc: '发布第一篇笔记' },
+  { code: 'starter_achieve', name: '初出茅庐', icon: '🎯', gradient: 'gold', condition: { type: 'achievementCount', value: 1 }, desc: '获得首个成就认证' }
+]
+
 // 计算勋章/奖牌的解锁状态
 // stats: { totalSignIns, consecutiveDays, achievementCount, noteCount, level, points, pvpWins }
 function withUnlockState(list, stats = {}) {
@@ -132,5 +202,7 @@ module.exports = {
   SIGNIN_REWARDS,
   MEDALS,
   MATERIAL_MEDALS,
+  STARTER_TASKS,
+  STARTER_MEDALS,
   withUnlockState
 }

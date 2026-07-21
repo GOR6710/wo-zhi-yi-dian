@@ -1,6 +1,6 @@
 // pages/signin/signin.js - V0.1.0 签到页（对齐 V10 设计）
 const { checkLogin, requireLogin } = require('../../utils/auth')
-const { expApi } = require('../../services/api')
+const { expApi, authApi } = require('../../services/api')
 const { getTodayMotto, SIGNIN_REWARDS } = require('../../config/growth')
 
 Page({
@@ -21,7 +21,11 @@ Page({
     monthMissed: 0,
     // 签到结果弹层
     showResult: false,
-    resultData: null
+    resultData: null,
+    // 搜索功能
+    showSearchInput: false,
+    searchText: '',
+    searchResults: []
   },
 
   onLoad() {
@@ -32,10 +36,6 @@ Page({
   },
 
   onShow() {
-    // 自定义 tabBar 选中态同步（V10 底栏：签到=2）
-    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 2 })
-    }
     const loggedIn = checkLogin()
     const wasGuest = this.data.isGuest
     this.setData({ isGuest: !loggedIn })
@@ -136,5 +136,68 @@ Page({
       return
     }
     this.loadData().then(() => wx.stopPullDownRefresh())
+  },
+
+  // 搜索功能
+  onSearchTap() {
+    this.setData({ showSearchInput: true })
+  },
+
+  onSearchCancel() {
+    this.setData({
+      showSearchInput: false,
+      searchText: '',
+      searchResults: []
+    })
+  },
+
+  onSearchInput(e) {
+    const searchText = e.detail.value
+    this.setData({ searchText })
+    if (searchText.trim().length > 0) {
+      this.searchUsers(searchText)
+    } else {
+      this.setData({ searchResults: [] })
+    }
+  },
+
+  onSearchConfirm() {
+    if (this.data.searchText.trim().length > 0) {
+      this.searchUsers(this.data.searchText)
+    }
+  },
+
+  async searchUsers(keyword) {
+    try {
+      const res = await authApi.searchUsers(keyword)
+      if (res.code === 0) {
+        // 为搜索结果添加头像字符（用于显示）
+        const usersWithAvatarChar = res.data.map(user => ({
+          ...user,
+          avatarChar: user.nickname.charAt(0) || '?'
+        }))
+        this.setData({ searchResults: usersWithAvatarChar })
+      } else {
+        wx.showToast({ title: res.message || '搜索失败', icon: 'none' })
+      }
+    } catch (error) {
+      console.error('[searchUsers] error:', error)
+      wx.showToast({ title: '搜索失败', icon: 'none' })
+    }
+  },
+
+  onSearchResultTap(e) {
+    const user = e.currentTarget.dataset.user
+    if (user) {
+      // 跳转到用户成就页面
+      wx.navigateTo({
+        url: `/pages/achievements/achievements?userId=${user.id}`
+      })
+    }
+  },
+
+  goProfile() {
+    if (!requireLogin()) return
+    wx.navigateTo({ url: '/pages/profile/profile' })
   }
 })

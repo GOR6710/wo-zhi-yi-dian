@@ -22,18 +22,18 @@
 
   <view
     class="tab-item {{selected === 2 ? 'tab-item--active' : ''}}"
-    data-path="/pages/signin/signin"
-    bindtap="switchTab"
-  >
-    <view class="tab-icon">📅</view>
-    <view class="tab-label">签到</view>
-  </view>
-  <view
-    class="tab-item {{selected === 3 ? 'tab-item--active' : ''}}"
     data-path="/pages/achievements/achievements"
     bindtap="switchTab"
   >
     <view class="tab-icon">🏆</view>
     <view class="tab-label">成就</view>
+  </view>
+  <view
+    class="tab-item {{selected === 3 ? 'tab-item--active' : ''}}"
+    data-path="/pages/profile/profile"
+    bindtap="switchTab"
+  >
+    <view class="tab-icon">👤</view>
+    <view class="tab-label">我的</view>
   </view>
 </view>

@@ -336,3 +336,243 @@
   font-size: 40rpx;
   color: #a78bfa;
 }
+
+/* ========== V0.1.0 我的笔记展示栏 ========== */
+.notes-section {
+  margin: 0 var(--space-8) var(--space-8);
+  padding: var(--space-8);
+  background: var(--color-bg-card);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+}
+
+.notes-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+
+.notes-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.notes-count {
+  color: #f59e0b;
+  font-size: 26rpx;
+  margin-left: 8rpx;
+}
+
+.notes-link {
+  font-size: 26rpx;
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.note-card {
+  background: #f9fafb;
+  border: 1rpx solid #f0f0f0;
+  border-radius: 16rpx;
+  padding: 20rpx;
+  margin-bottom: 16rpx;
+}
+
+.note-content {
+  font-size: 28rpx;
+  color: var(--color-text);
+  line-height: 1.6;
+  margin-bottom: 12rpx;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.note-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 22rpx;
+  color: #9ca3af;
+}
+
+.note-time {
+  font-size: 22rpx;
+}
+
+.note-likes {
+  font-size: 22rpx;
+}
+
+.notes-empty {
+  text-align: center;
+  font-size: 24rpx;
+  color: #9ca3af;
+  padding: 40rpx 0;
+}
+
+/* ========== V0.1.0 我的成长报告展示栏 ========== */
+.report-section {
+  margin: 0 var(--space-8) var(--space-8);
+  padding: var(--space-8);
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  border-radius: var(--radius-xl);
+  border: 1rpx solid #fbbf24;
+}
+
+.report-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+
+.report-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.report-link {
+  font-size: 26rpx;
+  color: #d97706;
+  font-weight: 500;
+}
+
+.report-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.report-mini-item {
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 16rpx;
+  padding: 20rpx;
+  text-align: center;
+}
+
+.report-mini-value {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #d97706;
+  margin-bottom: 8rpx;
+}
+
+.report-mini-label {
+  font-size: 22rpx;
+  color: #78350f;
+}
+
+.report-ai {
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 16rpx;
+  padding: 20rpx;
+  font-size: 26rpx;
+  color: #78350f;
+  line-height: 1.6;
+}
+
+/* ========== 成就树分享弹窗 ========== */
+.share-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 40rpx;
+}
+
+.share-panel {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 40rpx;
+  max-width: 600rpx;
+  width: 100%;
+  position: relative;
+}
+
+.share-title {
+  font-size: 32rpx;
+  font-weight: 800;
+  color: var(--color-text);
+  text-align: center;
+  margin-bottom: 24rpx;
+}
+
+.share-image {
+  width: 100%;
+  border-radius: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.share-desc {
+  font-size: 26rpx;
+  color: #9ca3af;
+  text-align: center;
+  margin-bottom: 32rpx;
+}
+
+.share-actions {
+  display: flex;
+  gap: 16rpx;
+}
+
+.share-btn {
+  flex: 1;
+  padding: 20rpx 0;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  border: none;
+}
+
+.share-btn--primary {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.share-btn--ghost {
+  background: #f3f4f6;
+  color: var(--color-text);
+  border: 1rpx solid #e5e7eb;
+}
+
+.share-close {
+  position: absolute;
+  top: 20rpx;
+  right: 20rpx;
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 50%;
+  background: #f3f4f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  color: #9ca3af;
+}
+
+/* ========== 拖动勋章跟随效果 ========== */
+.drag-ghost {
+  position: fixed;
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: rgba(251, 191, 36, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+  z-index: 999;
+  pointer-events: none;
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.2);
+}
