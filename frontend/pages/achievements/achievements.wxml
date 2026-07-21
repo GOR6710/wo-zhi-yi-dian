@@ -10,6 +10,8 @@
 
 <!-- 已登录内容 -->
 <block wx:else>
+  <!-- 搜索框组件 -->
+  <search-component bind:resulttap="onSearchResultTap" />
 
   <view class="section-header">我的成就
     <text class="ranking-link" bindtap="goRanking">排行榜 ›</text>

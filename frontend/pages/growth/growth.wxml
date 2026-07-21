@@ -9,6 +9,9 @@
 </view>
 
 <block wx:else>
+  <!-- 搜索框组件 -->
+  <search-component bind:resulttap="onSearchResultTap" />
+
   <!-- 顶部折叠 Header -->
   <view class="growth-header {{expanded ? 'expanded' : ''}}" bindtap="toggleExpand">
     <view class="growth-header-left">

@@ -10,6 +10,8 @@
 
 <!-- 已登录 · 养成游戏风格 -->
 <view wx:else>
+  <!-- 搜索框组件 -->
+  <search-component bind:resulttap="onSearchResultTap" />
 
   <!-- ========== 角色卡片 ========== -->
   <view class="hero-card">

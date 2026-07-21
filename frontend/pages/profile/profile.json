@@ -1,6 +1,7 @@
 {
   "usingComponents": {
     "skeleton": "/components/skeleton/skeleton",
-    "privacy-popup": "/components/privacy-popup/privacy-popup"
+    "privacy-popup": "/components/privacy-popup/privacy-popup",
+    "search-component": "/components/search/search"
   }
 }

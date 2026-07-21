@@ -1,5 +1,7 @@
 <!-- pages/task-square/task-square.wxml · 游客优先浏览模式 -->
 <view class="page-content">
+  <!-- 搜索框组件 -->
+  <search-component bind:resulttap="onSearchResultTap" />
 
   <!-- 游客登录引导条 -->
   <view class="guest-banner" wx:if="{{isGuest}}" bindtap="goLogin">

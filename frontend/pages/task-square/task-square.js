@@ -277,5 +277,16 @@ Page({
    */
   goLogin() {
     wx.navigateTo({ url: '/pages/login/login' })
+  },
+
+  // 搜索结果点击事件
+  onSearchResultTap(e) {
+    const user = e.detail.user
+    if (user) {
+      // 跳转到用户成就页面
+      wx.navigateTo({
+        url: `/pages/achievements/achievements?userId=${user.id}`
+      })
+    }
   }
 })
