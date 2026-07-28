@@ -121,7 +121,7 @@ const guardEnterprise = () => {
 
   wx.showModal({
     title: '无访问权限',
-    content: '企业端仅对企业管理员 / 领导开放',
+    content: '企业端仅对企业管理员 / 管理者开放',
     showCancel: false,
     success: () => {
       wx.reLaunch({ url: '/pages/task-square/task-square' })

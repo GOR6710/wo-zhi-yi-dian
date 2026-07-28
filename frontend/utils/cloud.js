@@ -93,18 +93,25 @@ const batch = async (calls) => {
  * @param {string[]} tmplIds - 模板 ID 数组
  * @returns {Promise<Object>} wx.requestSubscribeMessage 结果
  */
+// 微信 wx.requestSubscribeMessage 单次最多 3 个模板 ID，超过会被忽略/报错。
+// 这里自动按 3 个一组分片顺序请求，合并结果，调用方无需关心数量。
 const requestSubscribeMessage = (tmplIds = []) => {
-  if (!tmplIds.length) return Promise.resolve({})
-  return new Promise((resolve, reject) => {
-    wx.requestSubscribeMessage({
-      tmplIds,
-      success: resolve,
-      fail: (err) => {
-        console.error('[requestSubscribeMessage] error:', err)
-        resolve(err)
-      }
+  const ids = tmplIds.filter(Boolean)
+  if (!ids.length) return Promise.resolve([])
+  const chunks = []
+  for (let i = 0; i < ids.length; i += 3) chunks.push(ids.slice(i, i + 3))
+  return chunks.reduce((p, chunk) => p.then((results) =>
+    new Promise((resolve) => {
+      wx.requestSubscribeMessage({
+        tmplIds: chunk,
+        success: (res) => resolve([...results, res]),
+        fail: (err) => {
+          console.error('[requestSubscribeMessage] error:', err)
+          resolve([...results, err])
+        }
+      })
     })
-  })
+  ), Promise.resolve([]))
 }
 
 module.exports = { call, uploadFile, batch, requestSubscribeMessage }

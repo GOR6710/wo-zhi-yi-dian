@@ -27,7 +27,13 @@ const taskApi = {
   cancel: (taskId, reason) => call('tasks', { action: 'cancel', taskId, reason }),
   getSubmissionHistory: (taskId) => call('tasks', { action: 'getSubmissionHistory', taskId }),
   listByCategory: (category, page = 1, pageSize = 20) => call('tasks', { action: 'listByCategory', category, page, pageSize }),
-  resubmit: (data) => call('tasks', { action: 'resubmit', ...data })
+  resubmit: (data) => call('tasks', { action: 'resubmit', ...data }),
+  // 打卡记录相关操作
+  createCheckin: (taskId, content, images) => call('tasks', { action: 'createCheckin', taskId, content, images }),
+  listCheckinRecordsByTask: (taskId) => call('tasks', { action: 'listCheckinRecordsByTask', taskId }),
+  listCheckinRecordsByUserAndTask: (taskId) => call('tasks', { action: 'listCheckinRecordsByUserAndTask', taskId }),
+  approveCheckin: (recordId, comment) => call('tasks', { action: 'approveCheckin', recordId, comment }),
+  rejectCheckin: (recordId, comment) => call('tasks', { action: 'rejectCheckin', recordId, comment })
 }
 
 // ========== Achievements ==========

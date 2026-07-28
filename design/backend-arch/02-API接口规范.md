@@ -126,7 +126,7 @@ open → in_progress → pending → completed
 | `getDetail` | 全部 | 成就详情 | `{ achievementId }` |
 
 **certify 说明：**
-- `score`：1~5 整数，领导对任务完成质量的评分
+- `score`：1~5 整数，管理者对任务完成质量的评分
 - `comment`：必填，评语
 - 执行后自动：创建成就记录 + 更新任务状态 + 创建积分流水 + 更新用户积分
 

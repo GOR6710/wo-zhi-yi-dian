@@ -38,7 +38,7 @@ function initDB() {
       {
         _id: 'u_001',
         _openid: 'mock_openid_001',
-        nickname: '测试领导',
+        nickname: '测试管理者',
         avatar: '',
         role: 'leader',
         orgId: 'org_001',
@@ -86,6 +86,38 @@ function initDB() {
     ],
     tasks: [
       {
+        _id: 't_000',
+        title: '每日健康打卡',
+        description: '每天早上9点前打卡，记录当天的健康状态，包括体温、饮食、运动等信息',
+        starLevel: 1,
+        pointsReward: 30,
+        category: 'life',
+        difficulty: 1,
+        reward_amount: 0,
+        reward_points: 30,
+        reward_exp: 10,
+        taskType: 'checkin', // 时间打卡任务
+        checkinConfig: {
+          frequency: 'daily',
+          checkinMethod: 'photo',
+          customFrequency: 1,
+          remindTime: '09:00',
+          requiredCheckins: 7
+        },
+        deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+        status: 'open',
+        publisherId: 'u_001',
+        publisherName: '测试管理者',
+        claimerId: null,
+        claimerName: null,
+        claimedAt: null,
+        currentSubmissionId: null,
+        rejectedCount: 0,
+        cancelledAt: null,
+        cancelledReason: '',
+        createdAt: Date.now() - 2 * 24 * 60 * 60 * 1000
+      },
+      {
         _id: 't_001',
         title: '完成产品需求文档V1.0',
         description: '梳理成就银行核心功能，输出完整PRD文档，包含用户流程图和交互说明',
@@ -99,7 +131,7 @@ function initDB() {
         deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
         status: 'open',
         publisherId: 'u_001',
-        publisherName: '测试领导',
+        publisherName: '测试管理者',
         claimerId: null,
         claimerName: null,
         claimedAt: null,
@@ -121,12 +153,12 @@ function initDB() {
         reward_points: 150,
         reward_exp: 30,
         deadline: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
-        status: 'in_progress',
+        status: 'open',
         publisherId: 'u_001',
-        publisherName: '测试领导',
-        claimerId: 'u_002',
-        claimerName: '测试员工',
-        claimedAt: Date.now() - 24 * 60 * 60 * 1000,
+        publisherName: '测试管理者',
+        claimerId: '',
+        claimerName: '',
+        claimedAt: null,
         currentSubmissionId: null,
         rejectedCount: 0,
         cancelledAt: null,
@@ -147,7 +179,7 @@ function initDB() {
         deadline: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
         status: 'open',
         publisherId: 'u_001',
-        publisherName: '测试领导',
+        publisherName: '测试管理者',
         claimerId: null,
         claimerName: null,
         claimedAt: null,
@@ -169,13 +201,13 @@ function initDB() {
         reward_points: 100,
         reward_exp: 20,
         deadline: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-        status: 'pending',
+        status: 'open',
         publisherId: 'u_001',
-        publisherName: '测试领导',
-        claimerId: 'u_002',
-        claimerName: '测试员工',
-        claimedAt: Date.now() - 2 * 24 * 60 * 60 * 1000,
-        currentSubmissionId: 'sub_001',
+        publisherName: '测试管理者',
+        claimerId: '',
+        claimerName: '',
+        claimedAt: null,
+        currentSubmissionId: null,
         rejectedCount: 0,
         cancelledAt: null,
         cancelledReason: '',
@@ -195,7 +227,7 @@ function initDB() {
         deadline: null,
         status: 'completed',
         publisherId: 'u_001',
-        publisherName: '测试领导',
+        publisherName: '测试管理者',
         claimerId: 'u_002',
         claimerName: '测试员工',
         claimedAt: Date.now() - 6 * 24 * 60 * 60 * 1000,
@@ -219,7 +251,7 @@ function initDB() {
         deadline: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString(),
         status: 'in_progress',
         publisherId: 'u_001',
-        publisherName: '测试领导',
+        publisherName: '测试管理者',
         claimerId: 'u_002',
         claimerName: '测试员工',
         claimedAt: Date.now() - 2 * 24 * 60 * 60 * 1000,
@@ -243,7 +275,7 @@ function initDB() {
         deadline: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString(),
         status: 'open',
         publisherId: 'u_001',
-        publisherName: '测试领导',
+        publisherName: '测试管理者',
         claimerId: null,
         claimerName: null,
         claimedAt: null,
@@ -267,7 +299,7 @@ function initDB() {
         deadline: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString(),
         status: 'open',
         publisherId: 'u_001',
-        publisherName: '测试领导',
+        publisherName: '测试管理者',
         claimerId: null,
         claimerName: null,
         claimedAt: null,
@@ -291,7 +323,7 @@ function initDB() {
         deadline: new Date(Date.now() + 1.5 * 24 * 60 * 60 * 1000).toISOString(),
         status: 'open',
         publisherId: 'u_001',
-        publisherName: '测试领导',
+        publisherName: '测试管理者',
         claimerId: null,
         claimerName: null,
         claimedAt: null,
@@ -316,7 +348,7 @@ function initDB() {
         starLevel: 3,
         pointsReward: 150,
         certifierId: 'u_001',
-        certifierName: '测试领导',
+        certifierName: '测试管理者',
         submissionContent: '已输出竞品分析报告，覆盖钉钉、飞书、企业微信的任务模块',
         submissionImages: [],
         certifiedAt: Date.now() - 4 * 24 * 60 * 60 * 1000,
@@ -332,6 +364,44 @@ function initDB() {
         reason: '任务认证通过：完成竞品分析报告',
         taskId: 't_005',
         createdAt: Date.now() - 4 * 24 * 60 * 60 * 1000
+      }
+    ],
+    checkinRecords: [
+      {
+        _id: 'c_001',
+        taskId: 't_000',
+        taskTitle: '每日健康打卡',
+        userId: 'u_002',
+        userName: '测试员工',
+        userAvatar: '',
+        content: '今天感觉很好，体温正常，饮食健康，完成了30分钟晨跑',
+        images: [],
+        checkinDate: getTodayStr(),
+        checkinTime: '08:30',
+        status: 'approved', // pending, approved, rejected
+        reviewComment: '打卡内容完整，符合要求',
+        reviewedAt: Date.now() - 1 * 60 * 60 * 1000,
+        reviewedBy: 'u_001',
+        reviewedByName: '测试管理者',
+        createdAt: Date.now() - 2 * 60 * 60 * 1000
+      },
+      {
+        _id: 'c_002',
+        taskId: 't_000',
+        taskTitle: '每日健康打卡',
+        userId: 'u_002',
+        userName: '测试员工',
+        userAvatar: '',
+        content: '昨天打卡内容',
+        images: [],
+        checkinDate: getYesterdayStr(),
+        checkinTime: '08:45',
+        status: 'approved',
+        reviewComment: '很好，继续保持',
+        reviewedAt: Date.now() - 25 * 60 * 60 * 1000,
+        reviewedBy: 'u_001',
+        reviewedByName: '测试管理者',
+        createdAt: Date.now() - 26 * 60 * 60 * 1000
       }
     ],
     taskSubmissions: [
@@ -380,7 +450,7 @@ function initDB() {
         rejectReason: '缺少环比数据，请补充各季度环比对比',
         rejectedAt: Date.now() - 12 * 60 * 60 * 1000,
         rejectedBy: 'u_001',
-        rejectedByName: '测试领导',
+        rejectedByName: '测试管理者',
         createdAt: Date.now() - 24 * 60 * 60 * 1000
       }
     ],
@@ -458,7 +528,7 @@ function initDB() {
         likes: 12,
         liked_by: ['u_001'],
         comments: [
-          { user_id: 'u_001', nickname: '测试领导', content: '总结得很到位，继续保持！', created_at: Date.now() - 6 * 60 * 60 * 1000 }
+          { user_id: 'u_001', nickname: '测试管理者', content: '总结得很到位，继续保持！', created_at: Date.now() - 6 * 60 * 60 * 1000 }
         ],
         created_at: Date.now() - 20 * 60 * 60 * 1000
       },
@@ -671,6 +741,8 @@ function handleTasks(data, db) {
         reward_amount: Number(data.rewardAmount) || 0,
         reward_points: Number(data.rewardPoints) || data.pointsReward || 0,
         reward_exp: Number(data.rewardExp) || 0,
+        taskType: data.taskType || 'normal', // 任务类型
+        checkinConfig: data.checkinConfig || null, // 时间打卡配置（仅任务类型为checkin时有效）
         approval_status: isApprover ? 'approved' : 'pending',
         deadline: data.deadline ? new Date(data.deadline).toISOString() : null,
         status: 'open',
@@ -691,37 +763,42 @@ function handleTasks(data, db) {
     }
 
     case 'listOpen': {
-      return db.tasks
+      const tasks = db.tasks
         .filter(t => t.status === 'open' && t.publisherId !== currentUser._id)
         .filter(t => (t.approval_status || 'approved') === 'approved')
         .map(t => formatTask(t, db))
+      return { code: 0, data: tasks }
     }
 
     case 'listByCategory': {
       const category = data.category
-      return db.tasks
+      const tasks = db.tasks
         .filter(t => t.status === 'open')
         .filter(t => !category || category === 'all' || (t.category || 'basic') === category)
         .filter(t => (t.approval_status || 'approved') === 'approved')
         .map(t => formatTask(t, db))
+      return { code: 0, data: tasks }
     }
 
     case 'listMine': {
-      return db.tasks
+      const tasks = db.tasks
         .filter(t => t.publisherId === currentUser._id)
         .map(t => formatTask(t, db))
+      return { code: 0, data: tasks }
     }
 
     case 'listClaimed': {
-      return db.tasks
+      const tasks = db.tasks
         .filter(t => t.claimerId === currentUser._id)
         .map(t => formatTask(t, db))
+      return { code: 0, data: tasks }
     }
 
     case 'listPending': {
-      return db.tasks
+      const tasks = db.tasks
         .filter(t => t.status === 'pending' && t.publisherId === currentUser._id)
         .map(t => formatTask(t, db))
+      return { code: 0, data: tasks }
     }
 
     case 'getDetail': {
@@ -1095,6 +1172,15 @@ function formatTask(task, db) {
     if (ach) achievement = formatAchievement(ach)
   }
 
+  // 获取打卡记录（仅时间打卡任务）
+  let checkinRecords = []
+  if (task.taskType === 'checkin') {
+    checkinRecords = (db.checkinRecords || [])
+      .filter(c => c.taskId === task._id)
+      .sort((a, b) => new Date(b.checkinDate + ' ' + b.checkinTime) - new Date(a.checkinDate + ' ' + a.checkinTime))
+      .map(formatCheckinRecord)
+  }
+
   return {
     id: task._id,
     title: task.title,
@@ -1106,6 +1192,9 @@ function formatTask(task, db) {
     rewardAmount: task.reward_amount || task.rewardAmount || 0,
     rewardPoints: task.reward_points || task.rewardPoints || task.pointsReward || 0,
     rewardExp: task.reward_exp || task.rewardExp || 0,
+    taskType: task.taskType || 'normal', // 任务类型
+    checkinConfig: task.checkinConfig || null, // 时间打卡配置
+    checkinRecords, // 打卡记录
     approvalStatus: task.approval_status || 'approved',
     deadline: task.deadline,
     status: task.status,
@@ -1122,6 +1211,139 @@ function formatTask(task, db) {
     submissionHistory,
     achievement,
     createdAt: task.createdAt
+  }
+}
+
+// 格式化打卡记录
+function formatCheckinRecord(record) {
+  return {
+    id: record._id,
+    taskId: record.taskId,
+    taskTitle: record.taskTitle,
+    userId: record.userId,
+    userName: record.userName,
+    userAvatar: record.userAvatar,
+    content: record.content,
+    images: record.images || [],
+    checkinDate: record.checkinDate,
+    checkinTime: record.checkinTime,
+    status: record.status || 'pending', // pending, approved, rejected
+    reviewComment: record.reviewComment || '',
+    reviewedAt: record.reviewedAt || null,
+    reviewedBy: record.reviewedBy || '',
+    reviewedByName: record.reviewedByName || '',
+    createdAt: record.createdAt
+  }
+}
+
+// ========== CheckinRecords 处理 ==========
+function handleCheckinRecords(data, db) {
+  const openid = wx.getStorageSync('mock_openid')
+  if (!openid) throw { code: -1, message: '未登录' }
+  const currentUser = db.users.find(u => u._openid === openid)
+  if (!currentUser) throw { code: -1, message: '用户不存在' }
+
+  switch (data.action) {
+    case 'create': {
+      // 创建打卡记录
+      const { taskId, content, images } = data
+
+      // 检查是否已在今天打卡
+      const today = getTodayStr()
+      const existing = (db.checkinRecords || []).find(c =>
+        c.taskId === taskId &&
+        c.userId === currentUser._id &&
+        c.checkinDate === today
+      )
+      if (existing) {
+        throw { code: -1, message: '今天已经打卡过了' }
+      }
+
+      const record = {
+        _id: genId('c'),
+        taskId: taskId,
+        taskTitle: (db.tasks.find(t => t._id === taskId) || {}).title || '',
+        userId: currentUser._id,
+        userName: currentUser.nickname,
+        userAvatar: currentUser.avatar || '',
+        content: content,
+        images: images || [],
+        checkinDate: today,
+        checkinTime: new Date().toTimeString().slice(0, 5),
+        status: 'pending', // pending, approved, rejected
+        reviewComment: '',
+        reviewedAt: null,
+        reviewedBy: '',
+        reviewedByName: '',
+        createdAt: Date.now()
+      }
+      db.checkinRecords.unshift(record)
+      saveDB(db)
+      return { recordId: record._id, status: record.status }
+    }
+
+    case 'listByTask': {
+      // 获取任务的打卡记录
+      const { taskId } = data
+      return (db.checkinRecords || [])
+        .filter(c => c.taskId === taskId)
+        .sort((a, b) => new Date(b.checkinDate + ' ' + b.checkinTime) - new Date(a.checkinDate + ' ' + a.checkinTime))
+        .map(formatCheckinRecord)
+    }
+
+    case 'listByUserAndTask': {
+      // 获取用户在任务中的打卡记录
+      const { taskId } = data
+      return (db.checkinRecords || [])
+        .filter(c => c.taskId === taskId && c.userId === currentUser._id)
+        .sort((a, b) => new Date(b.checkinDate + ' ' + b.checkinTime) - new Date(a.checkinDate + ' ' + a.checkinTime))
+        .map(formatCheckinRecord)
+    }
+
+    case 'approve': {
+      // 审批通过打卡记录
+      const { recordId, comment } = data
+      const record = (db.checkinRecords || []).find(c => c._id === recordId)
+      if (!record) throw { code: -1, message: '打卡记录不存在' }
+
+      // 只有任务发布者或领导可以审批
+      const task = db.tasks.find(t => t._id === record.taskId)
+      if (!['leader', 'admin'].includes(currentUser.role) && task.publisherId !== currentUser._id) {
+        throw { code: -1, message: '无权审批该打卡记录' }
+      }
+
+      record.status = 'approved'
+      record.reviewComment = comment || ''
+      record.reviewedAt = Date.now()
+      record.reviewedBy = currentUser._id
+      record.reviewedByName = currentUser.nickname
+      saveDB(db)
+      return { status: 'approved' }
+    }
+
+    case 'reject': {
+      // 驳回打卡记录
+      const { recordId, comment } = data
+      const record = (db.checkinRecords || []).find(c => c._id === recordId)
+      if (!record) throw { code: -1, message: '打卡记录不存在' }
+
+      // 只有任务发布者或领导可以审批
+      const task = db.tasks.find(t => t._id === record.taskId)
+      if (!['leader', 'admin'].includes(currentUser.role) && task.publisherId !== currentUser._id) {
+        throw { code: -1, message: '无权审批该打卡记录' }
+      }
+
+      record.status = 'rejected'
+      record.reviewComment = comment || ''
+      record.reviewedAt = Date.now()
+      record.reviewedBy = currentUser._id
+      record.reviewedByName = currentUser.nickname
+      saveDB(db)
+      return { status: 'rejected' }
+    }
+
+    default:
+      throw { code: -1, message: `Unknown checkin action: ${data.action}` }
   }
 }
 
@@ -1378,7 +1600,7 @@ function handleExp(data, db) {
     }
 
     case 'getTeamHeatmap': {
-      if (currentUser.role !== 'leader') throw { code: -1, message: '只有领导可以查看团队热力图' }
+      if (currentUser.role !== 'leader') throw { code: -1, message: '只有管理者可以查看团队热力图' }
       const members = db.users.map(u => ({
         userId: u._id,
         nickname: u.nickname,
@@ -1751,7 +1973,7 @@ function entFormatTask(t) {
     difficulty: t.difficulty || 1,
     status: t.status,
     approvalStatus: t.approval_status || t.approvalStatus || 'approved',
-    publisherName: t.publisher_name || t.publisherName || '领导',
+    publisherName: t.publisher_name || t.publisherName || '管理者',
     publisherDept: t.publisher_dept || t.publisherDept || '总部',
     rewardAmount: t.reward_amount || t.rewardAmount || 0,
     rewardPoints: t.reward_points || t.rewardPoints || 0,
@@ -2260,6 +2482,9 @@ function mockCall(name, data = {}) {
             break
           case 'pvp':
             result = handlePvp(data, db)
+            break
+          case 'checkinRecords':
+            result = handleCheckinRecords(data, db)
             break
           case 'enterprise':
             result = handleEnterprise(data, db)

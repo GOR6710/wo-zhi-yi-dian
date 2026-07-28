@@ -72,7 +72,7 @@ const starText = (level) => {
  * 角色中文
  */
 const roleText = (role) => {
-  return role === 'leader' ? '领导' : '员工'
+  return role === 'leader' ? '管理者' : '员工'
 }
 
 module.exports = {
