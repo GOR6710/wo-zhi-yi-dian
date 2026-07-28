@@ -48,10 +48,56 @@
         <text class="text-secondary">撤销原因：{{task.cancelledReason}}</text>
       </view>
 
+      <!-- 任务类型信息（仅时间打卡任务显示） -->
+      <view wx:if="{{task.taskType === 'checkin'}}" class="divider"></view>
+      <view wx:if="{{task.taskType === 'checkin'}}" class="section-label">打卡任务信息</view>
+      <view wx:if="{{task.taskType === 'checkin'}}" class="checkin-info">
+        <view class="checkin-item">
+          <text class="checkin-label">打卡频率：</text>
+          <text class="checkin-value">{{checkinFrequencyText}}</text>
+        </view>
+        <view class="checkin-item">
+          <text class="checkin-label">打卡方式：</text>
+          <text class="checkin-value">{{task.checkinConfig.checkinMethod === 'photo' ? '拍照上传' : task.checkinConfig.checkinMethod === 'location' ? '定位打卡' : '文字记录'}}</text>
+        </view>
+        <view class="checkin-item">
+          <text class="checkin-label">提醒时间：</text>
+          <text class="checkin-value">{{task.checkinConfig.remindTime}}</text>
+        </view>
+        <view class="checkin-item">
+          <text class="checkin-label">总打卡次数要求：</text>
+          <text class="checkin-value">{{task.checkinConfig.requiredCheckins}}次</text>
+        </view>
+      </view>
+
       <!-- 任务描述 -->
       <view class="divider"></view>
       <view class="section-label">任务描述</view>
       <view class="task-desc-full">{{task.description}}</view>
+    </view>
+  </view>
+
+  <!-- 里程碑进度（V0.1.0） -->
+  <view class="card" wx:if="{{task.milestones && task.milestones.length > 0}}">
+    <view class="flex-between" style="margin-bottom:16rpx;">
+      <view class="section-label" style="margin-bottom:0;">任务里程碑</view>
+      <view class="milestone-count">{{milestoneProgress.completed}}/{{milestoneProgress.total}}</view>
+    </view>
+    <view class="milestone-bar">
+      <view class="milestone-bar__fill" style="width:{{milestoneProgress.percent}}%;"></view>
+    </view>
+    <view class="milestone-list">
+      <view
+        wx:for="{{task.milestones}}"
+        wx:key="order"
+        class="milestone-item {{item.completed ? 'milestone-item--done' : ''}}"
+      >
+        <view class="milestone-dot">{{item.completed ? '✓' : item.order}}</view>
+        <view class="milestone-body">
+          <view class="milestone-title">{{item.title}}</view>
+          <view wx:if="{{item.description}}" class="milestone-desc">{{item.description}}</view>
+        </view>
+      </view>
     </view>
   </view>
 
@@ -77,8 +123,74 @@
     </view>
   </view>
 
-  <!-- 提交历史 -->
-  <view class="card" wx:if="{{task.submissionHistory && task.submissionHistory.length > 0}}">
+  <!-- 打卡记录（仅时间打卡任务显示） -->
+  <view class="card" wx:if="{{task.taskType === 'checkin'}}">
+    <view class="section-label">打卡记录</view>
+    <view class="checkin-list">
+      <view
+        wx:for="{{checkinRecords}}"
+        wx:key="id"
+        class="checkin-record {{item.status === 'approved' ? 'checkin-approved' : item.status === 'rejected' ? 'checkin-rejected' : 'checkin-pending'}}"
+      >
+        <view class="checkin-header flex-between">
+          <view class="checkin-date">{{item.checkinDate}} {{item.checkinTime}}</view>
+          <view class="checkin-status {{item.status}}">{{item.status === 'approved' ? '已通过' : item.status === 'rejected' ? '已驳回' : '待审核'}}</view>
+        </view>
+        <view class="checkin-content">{{item.content}}</view>
+        <view class="checkin-images" wx:if="{{item.images.length > 0}}">
+          <image
+            wx:for="{{item.images}}"
+            wx:for-item="img"
+            wx:key="*this"
+            src="{{img}}"
+            mode="aspectFill"
+            class="checkin-img"
+          ></image>
+        </view>
+        <view class="checkin-review" wx:if="{{item.reviewComment}}">
+          <text class="review-label">{{item.status === 'approved' ? '审核意见：' : '驳回原因：'}}</text>
+          <text class="review-content">{{item.reviewComment}}</text>
+          <text class="reviewer text-secondary"> · {{item.reviewedByName}} {{item.reviewedAt}}</text>
+        </view>
+        <!-- 审核操作按钮（仅领导可见） -->
+        <view class="checkin-actions" wx:if="{{canReviewCheckin && item.status === 'pending'}}">
+          <button class="btn-approve" bindtap="approveCheckin" data-record-id="{{item.id}}">通过</button>
+          <button class="btn-reject" bindtap="rejectCheckin" data-record-id="{{item.id}}">驳回</button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 打卡表单（仅员工可见） -->
+    <view class="checkin-form" wx:if="{{canCheckin}}">
+      <button class="btn-primary" bindtap="toggleCheckinForm">{{showCheckinForm ? '收起打卡' : '添加打卡记录'}}</button>
+      <view class="form-content" wx:if="{{showCheckinForm}}">
+        <textarea
+          class="checkin-input"
+          placeholder="请输入打卡内容"
+          value="{{checkinContent}}"
+          bindinput="onCheckinContentInput"
+          maxlength="500"
+        ></textarea>
+        <view class="image-upload">
+          <button class="btn-upload" bindtap="chooseImage">选择图片</button>
+          <view class="preview-images">
+            <image
+              wx:for="{{checkinImages}}"
+              wx:for-item="img"
+              wx:key="*this"
+              src="{{img}}"
+              mode="aspectFill"
+              class="preview-img"
+            ></image>
+          </view>
+        </view>
+        <button class="btn-submit" bindtap="submitCheckin">提交打卡</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 提交历史（仅结果认证显示） -->
+  <view class="card" wx:if="{{task.taskType !== 'checkin' && task.submissionHistory && task.submissionHistory.length > 0}}">
     <view class="section-label">提交历史</view>
     <view
       wx:for="{{task.submissionHistory}}"
@@ -132,13 +244,24 @@
 
   <!-- 操作按钮 -->
   <view class="page-padded safe-bottom" wx:if="{{showActions}}">
-    <button class="btn-primary" wx:if="{{canClaim}}" bindtap="handleClaim">立即认领</button>
-    <button class="btn-primary" wx:if="{{canSubmit}}" bindtap="goSubmit">提交完成凭证</button>
-    <button class="btn-primary" wx:if="{{canResubmit}}" bindtap="goResubmit">补充材料并重新提交</button>
-    <button class="btn-danger" wx:if="{{canUnclaim}}" bindtap="handleUnclaim" style="margin-top:24rpx;">取消认领</button>
-    <button class="btn-primary" wx:if="{{canCertify}}" bindtap="goCertify">去认证</button>
-    <button class="btn-secondary" wx:if="{{canEdit}}" bindtap="goEdit" style="margin-top:24rpx;">编辑任务</button>
-    <button class="btn-danger" wx:if="{{canCancel}}" bindtap="handleCancel" style="margin-top:24rpx;">撤销任务</button>
+    <!-- 结果认证操作 -->
+    <view wx:if="{{task.taskType !== 'checkin'}}">
+      <button class="btn-primary" wx:if="{{canClaim}}" bindtap="handleClaim">立即认领</button>
+      <button class="btn-primary" wx:if="{{canSubmit}}" bindtap="goSubmit">提交完成凭证</button>
+      <button class="btn-primary" wx:if="{{canResubmit}}" bindtap="goResubmit">补充材料并重新提交</button>
+      <button class="btn-danger" wx:if="{{canUnclaim}}" bindtap="handleUnclaim" style="margin-top:24rpx;">取消认领</button>
+      <button class="btn-primary" wx:if="{{canCertify}}" bindtap="goCertify">去认证</button>
+      <button class="btn-secondary" wx:if="{{canEdit}}" bindtap="goEdit" style="margin-top:24rpx;">编辑任务</button>
+      <button class="btn-danger" wx:if="{{canCancel}}" bindtap="handleCancel" style="margin-top:24rpx;">撤销任务</button>
+    </view>
+
+    <!-- 打卡任务操作 -->
+    <view wx:if="{{task.taskType === 'checkin'}}">
+      <button class="btn-primary" wx:if="{{canClaim}}" bindtap="handleClaim">立即认领</button>
+      <button class="btn-primary" wx:if="{{canUnclaim}}" bindtap="handleUnclaim" style="margin-top:24rpx;">取消认领</button>
+      <button class="btn-secondary" wx:if="{{canEdit}}" bindtap="goEdit" style="margin-top:24rpx;">编辑任务</button>
+      <button class="btn-danger" wx:if="{{canCancel}}" bindtap="handleCancel" style="margin-top:24rpx;">撤销任务</button>
+    </view>
   </view>
 
   <!-- 游客操作引导 -->

@@ -1,5 +1,5 @@
 const { checkLogin, getCurrentUser, requireLogin } = require('../../utils/auth')
-const { taskApi, authApi } = require('../../services/api')
+const { taskApi, authApi, expApi } = require('../../services/api')
 const { TASK_CATEGORIES } = require('../../config/categories')
 
 // V10 分类分组：展示顺序 + 副标题
@@ -60,7 +60,10 @@ Page({
     achievementCount: 0,
     points: 0,
     totalExp: 0,
-    loadedAt: 0
+    loadedAt: 0,
+    // 签到状态
+    signedToday: false,
+    signingIn: false
   },
 
   onLoad() {
@@ -102,7 +105,7 @@ Page({
       role: user.role,
       orgName: user.orgName || '我值一点',
       greeting: `${greeting}，${user.nickname || '同学'}`,
-      roleText: user.role === 'leader' ? '领导' : '员工',
+      roleText: user.role === 'leader' ? '管理者' : '员工',
       nickname: user.nickname || '同学',
       avatarChar: (user.nickname || '值').charAt(0)
     })
@@ -143,12 +146,19 @@ Page({
    */
   fetchTasksByCategory() {
     const category = this.data.activeCategory
+    console.log('fetchTasksByCategory, category:', category, 'isGuest:', this.data.isGuest)
     if (!this.data.isGuest && category !== 'all') {
-      return taskApi.listByCategory(category)
+      return taskApi.listByCategory(category).then(data => {
+        console.log('listByCategory returned:', data)
+        return data
+      })
     }
     return taskApi.listOpen().then(tasks => {
+      console.log('listOpen returned:', tasks)
       if (category === 'all') return tasks
-      return (tasks || []).filter(t => (t.category || 'basic') === category)
+      const filtered = (tasks || []).filter(t => (t.category || 'basic') === category)
+      console.log('filtered tasks:', filtered)
+      return filtered
     })
   },
 
@@ -157,11 +167,16 @@ Page({
    */
   loadPublicTasks() {
     this.setData({ loading: true })
+    console.log('loadPublicTasks, activeCategory:', this.data.activeCategory)
     this.fetchTasksByCategory()
       .then(tasks => {
+        console.log('fetchTasksByCategory returned:', tasks)
         tasks = tasks || []
         // 全部分类下按 V10 分组展示；单分类平铺
         const taskSections = this.data.activeCategory === 'all' ? buildSections(tasks) : []
+        console.log('taskSections:', taskSections)
+        console.log('准备设置 data.tasks，数量:', tasks.length)
+        console.log('tasks 数组内容:', tasks)
         this.setData({
           tasks: this.data.activeCategory === 'all' ? [] : tasks,
           taskSections,
@@ -179,6 +194,21 @@ Page({
   /**
    * 刷新数据：公开任务 + 登录用户专属数据
    */
+  // 加载签到状态
+  loadSignInData() {
+    expApi.getSignInCalendar()
+      .then(res => {
+        if (res) {
+          this.setData({
+            signedToday: res.signedToday || false
+          })
+        }
+      })
+      .catch(err => {
+        console.warn('[loadSignInData] skip:', err.message || err)
+      })
+  },
+
   refreshData() {
     const now = Date.now()
     const stale = !this.data.loadedAt || now - this.data.loadedAt > 30000
@@ -193,6 +223,7 @@ Page({
     if (!stale && !empty) return
 
     this.loadHeaderStats()
+    this.loadSignInData() // 添加加载签到状态
     this.setData({ loading: true })
 
     const mainPromise = this.fetchTasksByCategory()
@@ -288,5 +319,35 @@ Page({
         url: `/pages/achievements/achievements?userId=${user.id}`
       })
     }
+  },
+
+  /**
+   * 签到按钮点击事件（V10）
+   */
+  handleSignIn() {
+    const { expApi } = require('../../services/api')
+    this.setData({ signingIn: true })
+    expApi.signIn()
+      .then(data => {
+        // 由于 cloud.js 的处理，成功时直接返回 data，失败时 reject
+        wx.showToast({
+          title: '签到成功',
+          icon: 'success',
+          duration: 1500
+        })
+        // 更新签到状态
+        this.setData({
+          signedToday: true,
+          signingIn: false
+        })
+      })
+      .catch(err => {
+        console.error('[handleSignIn] error:', err)
+        wx.showToast({
+          title: err.message || '签到失败',
+          icon: 'none'
+        })
+        this.setData({ signingIn: false })
+      })
   }
 })

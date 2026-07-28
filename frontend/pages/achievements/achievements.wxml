@@ -1,15 +1,23 @@
 <!-- pages/achievements/achievements.wxml · 游客优先浏览模式 -->
+<view class="page-content">
+  <!-- 游客引导 -->
+  <view class="guest-login-card" wx:if="{{isGuest}}">
+    <view class="guest-login-icon">🏆</view>
+    <view class="guest-login-title">我的成就</view>
+    <view class="guest-login-desc text-secondary">登录后查看获得的成就、积分和排名</view>
+    <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录查看成就</button>
+  </view>
 
-<!-- 游客引导 -->
-<view class="guest-login-card" wx:if="{{isGuest}}">
-  <view class="guest-login-icon">🏆</view>
-  <view class="guest-login-title">我的成就</view>
-  <view class="guest-login-desc text-secondary">登录后查看获得的成就、积分和排名</view>
-  <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录查看成就</button>
-</view>
-
-<!-- 已登录内容 -->
-<block wx:else>
+  <!-- 已登录内容 -->
+  <block wx:else>
+  <!-- 右上角签到按钮 -->
+  <view
+    class="btn-signin-corner {{signedToday ? 'signed' : ''}} {{signingIn ? 'signing' : ''}}"
+    bindtap="handleSignIn"
+  >
+    <view class="check">{{signedToday ? '✓' : '✎'}}</view>
+    <view class="main-text">{{signedToday ? '已签到' : (signingIn ? '签到中' : '签到')}}</view>
+  </view>
   <!-- 搜索框组件 -->
   <search-component bind:resulttap="onSearchResultTap" />
 
@@ -236,4 +244,5 @@
     </view>
     <view class="share-close" bindtap="closeShareModal">✕</view>
   </view>
+</view>
 </view>

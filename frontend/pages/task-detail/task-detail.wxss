@@ -240,3 +240,282 @@
   font-size: 24rpx;
   color: #9ca3af;
 }
+
+/* 打卡任务信息 */
+.checkin-info {
+  background: var(--color-bg);
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-top: 16rpx;
+}
+
+.checkin-item {
+  margin-bottom: 16rpx;
+  font-size: 28rpx;
+  line-height: 1.6;
+}
+
+.checkin-item:last-child {
+  margin-bottom: 0;
+}
+
+.checkin-label {
+  color: var(--color-text-placeholder);
+  font-weight: 600;
+}
+
+.checkin-value {
+  color: var(--color-text);
+}
+
+/* 打卡记录列表 */
+.checkin-list {
+  margin-top: 16rpx;
+}
+
+.checkin-record {
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid var(--color-border);
+}
+
+.checkin-record:last-child {
+  border-bottom: none;
+}
+
+.checkin-header {
+  margin-bottom: 16rpx;
+}
+
+.checkin-date {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.checkin-status {
+  font-size: 22rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 12rpx;
+  font-weight: 600;
+}
+
+.checkin-status.approved {
+  background: #d1fae5;
+  color: #059669;
+}
+
+.checkin-status.rejected {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.checkin-status.pending {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.checkin-content {
+  font-size: 28rpx;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  margin-bottom: 16rpx;
+}
+
+.checkin-images {
+  display: flex;
+  gap: 16rpx;
+  flex-wrap: wrap;
+  margin-bottom: 16rpx;
+}
+
+.checkin-img {
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 24rpx;
+  background: var(--color-bg);
+}
+
+.checkin-review {
+  font-size: 26rpx;
+  line-height: 1.6;
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--color-border);
+}
+
+.review-label {
+  color: var(--color-text-placeholder);
+  font-weight: 600;
+}
+
+.review-content {
+  color: var(--color-text);
+  margin-right: 8rpx;
+}
+
+.reviewer {
+  font-size: 24rpx;
+  margin-left: 8rpx;
+}
+
+.checkin-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+
+.btn-approve {
+  flex: 1;
+  background: linear-gradient(135deg, #10b981, #34d399);
+  color: white;
+  border-radius: 12rpx;
+  padding: 12rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.btn-reject {
+  flex: 1;
+  background: linear-gradient(135deg, #ef4444, #f87171);
+  color: white;
+  border-radius: 12rpx;
+  padding: 12rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+/* 打卡表单 */
+.checkin-form {
+  margin-top: 24rpx;
+}
+
+.form-content {
+  margin-top: 16rpx;
+  padding: 24rpx;
+  background: var(--color-bg);
+  border-radius: 24rpx;
+}
+
+.checkin-input {
+  width: 100%;
+  min-height: 150rpx;
+  font-size: 28rpx;
+  color: var(--color-text);
+  line-height: 1.6;
+  margin-bottom: 20rpx;
+}
+
+.image-upload {
+  margin-bottom: 20rpx;
+}
+
+.btn-upload {
+  background: var(--color-bg);
+  border: 1rpx dashed var(--color-border);
+  border-radius: 12rpx;
+  padding: 16rpx;
+  font-size: 26rpx;
+  color: var(--color-text-secondary);
+  margin-bottom: 16rpx;
+}
+
+.preview-images {
+  display: flex;
+  gap: 16rpx;
+  flex-wrap: wrap;
+}
+
+.preview-img {
+  width: 150rpx;
+  height: 150rpx;
+  border-radius: 16rpx;
+  background: var(--color-bg);
+}
+
+/* 里程碑进度（V0.1.0） */
+.milestone-count {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.milestone-bar {
+  height: 12rpx;
+  background: var(--color-bg);
+  border-radius: 8rpx;
+  overflow: hidden;
+  margin-bottom: 24rpx;
+}
+
+.milestone-bar__fill {
+  height: 100%;
+  background: linear-gradient(135deg, var(--color-primary), #7c9bff);
+  border-radius: 8rpx;
+  transition: width 0.3s ease;
+}
+
+.milestone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.milestone-item {
+  display: flex;
+  gap: 20rpx;
+  align-items: flex-start;
+}
+
+.milestone-dot {
+  flex-shrink: 0;
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: var(--color-bg);
+  color: var(--color-text-placeholder);
+  font-size: 24rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2rpx solid var(--color-border);
+}
+
+.milestone-item--done .milestone-dot {
+  background: linear-gradient(135deg, var(--color-primary), #7c9bff);
+  color: #fff;
+  border-color: transparent;
+}
+
+.milestone-body {
+  flex: 1;
+  padding-top: 2rpx;
+}
+
+.milestone-title {
+  font-size: 28rpx;
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+.milestone-item--done .milestone-title {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.milestone-desc {
+  font-size: 24rpx;
+  color: var(--color-text-placeholder);
+  line-height: 1.5;
+  margin-top: 4rpx;
+}
+
+.btn-submit {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  border-radius: 12rpx;
+  padding: 16rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  width: 100%;
+}

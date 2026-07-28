@@ -4,6 +4,56 @@ page {
   background: #3b0764;
 }
 
+.page-content {
+  padding-bottom: env(safe-area-inset-bottom);
+  min-height: 100vh;
+  overflow-y: auto;
+  position: relative;
+}
+
+/* ========== 右上角签到按钮 ========== */
+.btn-signin-corner {
+  position: absolute;
+  top: 32rpx;
+  right: 32rpx;
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 24rpx rgba(16, 185, 129, 0.4);
+  transition: transform 0.2s;
+  z-index: 100;
+}
+
+.btn-signin-corner:active {
+  transform: scale(0.95);
+}
+
+.btn-signin-corner.signed {
+  background: linear-gradient(135deg, #34d399, #10b981);
+  box-shadow: 0 8rpx 24rpx rgba(52, 211, 153, 0.35);
+}
+
+.btn-signin-corner.signing {
+  opacity: 0.7;
+}
+
+.btn-signin-corner .check {
+  font-size: 36rpx;
+  line-height: 1;
+}
+
+.btn-signin-corner .main-text {
+  font-size: 16rpx;
+  font-weight: 700;
+  margin-top: 2rpx;
+}
+
 .guest-on-dark {
   background: transparent;
 }
@@ -509,6 +559,13 @@ page {
   margin: 20rpx 0 12rpx;
 }
 
+.note-modal-tip {
+  font-size: 22rpx;
+  color: #9ca3af;
+  margin-top: 8rpx;
+  line-height: 1.4;
+}
+
 .note-picker-value {
   background: #f9fafb;
   border: 2rpx solid #e5e7eb;
@@ -531,6 +588,9 @@ page {
   padding: 24rpx;
   font-size: 26rpx;
   box-sizing: border-box;
+  /* 确保文本输入框可以获得焦点 */
+  pointer-events: auto;
+  z-index: 1000;
 }
 
 .note-img-picker {

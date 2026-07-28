@@ -1,7 +1,7 @@
 const { checkLogin, getCurrentUser, requireLogin } = require('../../utils/auth')
 const { taskApi } = require('../../services/api')
 const { requestSubscribeMessage } = require('../../utils/cloud')
-const { TEMPLATE_REJECTED, TEMPLATE_DEADLINE } = require('../../config/notification')
+const { TEMPLATE_REJECTED, TEMPLATE_DEADLINE, TEMPLATE_CHECKIN_APPROVED, TEMPLATE_CHECKIN_REJECTED } = require('../../config/notification')
 
 Page({
   data: {
@@ -18,6 +18,11 @@ Page({
       accepted: '已通过',
       completed: '已完成'
     },
+    // 打卡任务相关
+    checkinRecords: [],
+    showCheckinForm: false,
+    checkinContent: '',
+    checkinImages: [],
     // 权限控制
     showActions: false,
     canClaim: false,
@@ -26,7 +31,9 @@ Page({
     canCertify: false,
     canResubmit: false,
     canEdit: false,
-    canCancel: false
+    canCancel: false,
+    canCheckin: false,
+    canReviewCheckin: false
   },
 
   onLoad(options) {
@@ -54,6 +61,11 @@ Page({
       this.updateTaskDisplay(task)
       if (!this.data.isGuest) {
         this.checkPermissions(task)
+        // 加载打卡记录（如果是打卡任务）
+        if (task.taskType === 'checkin') {
+          const records = await taskApi.listCheckinRecordsByTask(this.data.taskId)
+          this.setData({ checkinRecords: records })
+        }
       } else {
         this.setData({ showActions: false })
       }
@@ -84,7 +96,38 @@ Page({
       }
     }
 
-    this.setData({ stars, statusInfo, deadlineText })
+    // 处理打卡频率显示文本
+    let checkinFrequencyText = ''
+    if (task.taskType === 'checkin' && task.checkinConfig) {
+      const frequency = task.checkinConfig.frequency
+      if (frequency === 'daily') {
+        checkinFrequencyText = '每日打卡'
+      } else if (frequency === 'weekly') {
+        checkinFrequencyText = '每周打卡'
+      } else if (frequency === 'custom' && task.checkinConfig.customFrequency) {
+        checkinFrequencyText = `每${task.checkinConfig.customFrequency}天打卡`
+      }
+    }
+
+    // 里程碑进度（展示用，completed 由后端里程碑完成状态驱动）
+    let milestoneProgress = null
+    if (task.milestones && task.milestones.length > 0) {
+      const total = task.milestones.length
+      const completed = task.milestones.filter(m => m.completed).length
+      milestoneProgress = {
+        total,
+        completed,
+        percent: total > 0 ? Math.round((completed / total) * 100) : 0
+      }
+    }
+
+    this.setData({
+      stars,
+      statusInfo,
+      deadlineText,
+      checkinFrequencyText,
+      milestoneProgress
+    })
   },
 
   checkPermissions(task) {
@@ -96,21 +139,36 @@ Page({
 
     let canClaim = false, canSubmit = false, canUnclaim = false, canCertify = false
     let canResubmit = false, canEdit = false, canCancel = false
+    let canCheckin = false, canReviewCheckin = false
 
     if (task.status === 'open' && !isPublisher) {
       canClaim = true
     }
-    if (task.status === 'in_progress' && isClaimer) {
-      if (task.rejectedCount > 0) {
-        canResubmit = true
-      } else {
-        canSubmit = true
+
+    if (task.taskType === 'checkin') {
+      // 打卡任务的特殊权限判断
+      if (task.status === 'in_progress' && isClaimer) {
+        canCheckin = true // 员工可以打卡
+        canUnclaim = true
       }
-      canUnclaim = true
+      if (task.status === 'in_progress' && isPublisher) {
+        canReviewCheckin = true // 领导可以审核打卡
+      }
+    } else {
+      // 结果认证任务的权限判断
+      if (task.status === 'in_progress' && isClaimer) {
+        if (task.rejectedCount > 0) {
+          canResubmit = true
+        } else {
+          canSubmit = true
+        }
+        canUnclaim = true
+      }
+      if (task.status === 'pending' && isPublisher) {
+        canCertify = true
+      }
     }
-    if (task.status === 'pending' && isPublisher) {
-      canCertify = true
-    }
+
     if (task.status === 'open' && isPublisher) {
       canEdit = true
     }
@@ -119,8 +177,9 @@ Page({
     }
 
     this.setData({
-      showActions: canClaim || canSubmit || canUnclaim || canCertify || canResubmit || canEdit || canCancel,
-      canClaim, canSubmit, canUnclaim, canCertify, canResubmit, canEdit, canCancel
+      showActions: canClaim || canSubmit || canUnclaim || canCertify || canResubmit || canEdit || canCancel || canCheckin || canReviewCheckin,
+      canClaim, canSubmit, canUnclaim, canCertify, canResubmit, canEdit, canCancel,
+      canCheckin, canReviewCheckin
     })
   },
 
@@ -222,6 +281,93 @@ Page({
         }
       }
     })
+  },
+
+  previewImage(e) {
+    const url = e.currentTarget.dataset.url
+    const submission = this.data.task.submission
+    wx.previewImage({
+      current: url,
+      urls: submission ? submission.images : []
+    })
+  },
+
+  // ========== 打卡相关方法 ==========
+  toggleCheckinForm() {
+    this.setData({ showCheckinForm: !this.data.showCheckinForm })
+  },
+
+  onCheckinContentInput(e) {
+    this.setData({ checkinContent: e.detail.value })
+  },
+
+  chooseImage() {
+    wx.chooseMedia({
+      count: 3,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      success: (res) => {
+        const images = res.tempFiles.map(file => file.tempFilePath)
+        this.setData({ checkinImages: images })
+      }
+    })
+  },
+
+  async submitCheckin() {
+    if (!this.data.checkinContent.trim() && this.data.checkinImages.length === 0) {
+      wx.showToast({ title: '请填写打卡内容', icon: 'none' })
+      return
+    }
+
+    try {
+      wx.showLoading({ title: '打卡中...' })
+      await taskApi.createCheckin(this.data.taskId, this.data.checkinContent, this.data.checkinImages)
+      wx.hideLoading()
+      wx.showToast({ title: '打卡成功', icon: 'success' })
+      this.setData({
+        showCheckinForm: false,
+        checkinContent: '',
+        checkinImages: []
+      })
+      // 打卡提交后，引导用户授权「打卡审核结果」订阅消息（模板 ID 填好后生效）
+      requestSubscribeMessage([TEMPLATE_CHECKIN_APPROVED, TEMPLATE_CHECKIN_REJECTED].filter(Boolean))
+      // 重新加载任务和打卡记录
+      this.loadTask()
+    } catch (err) {
+      wx.hideLoading()
+      console.error('[submitCheckin] error:', err)
+      wx.showToast({ title: '打卡失败', icon: 'none' })
+    }
+  },
+
+  async approveCheckin(recordId, comment) {
+    try {
+      wx.showLoading({ title: '审核中...' })
+      await taskApi.approveCheckin(recordId, comment)
+      wx.hideLoading()
+      wx.showToast({ title: '审核通过', icon: 'success' })
+      // 重新加载任务和打卡记录
+      this.loadTask()
+    } catch (err) {
+      wx.hideLoading()
+      console.error('[approveCheckin] error:', err)
+      wx.showToast({ title: '审核失败', icon: 'none' })
+    }
+  },
+
+  async rejectCheckin(recordId, comment) {
+    try {
+      wx.showLoading({ title: '审核中...' })
+      await taskApi.rejectCheckin(recordId, comment)
+      wx.hideLoading()
+      wx.showToast({ title: '已驳回', icon: 'success' })
+      // 重新加载任务和打卡记录
+      this.loadTask()
+    } catch (err) {
+      wx.hideLoading()
+      console.error('[rejectCheckin] error:', err)
+      wx.showToast({ title: '审核失败', icon: 'none' })
+    }
   },
 
   previewImage(e) {

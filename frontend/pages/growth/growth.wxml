@@ -1,14 +1,22 @@
 <!-- pages/growth/growth.wxml · V0.1.0 成长中心（对齐 V10 设计） -->
+<view class="page-content">
+  <!-- 游客引导 -->
+  <view class="guest-login-card guest-on-dark" wx:if="{{isGuest}}">
+    <view class="guest-login-icon">📈</view>
+    <view class="guest-login-title" style="color:#fff;">成长中心</view>
+    <view class="guest-login-desc" style="color:rgba(255,255,255,0.7);">登录后查看成长雷达、学习任务与值分明细</view>
+    <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录</button>
+  </view>
 
-<!-- 游客引导 -->
-<view class="guest-login-card guest-on-dark" wx:if="{{isGuest}}">
-  <view class="guest-login-icon">📈</view>
-  <view class="guest-login-title" style="color:#fff;">成长中心</view>
-  <view class="guest-login-desc" style="color:rgba(255,255,255,0.7);">登录后查看成长雷达、学习任务与值分明细</view>
-  <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录</button>
-</view>
-
-<block wx:else>
+  <block wx:else>
+  <!-- 右上角签到按钮 -->
+  <view
+    class="btn-signin-corner {{signedToday ? 'signed' : ''}} {{signingIn ? 'signing' : ''}}"
+    bindtap="handleSignIn"
+  >
+    <view class="check">{{signedToday ? '✓' : '✎'}}</view>
+    <view class="main-text">{{signedToday ? '已签到' : (signingIn ? '签到中' : '签到')}}</view>
+  </view>
   <!-- 搜索框组件 -->
   <search-component bind:resulttap="onSearchResultTap" />
 
@@ -163,7 +171,7 @@
       <view class="note-modal-close" bindtap="closeNoteModal">✕</view>
     </view>
 
-    <view class="note-modal-label">关联学习任务（可选，关联奖励 +8 成长值）</view>
+    <view class="note-modal-label">关联学习任务（可选）</view>
     <picker
       class="note-picker"
       mode="selector"
@@ -174,6 +182,7 @@
     >
       <view class="note-picker-value">{{learnTaskPickerList[noteTaskIndex].title}}</view>
     </picker>
+    <view class="note-modal-tip">💡 关联任务的学习笔记会获得 8 成长值的奖励</view>
 
     <view class="note-modal-label">笔记内容</view>
     <textarea
@@ -182,6 +191,7 @@
       maxlength="2000"
       value="{{noteContent}}"
       bindinput="onNoteInput"
+      auto-height
     ></textarea>
 
     <view class="note-modal-label">图片（最多 3 张，可选）</view>
@@ -200,3 +210,4 @@
 </view>
 
 <privacy-popup id="privacy-popup" />
+</view>

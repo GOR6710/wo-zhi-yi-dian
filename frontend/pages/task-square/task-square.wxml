@@ -43,9 +43,17 @@
         <view class="v10-stat-l">📚 值分</view>
       </view>
     </view>
+    <!-- 右上角签到按钮 -->
+    <view
+      class="btn-signin-corner {{signedToday ? 'signed' : ''}} {{signingIn ? 'signing' : ''}}"
+      bindtap="handleSignIn"
+    >
+      <view class="check">{{signedToday ? '✓' : '✎'}}</view>
+      <view class="main-text">{{signedToday ? '已签到' : (signingIn ? '签到中' : '签到')}}</view>
+    </view>
   </view>
 
-  <!-- 领导操作栏 -->
+  <!-- 管理者操作栏 -->
   <view class="action-bar" wx:if="{{!isGuest && role === 'leader'}}">
     <view class="action-card card-tap" bindtap="goCreateTask">
       <view class="action-value action-value--primary">+</view>
@@ -127,7 +135,7 @@
     wx:if="{{!loading && tasks.length === 0 && taskSections.length === 0}}"
     icon="任"
     text="{{activeCategory !== 'all' ? '该分类下暂无任务' : '暂无开放任务'}}"
-    subText="{{isGuest ? '登录后可发布或认领任务' : (role === 'leader' ? '点击上方「发布任务」创建' : '请等待领导发布新任务')}}"
+    subText="{{isGuest ? '登录后可发布或认领任务' : (role === 'leader' ? '点击上方「发布任务」创建' : '请等待管理者发布新任务')}}"
   ></empty-state>
 
   <!-- 加载骨架屏 -->

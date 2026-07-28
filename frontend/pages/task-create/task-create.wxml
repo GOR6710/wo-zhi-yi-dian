@@ -13,6 +13,26 @@
       <input class="input-field" placeholder="如：本月签下 10 个新客户" value="{{form.title}}" bindinput="onInput" data-field="title" maxlength="50" />
     </view>
 
+    <!-- 任务类型 -->
+    <view class="input-group">
+      <text class="input-label">任务类型 <text class="required">*</text></text>
+      <view class="task-type-picker">
+        <view
+          wx:for="{{taskTypes}}"
+          wx:key="code"
+          class="task-type-option {{item.code === form.taskType ? 'task-type-active' : ''}}"
+          data-value="{{item.code}}"
+          bindtap="pickTaskType"
+        >
+          <view class="task-type-emoji">{{item.emoji}}</view>
+          <view class="task-type-info">
+            <view class="task-type-name">{{item.name}}</view>
+            <view class="task-type-desc">{{item.desc}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
     <!-- 任务分类 -->
     <view class="input-group">
       <text class="input-label">任务分类 <text class="required">*</text></text>
@@ -24,6 +44,87 @@
           data-value="{{item.code}}"
           bindtap="pickCategory"
         >{{item.emoji}} {{item.short}}</view>
+      </view>
+    </view>
+
+    <!-- 时间打卡任务配置（仅当选择时间打卡时显示） -->
+    <view class="checkin-config-card" wx:if="{{form.taskType === 'checkin'}}">
+      <view class="checkin-config-title">⏰ 打卡任务配置</view>
+
+      <!-- 打卡频率 -->
+      <view class="input-group">
+        <text class="input-label">打卡频率 <text class="required">*</text></text>
+        <view class="checkin-frequency-picker">
+          <view
+            wx:for="{{checkinFrequencies}}"
+            wx:key="code"
+            class="checkin-frequency-option {{item.code === form.checkinConfig.frequency ? 'checkin-frequency-active' : ''}}"
+            data-value="{{item.code}}"
+            bindtap="pickCheckinFrequency"
+          >
+            <view class="checkin-frequency-name">{{item.name}}</view>
+            <view class="checkin-frequency-desc">{{item.desc}}</view>
+          </view>
+        </view>
+        <!-- 自定义频率输入 -->
+        <view class="custom-frequency-input" wx:if="{{form.checkinConfig.frequency === 'custom'}}">
+          <input
+            class="input-field"
+            type="number"
+            placeholder="请输入打卡间隔（天）"
+            value="{{form.checkinConfig.customFrequency}}"
+            bindinput="onCheckinConfigInput"
+            data-field="customFrequency"
+            min="1"
+            max="30"
+          />
+          <text class="custom-frequency-unit">天</text>
+        </view>
+      </view>
+
+      <!-- 总打卡次数要求 -->
+      <view class="input-group">
+        <text class="input-label">总打卡次数 <text class="required">*</text></text>
+        <input
+          class="input-field"
+          type="number"
+          placeholder="请输入总打卡次数"
+          value="{{form.checkinConfig.requiredCheckins}}"
+          bindinput="onCheckinConfigInput"
+          data-field="requiredCheckins"
+          min="1"
+          max="100"
+        />
+        <view class="input-hint">完成所有打卡次数后任务才算完成</view>
+      </view>
+
+      <!-- 打卡方式 -->
+      <view class="input-group">
+        <text class="input-label">打卡方式 <text class="required">*</text></text>
+        <view class="checkin-method-picker">
+          <view
+            wx:for="{{checkinMethods}}"
+            wx:key="code"
+            class="checkin-method-option {{item.code === form.checkinConfig.checkinMethod ? 'checkin-method-active' : ''}}"
+            data-value="{{item.code}}"
+            bindtap="pickCheckinMethod"
+          >
+            <view class="checkin-method-name">{{item.name}}</view>
+            <view class="checkin-method-desc">{{item.desc}}</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 打卡提醒时间 -->
+      <view class="input-group">
+        <text class="input-label">提醒时间</text>
+        <picker mode="time" value="{{form.checkinConfig.remindTime}}" bindchange="onCheckinConfigInput" data-field="remindTime">
+          <view class="input-field date-display">
+            <text wx:if="{{form.checkinConfig.remindTime}}">{{form.checkinConfig.remindTime}}</text>
+            <text wx:else style="color:var(--color-text-placeholder);">选择提醒时间</text>
+          </view>
+        </picker>
+        <view class="input-hint">每天会在该时间提醒您打卡</view>
       </view>
     </view>
 

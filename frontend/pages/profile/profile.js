@@ -40,6 +40,7 @@ Page({
     consecutiveDays: 0,
     // 签到数据
     signedToday: false,
+    signingIn: false,
     weekDays: [],        // 本周签到状态
     // 战绩数据
     publishedCount: 0,
@@ -89,7 +90,7 @@ Page({
 
     this.setData({
       user,
-      roleText: user.role === 'leader' ? '领导' : '员工',
+      roleText: user.role === 'leader' ? '管理者' : '员工',
       level,
       title,
       currentExp,
@@ -368,7 +369,7 @@ Page({
     const newRole = this.data.user.role === 'leader' ? 'employee' : 'leader'
     wx.showModal({
       title: '切换角色',
-      content: `确定切换为${newRole === 'leader' ? '领导' : '员工'}角色？`,
+      content: `确定切换为${newRole === 'leader' ? '管理者' : '员工'}角色？`,
       success: async (res) => {
         if (!res.confirm) return
         try {
@@ -417,5 +418,40 @@ Page({
         url: `/pages/achievements/achievements?userId=${user.id}`
       })
     }
+  },
+
+  /**
+   * 签到按钮点击事件（V10）
+   */
+  handleSignIn() {
+    this.setData({ signingIn: true })
+    expApi.signIn()
+      .then(res => {
+        if (res.code === 0) {
+          wx.showToast({
+            title: '签到成功',
+            icon: 'success'
+          })
+          this.setData({
+            signedToday: true,
+            signingIn: false
+          })
+          this.refreshData()
+        } else {
+          wx.showToast({
+            title: res.message || '签到失败',
+            icon: 'none'
+          })
+          this.setData({ signingIn: false })
+        }
+      })
+      .catch(err => {
+        console.error('[handleSignIn] error:', err)
+        wx.showToast({
+          title: '签到失败',
+          icon: 'none'
+        })
+        this.setData({ signingIn: false })
+      })
   }
 })

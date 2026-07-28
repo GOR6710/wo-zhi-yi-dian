@@ -3,8 +3,8 @@
 const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
 const { taskApi, pointApi } = require('../../services/api')
 const { requestSubscribeMessage } = require('../../utils/cloud')
-const { TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_DEADLINE, TEMPLATE_REJECTED } = require('../../config/notification')
-const { CREATABLE_CATEGORIES } = require('../../config/categories')
+const { TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_DEADLINE, TEMPLATE_REJECTED, TEMPLATE_CHECKIN_SUBMITTED } = require('../../config/notification')
+const { CREATABLE_CATEGORIES, TASK_TYPES, CHECKIN_FREQUENCIES, CHECKIN_METHODS } = require('../../config/categories')
 
 // V10 悬赏星级（基础悬赏金）
 const BOUNTY_TIERS = [
@@ -29,13 +29,22 @@ Page({
       description: '',
       requirement: '',
       category: 'basic',
+      taskType: 'normal',  // normal=结果认证, checkin=时间打卡
       starLevel: 3,
       difficulty: 2,
       pointsReward: 100,
       rewardExp: 30,
       bountyTier: 0,       // 0=无悬赏 1/2/3=V10 悬赏星级
       bountyBonus: 0,      // 积分兑换提升百分比 0/5/10
-      deadline: ''
+      deadline: '',
+      // 时间打卡任务配置
+      checkinConfig: {
+        frequency: 'daily', // daily=每日, weekly=每周, custom=自定义
+        checkinMethod: 'photo', // photo=拍照上传, location=定位打卡, note=文字记录
+        customFrequency: 1, // 自定义打卡间隔（天）
+        remindTime: '09:00', // 打卡提醒时间
+        requiredCheckins: 7 // 总打卡次数要求
+      }
     },
     milestones: [''],      // 里程碑节点（1-5 个）
     bountyTiers: BOUNTY_TIERS,
@@ -43,6 +52,9 @@ Page({
     finalRewardAmountText: '0',   // 提升后悬赏金（展示用）
     userPoints: 0,
     categories: CREATABLE_CATEGORIES,
+    taskTypes: TASK_TYPES,
+    checkinFrequencies: CHECKIN_FREQUENCIES,
+    checkinMethods: CHECKIN_METHODS,
     difficultyOptions: [
       { value: 1, label: '简单', desc: '轻松完成' },
       { value: 2, label: '标准', desc: '需要投入' },
@@ -130,6 +142,23 @@ Page({
 
   pickCategory(e) {
     this.setData({ 'form.category': e.currentTarget.dataset.value })
+  },
+
+  pickTaskType(e) {
+    this.setData({ 'form.taskType': e.currentTarget.dataset.value })
+  },
+
+  pickCheckinFrequency(e) {
+    this.setData({ 'form.checkinConfig.frequency': e.currentTarget.dataset.value })
+  },
+
+  pickCheckinMethod(e) {
+    this.setData({ 'form.checkinConfig.checkinMethod': e.currentTarget.dataset.value })
+  },
+
+  onCheckinConfigInput(e) {
+    const field = e.currentTarget.dataset.field
+    this.setData({ [`form.checkinConfig.${field}`]: e.detail.value })
   },
 
   pickStar(e) {
@@ -296,9 +325,13 @@ Page({
           title: isApprover ? '发布成功' : '已提交，待企业审批',
           icon: 'none'
         })
-        // 领导发布任务时引导开启被认领/提交提醒
+        // 管理者发布任务时引导开启被认领/提交提醒
         if (isApprover) {
-          requestSubscribeMessage([TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_DEADLINE].filter(Boolean))
+          // 单次最多 3 个模板：打卡任务用「打卡提交」替换「结果提交」
+          const approverTmplIds = this.data.form.taskType === 'checkin'
+            ? [TEMPLATE_CLAIMED, TEMPLATE_CHECKIN_SUBMITTED, TEMPLATE_DEADLINE]
+            : [TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_DEADLINE]
+          requestSubscribeMessage(approverTmplIds.filter(Boolean))
         } else {
           // 员工提交审批时引导订阅审批结果通知（驳回/通过）
           requestSubscribeMessage([TEMPLATE_REJECTED, TEMPLATE_DEADLINE].filter(Boolean))

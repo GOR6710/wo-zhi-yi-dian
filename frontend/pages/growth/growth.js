@@ -39,7 +39,10 @@ Page({
     noteTaskIndex: 0,        // 0 = 不关联
     learnTaskPickerList: [{ id: '', title: '不关联（记为自由笔记）' }],
     submittingNote: false,
-    loadedAt: 0
+    loadedAt: 0,
+    // 签到状态
+    signedToday: false,
+    signingIn: false
   },
 
   onLoad() {
@@ -63,12 +66,28 @@ Page({
     }
   },
 
+  // 加载签到状态
+  loadSignInData() {
+    expApi.getSignInCalendar()
+      .then(res => {
+        if (res) {
+          this.setData({
+            signedToday: res.signedToday || false
+          })
+        }
+      })
+      .catch(err => {
+        console.warn('[loadSignInData] skip:', err.message || err)
+      })
+  },
+
   refreshData(force = false) {
     const now = Date.now()
     const stale = !this.data.loadedAt || now - this.data.loadedAt > 30000
     if (!force && !stale) return Promise.resolve()
 
     this.setData({ loading: true })
+    this.loadSignInData() // 添加加载签到状态
 
     // 核心：用户统计（雷达 + 阶段 + 勋章）
     const statsP = authApi.getStats().catch(err => {
@@ -445,5 +464,33 @@ Page({
         url: `/pages/achievements/achievements?userId=${user.id}`
       })
     }
+  },
+
+  /**
+   * 签到按钮点击事件（V10）
+   */
+  handleSignIn() {
+    this.setData({ signingIn: true })
+    expApi.signIn()
+      .then(res => {
+        // 由于 cloud.js 的处理，成功时直接返回 data，失败时 reject
+        wx.showToast({
+          title: '签到成功',
+          icon: 'success'
+        })
+        this.setData({
+          signedToday: true,
+          signingIn: false
+        })
+        this.refreshData()
+      })
+      .catch(err => {
+        console.error('[handleSignIn] error:', err)
+        wx.showToast({
+          title: err.message || '签到失败',
+          icon: 'none'
+        })
+        this.setData({ signingIn: false })
+      })
   }
 })

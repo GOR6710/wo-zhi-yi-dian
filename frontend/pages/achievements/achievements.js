@@ -1,5 +1,5 @@
 const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
-const { achievementApi, pointApi, taskApi, authApi, notesApi, medalApi, reportApi } = require('../../services/api')
+const { achievementApi, pointApi, taskApi, authApi, notesApi, medalApi, reportApi, expApi } = require('../../services/api')
 const { MEDALS, MATERIAL_MEDALS, STARTER_TASKS, STARTER_MEDALS, withUnlockState } = require('../../config/growth')
 const { timeAgo } = require('../../utils/format')
 const BACKEND_STATUS = require('../../config/backend-status')
@@ -59,7 +59,10 @@ Page({
     // V0.1.0 我的成长报告
     report: null,
     loading: true,
-    loadedAt: 0
+    loadedAt: 0,
+    // 签到状态
+    signedToday: false,
+    signingIn: false
   },
 
   onLoad(options) {
@@ -97,6 +100,21 @@ Page({
     }
   },
 
+  // 加载签到状态
+  loadSignInData() {
+    expApi.getSignInCalendar()
+      .then(res => {
+        if (res) {
+          this.setData({
+            signedToday: res.signedToday || false
+          })
+        }
+      })
+      .catch(err => {
+        console.warn('[loadSignInData] skip:', err.message || err)
+      })
+  },
+
   refreshData(force = false) {
     const now = Date.now()
     const stale = !this.data.loadedAt || now - this.data.loadedAt > 30000
@@ -104,6 +122,7 @@ Page({
     if (!force && !stale && !empty) return Promise.resolve()
 
     this.setData({ loading: true })
+    this.loadSignInData() // 添加加载签到状态
 
     // 根据是否有 userId 参数来决定加载当前用户还是目标用户的数据
     if (this.data.userId) {
@@ -152,64 +171,65 @@ Page({
         notesApi.listMine(1, 3).catch(err => { console.warn('[achievements] notes:', err.message || err); return { list: [], total: 0 } })
       ])
         .then(async ([achievements, pointsData, claimedTasks, stats, notesRes]) => {
-        const claimedCount = (claimedTasks || []).length
-        const completionRate = claimedCount > 0
-          ? Math.round((achievements || []).length / claimedCount * 100)
-          : 0
+          const claimedCount = (claimedTasks || []).length
+          const completionRate = claimedCount > 0
+            ? Math.round((achievements || []).length / claimedCount * 100)
+            : 0
 
-        const update = {
-          achievements,
-          points: pointsData.points || 0,
-          claimedCount,
-          completionRate,
-          loadedAt: now,
-          loading: false
-        }
+          const update = {
+            achievements,
+            points: pointsData.points || 0,
+            claimedCount,
+            completionRate,
+            loadedAt: now,
+            loading: false
+          }
 
-        // 用户统计（勋章/启程任务共用）
-        const user = getCurrentUser() || {}
-        const medalStats = stats ? {
-          totalSignIns: stats.totalSignIns || 0,
-          consecutiveDays: stats.consecutiveDays || 0,
-          achievementCount: stats.achievementCount || 0,
-          claimedCount: stats.claimedCount || 0,
-          noteCount: (notesRes && notesRes.total) || 0,
-          level: stats.level || 1,
-          points: stats.points || 0,
-          pvpWins: stats.pvpWins || 0,
-          hasProfile: (user.nickname && user.nickname !== '新用户' && user.nickname !== '未设置昵称') ? 1 : 0
-        } : null
+          // 用户统计（勋章/启程任务共用）
+          const user = getCurrentUser() || {}
+          const medalStats = stats ? {
+            totalSignIns: stats.totalSignIns || 0,
+            consecutiveDays: stats.consecutiveDays || 0,
+            achievementCount: stats.achievementCount || 0,
+            claimedCount: stats.claimedCount || 0,
+            noteCount: (notesRes && notesRes.total) || 0,
+            level: stats.level || 1,
+            points: stats.points || 0,
+            pvpWins: stats.pvpWins || 0,
+            hasProfile: (user.nickname && user.nickname !== '新用户' && user.nickname !== '未设置昵称') ? 1 : 0
+          } : null
 
-        // 启程任务（新手引导）
-        if (medalStats) {
-          const starterTasks = STARTER_TASKS.map(t => ({
-            ...t,
-            done: (medalStats[t.condition.type] || 0) >= t.condition.value
-          }))
-          update.starterTasks = starterTasks
-          update.starterDoneCount = starterTasks.filter(t => t.done).length
-        }
+          // 启程任务（新手引导）
+          if (medalStats) {
+            const starterTasks = STARTER_TASKS.map(t => ({
+              ...t,
+              done: (medalStats[t.condition.type] || 0) >= t.condition.value
+            }))
+            update.starterTasks = starterTasks
+            update.starterDoneCount = starterTasks.filter(t => t.done).length
+          }
 
-        // 勋章墙 + 实体奖牌（双通道 + 新手勋章前置）
-        await this.loadMedals(stats, notesRes, update, medalStats)
+          // 勋章墙 + 实体奖牌（双通道 + 新手勋章前置）
+          await this.loadMedals(stats, notesRes, update, medalStats)
 
-        // 我的笔记
-        update.notes = ((notesRes && notesRes.list) || []).map(n => ({
-          ...n,
-          timeText: timeAgo(n.createdAt)
-        })).slice(0, 3) // 只显示最新3条
-        update.noteTotal = (notesRes && notesRes.total) || 0
+          // 我的笔记
+          update.notes = ((notesRes && notesRes.list) || []).map(n => ({
+            ...n,
+            timeText: timeAgo(n.createdAt)
+          })).slice(0, 3) // 只显示最新3条
+          update.noteTotal = (notesRes && notesRes.total) || 0
 
-        this.setData(update)
-        this.drawTree()
+          this.setData(update)
+          this.drawTree()
 
-        // 我的成长报告（独立通道，失败静默）
-        this.loadReport()
-      })
-      .catch(err => {
-        console.error('[refreshData] error:', err)
-        this.setData({ loading: false })
-      })
+          // 我的成长报告（独立通道，失败静默）
+          this.loadReport()
+        })
+        .catch(err => {
+          console.error('[refreshData] error:', err)
+          this.setData({ loading: false })
+        })
+    }
   },
 
   // ========== 勋章墙（新手勋章前置 + 后端 12 枚） ==========
@@ -728,6 +748,35 @@ Page({
         url: `/pages/achievements/achievements?userId=${user.id}`
       })
     }
-  }
+  },
+
+  /**
+   * 签到按钮点击事件（V10）
+   */
+  handleSignIn() {
+    const { expApi } = require('../../services/api')
+    this.setData({ signingIn: true })
+    expApi.signIn()
+      .then(data => {
+        // 由于 cloud.js 的处理，成功时直接返回 data，失败时 reject
+        wx.showToast({
+          title: '签到成功',
+          icon: 'success',
+          duration: 1500
+        })
+        // 更新签到状态
+        this.setData({
+          signedToday: true,
+          signingIn: false
+        })
+      })
+      .catch(err => {
+        console.error('[handleSignIn] error:', err)
+        wx.showToast({
+          title: err.message || '签到失败',
+          icon: 'none'
+        })
+        this.setData({ signingIn: false })
+      })
   }
 })
