@@ -42,7 +42,7 @@
     <view class="role-options">
       <view class="role-option {{selectedRole === 'leader' ? 'role-active' : ''}}" bindtap="selectRole" data-role="leader">
         <view class="role-icon">领</view>
-        <view class="role-label">领导</view>
+        <view class="role-label">管理者</view>
         <view class="role-desc-sm text-secondary">发布任务、认证成就</view>
       </view>
       <view class="role-option {{selectedRole === 'employee' ? 'role-active' : ''}}" bindtap="selectRole" data-role="employee">

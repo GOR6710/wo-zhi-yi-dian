@@ -1,5 +1,11 @@
 /* pages/signin/signin.wxss · V0.1.0 签到页（对齐 V10 设计） */
 
+.page-content {
+  padding-bottom: env(safe-area-inset-bottom);
+  min-height: 100vh;
+  overflow-y: auto;
+}
+
 /* ========== 搜索框 ========== */
 .search-section {
   padding: 24rpx 32rpx;
@@ -191,13 +197,16 @@
   text-align: right;
 }
 
-/* ========== 右上角签到按钮 ========== */
-.btn-signin-corner {
-  position: absolute;
-  top: 32rpx;
-  right: 32rpx;
-  width: 80rpx;
-  height: 80rpx;
+/* ========== 中央签到按钮区域 ========== */
+.signin-btn-section {
+  padding: 48rpx 32rpx 32rpx;
+  text-align: center;
+  background: #fff;
+}
+
+.btn-signin-circle {
+  width: 240rpx;
+  height: 240rpx;
   border-radius: 50%;
   background: linear-gradient(135deg, #10b981, #059669);
   color: #fff;
@@ -205,32 +214,52 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8rpx 24rpx rgba(16, 185, 129, 0.4);
+  margin: 0 auto;
+  box-shadow: 0 16rpx 48rpx rgba(16, 185, 129, 0.4);
   transition: transform 0.2s;
+  position: relative;
 }
 
-.btn-signin-corner:active {
+.btn-signin-circle::after {
+  content: '';
+  position: absolute;
+  top: -16rpx;
+  left: -16rpx;
+  right: -16rpx;
+  bottom: -16rpx;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.15);
+  z-index: -1;
+}
+
+.btn-signin-circle:active {
   transform: scale(0.95);
 }
 
-.btn-signin-corner.signed {
+.btn-signin-circle.signed {
   background: linear-gradient(135deg, #34d399, #10b981);
-  box-shadow: 0 8rpx 24rpx rgba(52, 211, 153, 0.35);
+  box-shadow: 0 16rpx 48rpx rgba(52, 211, 153, 0.35);
 }
 
-.btn-signin-corner.signing {
+.btn-signin-circle.signing {
   opacity: 0.7;
 }
 
-.btn-signin-corner .check {
-  font-size: 36rpx;
+.btn-signin-circle .check {
+  font-size: 72rpx;
   line-height: 1;
 }
 
-.btn-signin-corner .main-text {
-  font-size: 16rpx;
+.btn-signin-circle .main-text {
+  font-size: 30rpx;
   font-weight: 700;
-  margin-top: 2rpx;
+  margin-top: 8rpx;
+}
+
+.btn-signin-circle .sub-text {
+  font-size: 20rpx;
+  opacity: 0.9;
+  margin-top: 4rpx;
 }
 
 /* ========== 连续签到天数 ========== */

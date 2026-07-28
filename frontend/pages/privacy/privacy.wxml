@@ -28,7 +28,7 @@
           </view>
           <view class="info-item">
             <text class="info-label">3. 角色信息</text>
-            <text class="info-desc">您选择的身份角色（领导/员工），用于为您提供对应的功能权限和操作界面。</text>
+            <text class="info-desc">您选择的身份角色（管理者/员工），用于为您提供对应的功能权限和操作界面。</text>
           </view>
           <view class="info-item">
             <text class="info-label">4. 任务与成就数据</text>
@@ -197,7 +197,7 @@
     <view class="section">
       <view class="section-title">四、任务与积分</view>
       <view class="section-body">
-        <text>1. 任务由具有"领导"角色的用户发布，由"员工"角色的用户认领和执行。</text>
+        <text>1. 任务由具有"管理者"角色的用户发布，由"员工"角色的用户认领和执行。</text>
         <text>2. 任务提交后由发布者认证，认证通过后获得对应积分。</text>
         <text>3. 积分为虚拟数值，仅在本小程序内使用，不可兑换现金或转账。</text>
         <text>4. 我们有权对违规任务、虚假提交进行删除、扣分等处理。</text>

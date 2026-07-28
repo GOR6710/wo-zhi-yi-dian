@@ -1,14 +1,14 @@
 <!-- pages/signin/signin.wxml · V0.1.0 签到页（对齐 V10 设计） -->
+<view class="page-content">
+  <!-- 游客引导 -->
+  <view class="guest-login-card" wx:if="{{isGuest}}">
+    <view class="guest-login-icon">📅</view>
+    <view class="guest-login-title">每日签到</view>
+    <view class="guest-login-desc text-secondary">登录后每日签到，领取成长值与积分奖励</view>
+    <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录签到</button>
+  </view>
 
-<!-- 游客引导 -->
-<view class="guest-login-card" wx:if="{{isGuest}}">
-  <view class="guest-login-icon">📅</view>
-  <view class="guest-login-title">每日签到</view>
-  <view class="guest-login-desc text-secondary">登录后每日签到，领取成长值与积分奖励</view>
-  <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录签到</button>
-</view>
-
-<block wx:else>
+  <block wx:else>
   <!-- 搜索框 -->
   <view class="search-section">
     <view class="search-box" bindtap="onSearchTap">
@@ -45,7 +45,7 @@
     </view>
   </view>
 
-  <!-- 橙色 Hero：累计天数 + 今日格言 + 右上角签到按钮 -->
+  <!-- 橙色 Hero：累计天数 + 今日格言 -->
   <view class="signin-hero">
     <view class="signin-hero-header">
       <view class="signin-hero-row">
@@ -60,13 +60,18 @@
           <view class="motto-author">—— {{motto.author}}</view>
         </view>
       </view>
-      <view
-        class="btn-signin-corner {{signedToday ? 'signed' : ''}} {{signingIn ? 'signing' : ''}}"
-        bindtap="handleSignIn"
-      >
-        <view class="check">{{signedToday ? '✓' : '✎'}}</view>
-        <view class="main-text">{{signedToday ? '已签到' : (signingIn ? '签到中' : '签到')}}</view>
-      </view>
+    </view>
+  </view>
+
+  <!-- 中央签到按钮区域 -->
+  <view class="signin-btn-section">
+    <view
+      class="btn-signin-circle {{signedToday ? 'signed' : ''}} {{signingIn ? 'signing' : ''}}"
+      bindtap="handleSignIn"
+    >
+      <view class="check">{{signedToday ? '✓' : '✎'}}</view>
+      <view class="main-text">{{signedToday ? '已签到' : (signingIn ? '签到中' : '签到')}}</view>
+      <view class="sub-text">{{signedToday ? '今日已完成' : '每日签到领奖励'}}</view>
     </view>
   </view>
 
@@ -151,3 +156,4 @@
 </view>
 
 <privacy-popup id="privacy-popup" />
+</view>
