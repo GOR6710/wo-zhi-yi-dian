@@ -33,3 +33,17 @@ project.private.config.json
 
 # Python 脚本（生成文档用）
 *.py
+
+# 测试文件
+test-*.js
+test-*.cjs
+
+# 临时测试文件夹
+.design_library/
+
+# 版本文档和规范文档
+V0.1.0*/
+*.docx
+
+# 临时文件
+*.html

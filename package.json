@@ -1,0 +1,13 @@
+{
+  "name": "wo-zhi-yi-dian",
+  "version": "1.0.0",
+  "description": "我值一点 - 企业任务管理小程序",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test-checkin-function.cjs"
+  },
+  "keywords": ["wechat", "miniprogram", "task-management"],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs"
+}
