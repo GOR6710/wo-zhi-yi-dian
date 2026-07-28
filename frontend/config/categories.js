@@ -1,4 +1,10 @@
 // config/categories.js - 任务分类配置（V0.1.0，对齐后端 categories 集合与 V10 设计）
+// 任务类型：分为打卡类任务和结果认证任务
+const TASK_TYPES = [
+  { code: 'normal', name: '结果认证', emoji: '📋', desc: '完成后一次性提交认证结果，等待审核' },
+  { code: 'checkin', name: '时间打卡', emoji: '⏰', desc: '需要每天/定期打卡，管理者每日审核' }
+]
+
 const TASK_CATEGORIES = [
   { code: 'all', name: '全部', emoji: '📋' },
   { code: 'flash', name: '限时任务', emoji: '⚡', short: '限时' },
@@ -10,6 +16,20 @@ const TASK_CATEGORIES = [
   { code: 'learn', name: '学习任务', emoji: '📚', short: '学习' }
 ]
 
+// 打卡频率选项
+const CHECKIN_FREQUENCIES = [
+  { code: 'daily', name: '每日打卡', desc: '每天需要打卡一次' },
+  { code: 'weekly', name: '每周打卡', desc: '每周需要打卡一次' },
+  { code: 'custom', name: '自定义', desc: '自己设置打卡间隔' }
+]
+
+// 打卡方式选项
+const CHECKIN_METHODS = [
+  { code: 'photo', name: '拍照上传', desc: '拍摄照片证明打卡', default: true },
+  { code: 'location', name: '定位打卡', desc: '基于地理位置打卡' },
+  { code: 'note', name: '文字记录', desc: '通过文字描述打卡' }
+]
+
 // 创建任务时可选的分类（不含 all）
 const CREATABLE_CATEGORIES = TASK_CATEGORIES.filter(c => c.code !== 'all')
 
@@ -17,4 +37,26 @@ function getCategoryInfo(code) {
   return TASK_CATEGORIES.find(c => c.code === code) || null
 }
 
-module.exports = { TASK_CATEGORIES, CREATABLE_CATEGORIES, getCategoryInfo }
+function getTaskTypeInfo(code) {
+  return TASK_TYPES.find(t => t.code === code) || TASK_TYPES[0]
+}
+
+function getCheckinFrequencyInfo(code) {
+  return CHECKIN_FREQUENCIES.find(f => f.code === code) || CHECKIN_FREQUENCIES[0]
+}
+
+function getCheckinMethodInfo(code) {
+  return CHECKIN_METHODS.find(m => m.code === code) || CHECKIN_METHODS[0]
+}
+
+module.exports = {
+  TASK_TYPES,
+  TASK_CATEGORIES,
+  CREATABLE_CATEGORIES,
+  CHECKIN_FREQUENCIES,
+  CHECKIN_METHODS,
+  getCategoryInfo,
+  getTaskTypeInfo,
+  getCheckinFrequencyInfo,
+  getCheckinMethodInfo
+}

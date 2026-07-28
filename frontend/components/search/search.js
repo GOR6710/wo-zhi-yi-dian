@@ -21,22 +21,14 @@ Component({
   },
 
   data: {
-    showSearchInput: false,
     searchText: '',
     searchResults: []
   },
 
   methods: {
-    // 点击搜索框
-    onSearchTap() {
-      if (!this.properties.show) return
-      this.setData({ showSearchInput: true })
-    },
-
     // 取消搜索
     onSearchCancel() {
       this.setData({
-        showSearchInput: false,
         searchText: '',
         searchResults: []
       })

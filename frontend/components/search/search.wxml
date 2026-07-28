@@ -1,20 +1,18 @@
 <!-- components/search/search.wxml -->
 <view class="search-section">
-  <view class="search-box" bindtap="onSearchTap">
+  <!-- 搜索框 -->
+  <view class="search-box">
     <view class="search-icon">🔍</view>
-    <view class="search-placeholder">搜索人员昵称或姓名</view>
+    <input
+      class="search-input"
+      placeholder="{{placeholder}}"
+      value="{{searchText}}"
+      bindinput="onSearchInput"
+      bindconfirm="onSearchConfirm"
+      focus="{{showSearchInput}}"
+    />
     <view class="search-cancel" wx:if="{{searchText}}" bindtap="onSearchCancel">取消</view>
   </view>
-  <!-- 搜索输入框 -->
-  <input
-    wx:if="{{showSearchInput}}"
-    class="search-input"
-    placeholder="搜索人员昵称或姓名"
-    value="{{searchText}}"
-    bindinput="onSearchInput"
-    bindconfirm="onSearchConfirm"
-    focus="{{showSearchInput}}"
-  />
   <!-- 搜索结果 -->
   <view class="search-results" wx:if="{{searchResults.length > 0}}">
     <view
