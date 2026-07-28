@@ -57,6 +57,7 @@ const ACHIEVEMENT_SEEDS = [
 
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
+  const openid = OPENID || (event && event.openid) || ''
   const { action } = event
 
   try {
@@ -65,7 +66,7 @@ exports.main = async (event, context) => {
       return await initSeed()
     }
 
-    const user = await getUserByOpenid(OPENID)
+    const user = await getUserByOpenid(openid)
     if (!user) {
       return { code: -1, message: '用户不存在，请先登录' }
     }

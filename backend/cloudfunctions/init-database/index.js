@@ -235,10 +235,10 @@ exports.main = async (event, context) => {
       const demoOrgId = orgs.length > 0 ? orgs[0]._id : null
 
       if (demoOrgId) {
-        // 首先创建一个演示用户（领导）
+        // 首先创建一个演示用户（管理者）
         const demoUser = {
           openid: 'demo_leader',
-          nickname: '演示领导',
+          nickname: '演示管理者',
           avatar: '',
           role: 'leader',
           org_id: demoOrgId,

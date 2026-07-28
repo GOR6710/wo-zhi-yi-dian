@@ -27,6 +27,9 @@ const TASK_STATUS = {
   CANCELLED: 'cancelled'   // 已取消
 }
 
+// 悬赏「积分兑换提升」成本表（与前端 REDEEM_OPTIONS 对齐）：+5% 扣 2000 积分，+10% 扣 4000 积分
+const BOUNTY_REDEEM_COST = { 5: 2000, 10: 4000 }
+
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
   const openid = OPENID || event.openid || ''
@@ -72,6 +75,17 @@ exports.main = async (event, context) => {
         return await rejectTask(user, event)
       case 'resubmit':
         return await resubmitTask(user, event)
+      // 打卡记录相关操作
+      case 'createCheckin':
+        return await createCheckinRecord(user, event)
+      case 'listCheckinRecordsByTask':
+        return await listCheckinRecordsByTask(user, event)
+      case 'listCheckinRecordsByUserAndTask':
+        return await listCheckinRecordsByUserAndTask(user, event)
+      case 'approveCheckin':
+        return await approveCheckinRecord(user, event)
+      case 'rejectCheckin':
+        return await rejectCheckinRecord(user, event)
       default:
         return { code: -1, message: `未知 action: ${action}` }
     }
@@ -95,7 +109,7 @@ async function getUserByOpenid(openid) {
 async function createTask(user, event) {
   const isApprover = ['leader', 'admin'].includes(user.role)
 
-  const { title, description, requirement, starLevel, stars, difficulty, category, rewardAmount, rewardPoints, rewardExp, bountyBonusPercent, publisherDept, milestones, deadline, pointsReward } = event
+  const { title, description, requirement, starLevel, stars, difficulty, category, rewardAmount, rewardPoints, rewardExp, bountyBonusPercent, publisherDept, milestones, deadline, pointsReward, taskType, checkinConfig } = event
 
   // 参数校验
   if (!title || !title.trim()) {
@@ -113,7 +127,7 @@ async function createTask(user, event) {
     return { code: -1, message: '积分奖励必须大于0' }
   }
 
-  // 0.0.1版本限制：每人最多同时发布1个3星及以下任务
+  // 任务发布限制：每人最多同时发布10个3星及以下任务
   if (star <= 3) {
     const { total } = await db.collection('tasks')
       .where({
@@ -122,12 +136,18 @@ async function createTask(user, event) {
         status: _.in([TASK_STATUS.OPEN, TASK_STATUS.IN_PROGRESS, TASK_STATUS.PENDING])
       })
       .count()
-    if (total >= 1) {
-      return { code: -1, message: '0.0.1版本限制：每人最多同时发布1个3星及以下任务' }
+    if (total >= 10) {
+      return { code: -1, message: '任务发布限制：每人最多同时发布10个3星及以下任务' }
     }
   }
 
   const approvalStatus = isApprover ? 'approved' : 'pending'
+
+  // 悬赏「积分兑换提升」：发布时即扣减发布者积分（成本表见 BOUNTY_REDEEM_COST）
+  const bountyCost = BOUNTY_REDEEM_COST[Number(bountyBonusPercent)] || 0
+  if (bountyCost > 0 && (user.points || 0) < bountyCost) {
+    return { code: -1, message: `积分不足，无法启用悬赏积分兑换提升（需 ${bountyCost} 积分）` }
+  }
 
   const taskData = {
     title: title.trim(),
@@ -136,6 +156,8 @@ async function createTask(user, event) {
     star_level: star,
     difficulty: parseInt(difficulty) || 1,
     category: (category || 'basic').trim(),
+    task_type: taskType || 'normal', // 任务类型
+    checkin_config: checkinConfig || null, // 时间打卡配置
     reward_amount: Number(rewardAmount) || 0,
     reward_points: Number(rewardPoints) || reward,
     reward_exp: Number(rewardExp) || 0,
@@ -146,7 +168,7 @@ async function createTask(user, event) {
     points_reward: reward,
     status: TASK_STATUS.OPEN,
     publisher_id: user._id,
-    publisher_name: user.nickname || (isApprover ? '领导' : '员工'),
+    publisher_name: user.nickname || (isApprover ? '管理者' : '员工'),
     publisher_avatar: user.avatar || '',
     claimer_id: '',
     claimer_name: '',
@@ -165,6 +187,24 @@ async function createTask(user, event) {
   }
 
   const { _id } = await db.collection('tasks').add({ data: taskData })
+
+  // 悬赏积分兑换提升：原子扣减发布者积分并写流水（仅当存在兑换比例）
+  if (bountyCost > 0) {
+    await db.collection('users').doc(user._id).update({
+      data: { points: _.inc(-bountyCost) }
+    })
+    await db.collection('point_transactions').add({
+      data: {
+        user_id: user._id,
+        task_id: _id,
+        task_title: taskData.title,
+        amount: -bountyCost,
+        type: 'bounty_exchange',
+        description: `悬赏积分兑换提升 +${bountyBonusPercent}%`,
+        created_at: db.serverDate()
+      }
+    })
+  }
 
   // 员工创建 → 写入待审批记录
   if (!isApprover) {
@@ -474,7 +514,7 @@ async function submitTask(user, event) {
 
 async function listPendingTasks(user, event) {
   if (user.role !== 'leader') {
-    return { code: -1, message: '只有领导可以查看待认证任务' }
+    return { code: -1, message: '只有管理者可以查看待认证任务' }
   }
 
   const { data: tasks } = await db.collection('tasks')
@@ -495,7 +535,7 @@ async function listPendingTasks(user, event) {
 
 async function updateTask(user, event) {
   if (user.role !== 'leader') {
-    return { code: -1, message: '只有领导可以编辑任务' }
+    return { code: -1, message: '只有管理者可以编辑任务' }
   }
 
   const { taskId, title, description, requirement, starLevel, deadline, pointsReward } = event
@@ -641,7 +681,7 @@ async function resubmitTask(user, event) {
 
 async function cancelTask(user, event) {
   if (user.role !== 'leader') {
-    return { code: -1, message: '只有领导可以撤销任务' }
+    return { code: -1, message: '只有管理者可以撤销任务' }
   }
 
   const { taskId, reason } = event
@@ -748,7 +788,7 @@ async function listByCategory(user, event) {
 // ========== 审批通过（leader/admin）==========
 async function approveTask(user, event) {
   if (!['leader', 'admin'].includes(user.role)) {
-    return { code: -1, message: '只有领导或管理员可以审批任务' }
+    return { code: -1, message: '只有管理者或管理员可以审批任务' }
   }
   const { taskId } = event
   if (!taskId) return { code: -1, message: '缺少 taskId' }
@@ -780,7 +820,7 @@ async function approveTask(user, event) {
 // ========== 审批驳回（leader/admin）==========
 async function rejectTask(user, event) {
   if (!['leader', 'admin'].includes(user.role)) {
-    return { code: -1, message: '只有领导或管理员可以审批任务' }
+    return { code: -1, message: '只有管理者或管理员可以审批任务' }
   }
   const { taskId, reason } = event
   if (!taskId) return { code: -1, message: '缺少 taskId' }
@@ -847,6 +887,8 @@ function formatTask(task) {
     starLevel: task.star_level,
     difficulty: task.difficulty || 1,
     category: task.category || 'basic',
+    taskType: task.task_type || 'normal', // 任务类型
+    checkinConfig: task.checkin_config || null, // 时间打卡配置
     deadline: task.deadline,
     pointsReward: task.points_reward,
     rewardAmount: task.reward_amount || 0,
@@ -891,6 +933,209 @@ function formatSubmission(sub) {
     rejectedAt: sub.rejected_at || null,
     rejectedBy: sub.rejected_by_name || '',
     submittedAt: sub.created_at
+  }
+}
+
+// ========== 格式化打卡记录 ==========
+function formatCheckinRecord(record) {
+  return {
+    id: record._id,
+    taskId: record.task_id,
+    taskTitle: record.task_title,
+    userId: record.user_id,
+    userName: record.user_name,
+    userAvatar: record.user_avatar,
+    content: record.content,
+    images: record.images || [],
+    checkinDate: record.checkin_date,
+    checkinTime: record.checkin_time,
+    status: record.status || 'pending',
+    reviewComment: record.review_comment || '',
+    reviewedAt: record.reviewed_at || null,
+    reviewedBy: record.reviewed_by_name || '',
+    createdAt: record.created_at
+  }
+}
+
+// ========== 创建打卡记录 ==========
+async function createCheckinRecord(user, event) {
+  const { taskId, content, images } = event
+
+  // 检查任务是否存在且是时间打卡任务
+  const { data: task } = await db.collection('tasks').doc(taskId).get().catch(() => ({ data: null }))
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+  if (task.task_type !== 'checkin') {
+    return { code: -1, message: '该任务不是时间打卡任务' }
+  }
+
+  // 检查是否已在今天打卡
+  const today = new Date().toISOString().split('T')[0]
+  const { data: existing } = await db.collection('checkin_records')
+    .where({
+      task_id: taskId,
+      user_id: user._id,
+      checkin_date: today
+    })
+    .get()
+  if (existing.length > 0) {
+    return { code: -1, message: '今天已经打卡过了' }
+  }
+
+  // 创建打卡记录
+  const recordData = {
+    task_id: taskId,
+    task_title: task.title,
+    user_id: user._id,
+    user_name: user.nickname || '用户',
+    user_avatar: user.avatar || '',
+    content: content,
+    images: Array.isArray(images) ? images.slice(0, 3) : [],
+    checkin_date: today,
+    checkin_time: new Date().toTimeString().slice(0, 5),
+    status: 'pending',
+    review_comment: '',
+    reviewed_at: null,
+    reviewed_by: '',
+    reviewed_by_name: '',
+    created_at: db.serverDate()
+  }
+
+  const { _id: recordId } = await db.collection('checkin_records').add({ data: recordData })
+
+  // 发送通知给任务发布者
+  sendNotificationAsync('checkin_submitted', task, task.publisher_id, {
+    thing1: task.title,
+    name2: user.nickname || '用户',
+    time3: formatTime(new Date())
+  })
+
+  return {
+    code: 0,
+    message: '打卡成功',
+    data: { recordId, ...formatCheckinRecord(recordData) }
+  }
+}
+
+// ========== 获取任务的打卡记录列表 ==========
+async function listCheckinRecordsByTask(user, event) {
+  const { taskId } = event
+
+  const { data: records } = await db.collection('checkin_records')
+    .where({ task_id: taskId })
+    .orderBy('checkin_date', 'desc')
+    .orderBy('checkin_time', 'desc')
+    .get()
+
+  return {
+    code: 0,
+    data: records.map(formatCheckinRecord)
+  }
+}
+
+// ========== 获取用户在任务中的打卡记录列表 ==========
+async function listCheckinRecordsByUserAndTask(user, event) {
+  const { taskId } = event
+
+  const { data: records } = await db.collection('checkin_records')
+    .where({
+      task_id: taskId,
+      user_id: user._id
+    })
+    .orderBy('checkin_date', 'desc')
+    .orderBy('checkin_time', 'desc')
+    .get()
+
+  return {
+    code: 0,
+    data: records.map(formatCheckinRecord)
+  }
+}
+
+// ========== 审批通过打卡记录 ==========
+async function approveCheckinRecord(user, event) {
+  const { recordId, comment } = event
+
+  const { data: record } = await db.collection('checkin_records').doc(recordId).get().catch(() => ({ data: null }))
+  if (!record) {
+    return { code: -1, message: '打卡记录不存在' }
+  }
+
+  const { data: task } = await db.collection('tasks').doc(record.task_id).get().catch(() => ({ data: null }))
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+
+  // 只有任务发布者或领导可以审批
+  if (!['leader', 'admin'].includes(user.role) && task.publisher_id !== user._id) {
+    return { code: -1, message: '无权审批该打卡记录' }
+  }
+
+  await db.collection('checkin_records').doc(recordId).update({
+    data: {
+      status: 'approved',
+      review_comment: comment || '',
+      reviewed_at: db.serverDate(),
+      reviewed_by: user._id,
+      reviewed_by_name: user.nickname || '审批者'
+    }
+  })
+
+  // 发送通知给打卡用户
+  sendNotificationAsync('checkin_approved', task, record.user_id, {
+    thing1: task.title,
+    time2: formatTime(new Date()),
+    thing3: comment || '打卡内容符合要求'
+  })
+
+  return {
+    code: 0,
+    message: '审批通过',
+    data: { status: 'approved' }
+  }
+}
+
+// ========== 驳回打卡记录 ==========
+async function rejectCheckinRecord(user, event) {
+  const { recordId, comment } = event
+
+  const { data: record } = await db.collection('checkin_records').doc(recordId).get().catch(() => ({ data: null }))
+  if (!record) {
+    return { code: -1, message: '打卡记录不存在' }
+  }
+
+  const { data: task } = await db.collection('tasks').doc(record.task_id).get().catch(() => ({ data: null }))
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+
+  // 只有任务发布者或领导可以审批
+  if (!['leader', 'admin'].includes(user.role) && task.publisher_id !== user._id) {
+    return { code: -1, message: '无权审批该打卡记录' }
+  }
+
+  await db.collection('checkin_records').doc(recordId).update({
+    data: {
+      status: 'rejected',
+      review_comment: comment || '',
+      reviewed_at: db.serverDate(),
+      reviewed_by: user._id,
+      reviewed_by_name: user.nickname || '审批者'
+    }
+  })
+
+  // 发送通知给打卡用户
+  sendNotificationAsync('checkin_rejected', task, record.user_id, {
+    thing1: task.title,
+    time2: formatTime(new Date()),
+    thing3: comment || '打卡内容不符合要求'
+  })
+
+  return {
+    code: 0,
+    message: '已驳回',
+    data: { status: 'rejected' }
   }
 }
 

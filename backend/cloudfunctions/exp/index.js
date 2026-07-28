@@ -13,7 +13,7 @@ const _ = db.command
  *   - getSignInCalendar: 获取签到日历
  *   - getHeatmap:        获取年度热力图数据
  *   - getHeatmapMonth:   获取月度热力图数据
- *   - getTeamHeatmap:    获取团队热力图（领导视角）
+ *   - getTeamHeatmap:    获取团队热力图（管理者视角）
  */
 
 // ========== 等级体系配置 ==========
@@ -86,10 +86,11 @@ function getSignInReward(consecutiveDays) {
 
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
+  const openid = OPENID || (event && event.openid) || ''
   const { action } = event
 
   try {
-    const user = await getUserByOpenid(OPENID)
+    const user = await getUserByOpenid(openid)
     if (!user) {
       return { code: -1, message: '用户不存在，请先登录' }
     }
@@ -670,11 +671,11 @@ async function getHeatmapMonth(user, event) {
   return { code: 0, data: { year, month, days } }
 }
 
-// ========== 团队热力图（领导视角） ==========
+// ========== 团队热力图（管理者视角） ==========
 
 async function getTeamHeatmap(user, event) {
   if (user.role !== 'leader') {
-    return { code: -1, message: '只有领导可以查看团队热力图' }
+    return { code: -1, message: '只有管理者可以查看团队热力图' }
   }
 
   const period = event.period || 'week'

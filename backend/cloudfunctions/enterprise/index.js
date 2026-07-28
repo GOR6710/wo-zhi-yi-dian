@@ -16,42 +16,170 @@ const TASK_STATUS = {
 const ENTERPRISE_ROLES = ['leader', 'admin']
 
 exports.main = async (event, context) => {
-  const { OPENID } = cloud.getWXContext()
-  const openid = OPENID || event.openid || ''
-  const { action } = event
+  // 判断是否为 HTTP 请求
+  const isHttp = event.httpMethod
 
-  try {
-    const user = await getUserByOpenid(openid)
-    if (!user) {
-      return { code: -1, message: '用户不存在，请先登录' }
-    }
-    if (!ENTERPRISE_ROLES.includes(user.role)) {
-      return { code: -2, message: '无企业端访问权限' }
+  if (isHttp) {
+    // 处理 HTTP 请求
+    let body = event.body || '{}'
+    try {
+      body = JSON.parse(body)
+    } catch (e) {
+      return {
+        isBase64Encoded: false,
+        statusCode: 400,
+        headers: {
+          'content-type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST,OPTIONS',
+          'Access-Control-Allow-Headers': 'content-type'
+        },
+        body: JSON.stringify({ code: -1, message: '请求体格式错误' })
+      }
     }
 
-    switch (action) {
-      case 'dashboardStats':
-        return await dashboardStats(user, event)
-      case 'getTaskList':
-        return await getTaskList(user, event)
-      case 'getApprovalList':
-        return await getApprovalList(user, event)
-      case 'approveTask':
-        return await approveTask(user, event)
-      case 'rejectTask':
-        return await rejectTask(user, event)
-      case 'getRanking':
-        return await getRanking(user, event)
-      case 'getAIAdvice':
-        return await getAIAdvice(user, event)
-      case 'exportReport':
-        return await exportReport(user, event)
-      default:
-        return { code: -1, message: `未知 action: ${action}` }
+    const { OPENID } = cloud.getWXContext()
+    // 网页端（匿名登录）调用时 OPENID 为匿名会话 UUID，非空，会覆盖 body.openid。
+    // 开发模式下网页端显式透传管理员 openid，故优先使用 body.openid，再回退到 OPENID。
+    const openid = body.openid || OPENID || ''
+    const { action } = body
+
+    try {
+      const user = await getUserByOpenid(openid)
+      if (!user) {
+        return {
+          isBase64Encoded: false,
+          statusCode: 401,
+          headers: {
+            'content-type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'POST,OPTIONS',
+            'Access-Control-Allow-Headers': 'content-type'
+          },
+          body: JSON.stringify({ code: -1, message: '用户不存在，请先登录' })
+        }
+      }
+      if (!ENTERPRISE_ROLES.includes(user.role)) {
+        return {
+          isBase64Encoded: false,
+          statusCode: 403,
+          headers: {
+            'content-type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'POST,OPTIONS',
+            'Access-Control-Allow-Headers': 'content-type'
+          },
+          body: JSON.stringify({ code: -2, message: '无企业端访问权限' })
+        }
+      }
+
+      let result
+      switch (action) {
+        case 'dashboardStats':
+          result = await dashboardStats(user, body)
+          break
+        case 'getTaskList':
+          result = await getTaskList(user, body)
+          break
+        case 'getApprovalList':
+          result = await getApprovalList(user, body)
+          break
+        case 'approveTask':
+          result = await approveTask(user, body)
+          break
+        case 'rejectTask':
+          result = await rejectTask(user, body)
+          break
+        case 'getRanking':
+          result = await getRanking(user, body)
+          break
+        case 'getAIAdvice':
+          result = await getAIAdvice(user, body)
+          break
+        case 'exportReport':
+          result = await exportReport(user, body)
+          break
+        default:
+          return {
+            isBase64Encoded: false,
+            statusCode: 400,
+            headers: {
+              'content-type': 'application/json',
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Methods': 'POST,OPTIONS',
+              'Access-Control-Allow-Headers': 'content-type'
+            },
+            body: JSON.stringify({ code: -1, message: `未知 action: ${action}` })
+          }
+      }
+
+      // 返回 HTTP 响应
+      return {
+        isBase64Encoded: false,
+        statusCode: 200,
+        headers: {
+          'content-type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST,OPTIONS',
+          'Access-Control-Allow-Headers': 'content-type'
+        },
+        body: JSON.stringify(result)
+      }
+    } catch (err) {
+      console.error('[enterprise] error:', err)
+      return {
+        isBase64Encoded: false,
+        statusCode: 500,
+        headers: {
+          'content-type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST,OPTIONS',
+          'Access-Control-Allow-Headers': 'content-type'
+        },
+        body: JSON.stringify({ code: -1, message: err.message || '服务器错误' })
+      }
     }
-  } catch (err) {
-    console.error('[enterprise] error:', err)
-    return { code: -1, message: err.message || '服务器错误' }
+  } else {
+    // 处理云函数调用
+    const { OPENID } = cloud.getWXContext()
+    // 网页端（匿名登录）调用时 OPENID 为匿名会话 UUID，非空，会覆盖 event.openid。
+    // 开发模式下网页端显式透传管理员 openid，故优先使用 event.openid，再回退到 OPENID。
+    const openid = event.openid || OPENID || ''
+    const { action } = event
+
+    try {
+      const user = await getUserByOpenid(openid)
+      if (!user) {
+        return { code: -1, message: '用户不存在，请先登录' }
+      }
+      if (!ENTERPRISE_ROLES.includes(user.role)) {
+        return { code: -2, message: '无企业端访问权限' }
+      }
+
+      switch (action) {
+        case 'dashboardStats':
+          return await dashboardStats(user, event)
+        case 'getTaskList':
+          return await getTaskList(user, event)
+        case 'getApprovalList':
+          return await getApprovalList(user, event)
+        case 'approveTask':
+          return await approveTask(user, event)
+        case 'rejectTask':
+          return await rejectTask(user, event)
+        case 'getRanking':
+          return await getRanking(user, event)
+        case 'getAIAdvice':
+          return await getAIAdvice(user, event)
+        case 'exportReport':
+          return await exportReport(user, event)
+        default:
+          return { code: -1, message: `未知 action: ${action}` }
+      }
+    } catch (err) {
+      console.error('[enterprise] error:', err)
+      return { code: -1, message: err.message || '服务器错误' }
+    }
   }
 }
 

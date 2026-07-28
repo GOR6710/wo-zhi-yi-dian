@@ -231,7 +231,7 @@ async function createBattle(user, event) {
     return { code: -1, message: `每日最多发起 ${CONFIG.dailyLimit} 场对战` }
   }
 
-  // 裁判：默认同组织领导（org leader）；若找不到则取对手之外的成员
+  // 裁判：默认同组织管理者（org leader）；若找不到则取对手之外的成员
   const { data: leaders } = await db.collection('users')
     .where({ org_id: user.org_id, role: 'leader', _id: _.neq(user._id) })
     .limit(1)

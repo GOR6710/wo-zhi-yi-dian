@@ -65,7 +65,7 @@ async function getUserByOpenid(openid) {
 
 async function certifyTask(user, event) {
   if (user.role !== 'leader') {
-    return { code: -1, message: '只有领导可以认证任务' }
+    return { code: -1, message: '只有管理者可以认证任务' }
   }
 
   const { taskId, score, comment } = event
@@ -131,7 +131,7 @@ async function certifyTask(user, event) {
       score: scoreNum,
       comment: comment.trim(),
       certifier_id: user._id,
-      certifier_name: user.nickname || '领导',
+      certifier_name: user.nickname || '管理者',
       submission_content: submission.content,
       submission_images: submission.images || [],
       certified_at: db.serverDate(),
@@ -284,7 +284,7 @@ async function certifyTask(user, event) {
 
 async function rejectTask(user, event) {
   if (user.role !== 'leader') {
-    return { code: -1, message: '只有领导可以驳回任务' }
+    return { code: -1, message: '只有管理者可以驳回任务' }
   }
 
   const { taskId, reason } = event
@@ -337,7 +337,7 @@ async function rejectTask(user, event) {
       reject_reason: reasonText,
       rejected_at: db.serverDate(),
       rejected_by: user._id,
-      rejected_by_name: user.nickname || '领导',
+      rejected_by_name: user.nickname || '管理者',
       updated_at: db.serverDate()
     }
   })
