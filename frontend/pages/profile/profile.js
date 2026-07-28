@@ -427,28 +427,21 @@ Page({
     this.setData({ signingIn: true })
     expApi.signIn()
       .then(res => {
-        if (res.code === 0) {
-          wx.showToast({
-            title: '签到成功',
-            icon: 'success'
-          })
-          this.setData({
-            signedToday: true,
-            signingIn: false
-          })
-          this.refreshData()
-        } else {
-          wx.showToast({
-            title: res.message || '签到失败',
-            icon: 'none'
-          })
-          this.setData({ signingIn: false })
-        }
+        // 由于 cloud.js 的处理，成功时直接返回 data，失败时 reject
+        wx.showToast({
+          title: '签到成功',
+          icon: 'success'
+        })
+        this.setData({
+          signedToday: true,
+          signingIn: false
+        })
+        this.refreshData()
       })
       .catch(err => {
         console.error('[handleSignIn] error:', err)
         wx.showToast({
-          title: '签到失败',
+          title: err.message || '签到失败',
           icon: 'none'
         })
         this.setData({ signingIn: false })
