@@ -1,0 +1,14 @@
+{
+  "$schema": "https://oxc-project.github.io/oxlint/schema.json",
+  "rules": {
+    "strict": "off",
+    "no-unused-vars": "warn",
+    "no-undef": "error",
+    "semi": "warn"
+  },
+  "ignores": [
+    "node_modules/**",
+    "dist/**",
+    "*.d.ts"
+  ]
+}

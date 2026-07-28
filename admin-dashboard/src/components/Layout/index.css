@@ -1,0 +1,50 @@
+.ant-layout {
+  min-height: 100vh;
+}
+
+.ant-layout-header {
+  padding: 0 24px;
+  line-height: 64px;
+}
+
+.ant-layout-sider {
+  background-color: #001529;
+}
+
+.ant-menu {
+  background-color: transparent;
+  border-right: 0;
+}
+
+.ant-menu-item {
+  margin: 0;
+  border-right: 3px solid transparent;
+}
+
+.ant-menu-item-selected {
+  background-color: #1890ff !important;
+  border-right-color: #fff;
+}
+
+.ant-menu-item:hover {
+  color: #fff;
+}
+
+.ant-menu-item-selected:hover {
+  color: #fff;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .ant-layout-sider {
+    position: fixed;
+    left: 0;
+    top: 64px;
+    bottom: 0;
+    z-index: 999;
+  }
+
+  .ant-layout-content {
+    padding: 16px;
+  }
+}
