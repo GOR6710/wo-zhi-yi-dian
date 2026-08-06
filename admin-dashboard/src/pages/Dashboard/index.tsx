@@ -75,7 +75,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
               title="总用户数"
               value={stats.totalUsers}
               prefix={<UserOutlined />}
-              valueStyle={{ color: '#1890ff' }}
+              valueStyle={{ color: '#6D4AFF' }}
             />
           </StyledCard>
         </Col>
@@ -85,7 +85,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
               title="总企业数"
               value={stats.totalEnterprises}
               prefix={<TeamOutlined />}
-              valueStyle={{ color: '#52c41a' }}
+              valueStyle={{ color: '#12B76A' }}
             />
           </StyledCard>
         </Col>
@@ -95,7 +95,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
               title="总任务数"
               value={stats.totalTasks}
               prefix={<ProjectOutlined />}
-              valueStyle={{ color: '#faad14' }}
+              valueStyle={{ color: '#F79009' }}
             />
           </StyledCard>
         </Col>
@@ -105,7 +105,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
               title="总积分"
               value={stats.totalPoints}
               prefix={<MoneyCollectOutlined />}
-              valueStyle={{ color: '#f5222d' }}
+              valueStyle={{ color: '#F04438' }}
             />
           </StyledCard>
         </Col>
@@ -115,7 +115,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
               title="今日活跃"
               value={stats.activeUsers}
               prefix={<BarChartOutlined />}
-              valueStyle={{ color: '#722ed1' }}
+              valueStyle={{ color: '#8E6BFF' }}
             />
           </StyledCard>
         </Col>
@@ -125,7 +125,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
               title="今日新增用户"
               value={stats.newUsers}
               prefix={<RiseOutlined />}
-              valueStyle={{ color: '#13c2c2' }}
+              valueStyle={{ color: '#2E90FA' }}
             />
           </StyledCard>
         </Col>

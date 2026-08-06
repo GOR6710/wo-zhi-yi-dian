@@ -55,8 +55,9 @@ const Dashboard: React.FC = () => {
       setLoading(true);
       const data = await getDashboardStats();
       setStats(data);
-    } catch (error) {
-      message.error('获取数据失败');
+    } catch (error: any) {
+      const msg = error?.message || String(error);
+      message.error('获取数据失败：' + msg);
       console.error('获取数据失败:', error);
     } finally {
       setLoading(false);
@@ -81,7 +82,7 @@ const Dashboard: React.FC = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <h2 style={{ margin: 0 }}>数据总览</h2>
         <Button type="primary" onClick={handleShowAIAdvice}>
-          🤖 AI 建议
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style={{marginRight:'6px',verticalAlign:'-2px'}}><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4"/><circle cx="12" cy="4" r="1"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>AI 建议
         </Button>
       </div>
 
@@ -89,7 +90,7 @@ const Dashboard: React.FC = () => {
         <Card
           bordered={false}
           style={{
-            background: 'linear-gradient(135deg, #ff6b35, #ff8c5a)',
+            background: 'linear-gradient(135deg, #7A57FF, #6D4AFF)',
             color: '#fff',
           }}
         >
@@ -104,7 +105,7 @@ const Dashboard: React.FC = () => {
         <Card
           bordered={false}
           style={{
-            background: 'linear-gradient(135deg, #7c3aed, #a78bfa)',
+            background: 'linear-gradient(135deg, #6D4AFF, #8E6BFF)',
             color: '#fff',
           }}
         >
@@ -120,7 +121,7 @@ const Dashboard: React.FC = () => {
         <Card
           bordered={false}
           style={{
-            background: 'linear-gradient(135deg, #10b981, #34d399)',
+            background: 'linear-gradient(135deg, #12B76A, #039855)',
             color: '#fff',
           }}
         >
@@ -136,7 +137,7 @@ const Dashboard: React.FC = () => {
         <Card
           bordered={false}
           style={{
-            background: 'linear-gradient(135deg, #3b82f6, #60a5fa)',
+            background: 'linear-gradient(135deg, #2E90FA, #1570EF)',
             color: '#fff',
           }}
         >

@@ -81,7 +81,7 @@ page {
 .v10-section-title {
   font-size: 24rpx;
   font-weight: 600;
-  color: #c4b5fd;
+  color: #B095FF;
   margin-bottom: 20rpx;
 }
 
@@ -105,7 +105,7 @@ page {
 .v10-milestone-num {
   width: 48rpx;
   height: 48rpx;
-  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  background: linear-gradient(135deg, #a78bfa, #6D4AFF);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -129,7 +129,7 @@ page {
 
 .v10-milestone-verify {
   font-size: 22rpx;
-  color: #10b981;
+  color: #12B76A;
   margin-top: 6rpx;
 }
 
@@ -164,7 +164,7 @@ page {
 .v10-verify-icon {
   width: 72rpx;
   height: 72rpx;
-  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  background: linear-gradient(135deg, #a78bfa, #6D4AFF);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -205,13 +205,13 @@ page {
 .v10-poster-btn {
   width: 100%;
   padding: 26rpx 0;
-  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+  background: linear-gradient(135deg, #7A57FF, #6D4AFF);
   color: #fff;
   border: none;
   border-radius: 44rpx;
   font-size: 30rpx;
   font-weight: 700;
-  box-shadow: 0 8rpx 24rpx rgba(255, 107, 53, 0.4);
+  box-shadow: 0 8rpx 24rpx rgba(109, 74, 255, 0.4);
 }
 
 /* ========== 海报弹窗 ========== */

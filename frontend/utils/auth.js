@@ -85,6 +85,27 @@ const updateRole = async (role) => {
 }
 
 /**
+ * 注册：创建 / 加入企业 + 设置身份
+ * @param {Object} payload { orgMode:'create'|'join', orgName, orgId, role:'admin'|'employee', nickname, avatar }
+ * @returns {Object} 完整用户信息（已写入缓存）
+ */
+const register = async (payload) => {
+  const app = getApp()
+  const res = await call('auth', { action: 'register', ...payload })
+  app.setLogin(res)
+  return res
+}
+
+/**
+ * 搜索企业（引导页加入时使用）
+ * @param {string} keyword
+ * @returns {Array} [{ id, name, memberCount }]
+ */
+const searchOrgs = async (keyword) => {
+  return await call('auth', { action: 'searchOrgs', keyword })
+}
+
+/**
  * 设置用户资料（头像+昵称）
  */
 const setProfile = async (nickname, avatar) => {
@@ -130,4 +151,4 @@ const guardEnterprise = () => {
   return false
 }
 
-module.exports = { login, checkLogin, requireLogin, getCurrentUser, updateRole, setProfile, logout, isEnterpriseRole, guardEnterprise }
+module.exports = { login, checkLogin, requireLogin, getCurrentUser, updateRole, register, searchOrgs, setProfile, logout, isEnterpriseRole, guardEnterprise }

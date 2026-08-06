@@ -1,0 +1,201 @@
+/* pages/note-publish/note-publish.wxss · 笔记上传页（样式移植自成长页写笔记弹层） */
+
+page {
+  background: #F6F4FC;
+}
+
+.page-content {
+  min-height: 100vh;
+  padding: 24rpx 32rpx calc(env(safe-area-inset-bottom) + 60rpx);
+  box-sizing: border-box;
+}
+
+.form-card {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 32rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+}
+
+.form-label {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #6b7280;
+  margin: 20rpx 0 12rpx;
+}
+
+.form-card .form-label:first-child {
+  margin-top: 0;
+}
+
+.form-tip {
+  font-size: 22rpx;
+  color: #9ca3af;
+  margin-top: 8rpx;
+  line-height: 1.4;
+}
+
+.note-picker-value {
+  background: #f9fafb;
+  border: 2rpx solid #e5e7eb;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  font-size: 26rpx;
+  color: #374151;
+}
+
+.note-textarea {
+  width: 100%;
+  min-height: 200rpx;
+  background: #f9fafb;
+  border: 2rpx solid #e5e7eb;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  font-size: 26rpx;
+  box-sizing: border-box;
+}
+
+.note-img-picker {
+  display: flex;
+  gap: 16rpx;
+}
+
+.note-img-item {
+  position: relative;
+  width: 140rpx;
+  height: 140rpx;
+}
+
+.note-img-preview {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 16rpx;
+}
+
+.note-img-remove {
+  position: absolute;
+  top: -12rpx;
+  right: -12rpx;
+  width: 40rpx;
+  height: 40rpx;
+  background: #ef4444;
+  color: #fff;
+  border-radius: 50%;
+  font-size: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.note-img-add {
+  width: 140rpx;
+  height: 140rpx;
+  border: 2rpx dashed #d1d5db;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48rpx;
+  color: #9ca3af;
+}
+
+/* ========== 录音功能样式 ========== */
+.note-audio-picker {
+  margin: 16rpx 0;
+}
+
+.note-audio-record {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.btn-record {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #fff;
+  border: none;
+  padding: 20rpx 48rpx;
+  border-radius: 24rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  min-width: 200rpx;
+}
+
+.btn-record.recording {
+  background: linear-gradient(135deg, #10b981, #059669);
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.8; }
+}
+
+.note-recording-time {
+  font-size: 24rpx;
+  color: #ef4444;
+  font-weight: 600;
+}
+
+.note-audio-preview {
+  background: #f9fafb;
+  border: 2rpx solid #e5e7eb;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.note-audio-info {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.note-audio-icon {
+  font-size: 32rpx;
+}
+
+.note-audio-duration {
+  font-size: 26rpx;
+  color: #374151;
+  font-weight: 600;
+}
+
+.note-audio-actions {
+  display: flex;
+  gap: 12rpx;
+}
+
+.btn-audio-action {
+  background: #f3f4f6;
+  color: #6b7280;
+  border: 1rpx solid #d1d5db;
+  padding: 12rpx 24rpx;
+  border-radius: 16rpx;
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+.btn-audio-delete {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+.note-submit {
+  margin-top: 32rpx;
+  background: linear-gradient(135deg, #6D4AFF, #a78bfa);
+  color: #fff;
+  border: none;
+  padding: 24rpx;
+  border-radius: 24rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.note-submit[disabled] {
+  opacity: 0.6;
+}

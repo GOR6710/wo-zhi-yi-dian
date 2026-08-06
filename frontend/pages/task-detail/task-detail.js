@@ -1,7 +1,7 @@
 const { checkLogin, getCurrentUser, requireLogin } = require('../../utils/auth')
 const { taskApi } = require('../../services/api')
 const { requestSubscribeMessage } = require('../../utils/cloud')
-const { TEMPLATE_REJECTED, TEMPLATE_DEADLINE, TEMPLATE_CHECKIN_APPROVED, TEMPLATE_CHECKIN_REJECTED } = require('../../config/notification')
+const { TEMPLATE_REJECTED, TEMPLATE_DEADLINE, TEMPLATE_SUBMITTED, TEMPLATE_CHECKIN_SUBMITTED, TEMPLATE_CHECKIN_APPROVED, TEMPLATE_CHECKIN_REJECTED } = require('../../config/notification')
 
 Page({
   data: {
@@ -141,8 +141,16 @@ Page({
     let canResubmit = false, canEdit = false, canCancel = false
     let canCheckin = false, canReviewCheckin = false
 
-    if (task.status === 'open' && !isPublisher) {
-      canClaim = true
+    const isApprover = ['leader', 'admin'].includes(user.role)
+    // 修改逻辑：允许用户认领自己发布的任务（只要审批通过），管理者可以认领所有任务
+    if (task.status === 'open') {
+      if (isApprover) {
+        canClaim = true // 管理者可以认领所有开放任务
+      } else if (!isPublisher) {
+        canClaim = true // 员工可以认领他人发布的任务
+      } else if (task.approval_status === 'approved') {
+        canClaim = true // 员工可以认领自己发布且审批通过的任务
+      }
     }
 
     if (task.taskType === 'checkin') {
@@ -196,6 +204,10 @@ Page({
 
     if (!this.data.task) return
 
+    // 认领任务：在点击手势同步栈内请求「截止提醒/被驳回/提交凭证」订阅
+    const tmplIds = [TEMPLATE_DEADLINE, TEMPLATE_REJECTED, TEMPLATE_SUBMITTED].filter(Boolean)
+    if (tmplIds.length) requestSubscribeMessage(tmplIds)
+
     wx.showModal({
       title: '确认认领',
       content: '认领后请在截止时间内完成并提交凭证',
@@ -206,7 +218,8 @@ Page({
           await taskApi.claim(this.data.taskId)
           wx.hideLoading()
           wx.showToast({ title: '认领成功', icon: 'success' })
-          requestSubscribeMessage([TEMPLATE_REJECTED, TEMPLATE_DEADLINE].filter(Boolean))
+          // 由于微信小程序限制，requestSubscribeMessage 只能通过用户点击手势直接调用
+          // 因此这里不直接调用授权接口，需要用户在其他页面主动点击按钮授权
           this.loadTask()
         } catch (err) {
           wx.hideLoading()
@@ -319,6 +332,10 @@ Page({
       return
     }
 
+    // 打卡提交：在点击手势同步栈内请求「打卡提交/驳回/截止」订阅
+    const tmplIds = [TEMPLATE_CHECKIN_SUBMITTED, TEMPLATE_CHECKIN_REJECTED, TEMPLATE_DEADLINE].filter(Boolean)
+    if (tmplIds.length) requestSubscribeMessage(tmplIds)
+
     try {
       wx.showLoading({ title: '打卡中...' })
       await taskApi.createCheckin(this.data.taskId, this.data.checkinContent, this.data.checkinImages)
@@ -329,8 +346,6 @@ Page({
         checkinContent: '',
         checkinImages: []
       })
-      // 打卡提交后，引导用户授权「打卡审核结果」订阅消息（模板 ID 填好后生效）
-      requestSubscribeMessage([TEMPLATE_CHECKIN_APPROVED, TEMPLATE_CHECKIN_REJECTED].filter(Boolean))
       // 重新加载任务和打卡记录
       this.loadTask()
     } catch (err) {

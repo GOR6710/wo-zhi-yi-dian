@@ -8,7 +8,7 @@
 }
 
 .ant-layout-sider {
-  background-color: #001529;
+  background-color: #1E1A2E;
 }
 
 .ant-menu {
@@ -22,7 +22,7 @@
 }
 
 .ant-menu-item-selected {
-  background-color: #1890ff !important;
+  background-color: #6D4AFF !important;
   border-right-color: #fff;
 }
 

@@ -1,7 +1,9 @@
 {
   "pages": [
-    "pages/task-square/task-square",
     "pages/login/login",
+    "pages/onboarding-welcome/onboarding-welcome",
+    "pages/task-square/task-square",
+    "pages/onboarding/onboarding",
     "pages/achievements/achievements",
     "pages/profile/profile",
     "pages/task-detail/task-detail",
@@ -22,6 +24,7 @@
     "pages/growth/growth",
     "pages/signin/signin",
     "pages/growth-report/growth-report",
+    "pages/note-publish/note-publish",
     "pages/shop/shop",
     "pages/notification/notification",
     "pages/task-mine/task-mine",
@@ -33,23 +36,21 @@
   ],
   "window": {
     "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#4A6CF7",
+    "navigationBarBackgroundColor": "#6D4AFF",
     "navigationBarTitleText": "我值一点",
     "navigationBarTextStyle": "white",
-    "backgroundColor": "#F5F6FA"
+    "backgroundColor": "#F6F4FC"
   },
   "tabBar": {
     "custom": true,
-    "color": "#9CA3AF",
-    "selectedColor": "#ff6b35",
+    "color": "#9E8FBA",
+    "selectedColor": "#6D4AFF",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/task-square/task-square",
-        "text": "任务",
-        "iconPath": "assets/icons/tab-home.png",
-        "selectedIconPath": "assets/icons/tab-home-active.png"
+        "text": "任务"
       },
       {
         "pagePath": "pages/growth/growth",
@@ -57,9 +58,7 @@
       },
       {
         "pagePath": "pages/achievements/achievements",
-        "text": "成就",
-        "iconPath": "assets/icons/tab-achievement.png",
-        "selectedIconPath": "assets/icons/tab-achievement-active.png"
+        "text": "成就"
       },
       {
         "pagePath": "pages/profile/profile",
@@ -69,5 +68,6 @@
   },
   "sitemapLocation": "sitemap.json",
   "style": "v2",
+  "__usePrivacyCheck__": true,
   "lazyCodeLoading": "requiredComponents"
 }

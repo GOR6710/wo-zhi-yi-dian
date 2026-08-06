@@ -357,8 +357,13 @@ async function claimTask(user, event) {
     return { code: -1, message: '任务当前状态不可认领' }
   }
 
-  if (task.publisher_id === user._id) {
-    return { code: -1, message: '不能认领自己发布的任务' }
+  // 修改逻辑：允许用户认领自己发布的任务（只要审批通过），管理者可以认领所有任务
+  const isApprover = ['leader', 'admin'].includes(user.role)
+  const isPublisher = task.publisher_id === user._id
+
+  // 只有审批通过的任务才能被认领（包括自己发布的）
+  if (!isApprover && isPublisher && task.approval_status !== 'approved') {
+    return { code: -1, message: '任务未审批通过，无法认领' }
   }
 
   await db.collection('tasks').doc(taskId).update({

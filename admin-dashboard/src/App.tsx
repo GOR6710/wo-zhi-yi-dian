@@ -30,7 +30,12 @@ const App: React.FC<AppProps> = () => {
   }
 
   return (
-    <ConfigProvider locale={zhCN}>
+    <ConfigProvider locale={zhCN} theme={{
+      token: {
+        colorPrimary: '#6D4AFF',
+        colorLink: '#6D4AFF',
+      }
+    }}>
       <Router>
         <Routes>
           <Route path="/login" element={<Login onLogin={handleLogin} />} />

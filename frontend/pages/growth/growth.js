@@ -1,8 +1,7 @@
-// pages/growth/growth.js - V0.1.0 成长中心（对齐 V10 设计）
-// 雷达图 + 本周值分 + 学习任务 + 学习笔记 + 成长报告入口 + 勋章摘要
+// pages/growth/growth.js - V1.0 成长中心
+// 成长分数（雷达 + 本周值分）+ 快捷提交区 + 个人笔记 + 成长报告入口 + 勋章摘要
 const { checkLogin, requireLogin } = require('../../utils/auth')
 const { authApi, expApi, taskApi, notesApi } = require('../../services/api')
-const { uploadFile } = require('../../utils/cloud')
 const { timeAgo } = require('../../utils/format')
 const {
   getStageByScore, scoreToGrade, buildRadarScores,
@@ -13,7 +12,7 @@ Page({
   data: {
     isGuest: true,
     loading: true,
-    expanded: true,          // 雷达区折叠状态
+    expanded: false,          // 雷达区折叠状态（默认折叠）
     totalExp: 0,             // 值分
     level: 1,
     title: '',
@@ -23,22 +22,18 @@ Page({
     // 本周值分柱状图
     weekExp: [],
     weekExpTotal: 0,
-    // 学习任务
-    learnTasks: [],
+    // 快捷提交区（已认领且进行中的任务）
+    claimedTasks: [],
     // 学习笔记
     notes: [],
     noteTotal: 0,
+    notePage: 1,
+    notesHasMore: false,
+    notesLoadingMore: false,
     noteTaskTitleMap: {},
     // 勋章摘要
     medalUnlocked: 0,
     medalTotal: MEDALS.length,
-    // 写笔记弹层
-    showNoteModal: false,
-    noteContent: '',
-    noteImages: [],
-    noteTaskIndex: 0,        // 0 = 不关联
-    learnTaskPickerList: [{ id: '', title: '不关联（记为自由笔记）' }],
-    submittingNote: false,
     loadedAt: 0,
     // 签到状态
     signedToday: false,
@@ -60,9 +55,16 @@ Page({
     const wasGuest = this.data.isGuest
     this.setData({ isGuest: !loggedIn })
     if (loggedIn) {
-      this.refreshData()
+      // 笔记发布页回跳时强制刷新（发布成功后设置 notesDirty 标记）
+      const notesDirty = wx.getStorageSync('notesDirty')
+      if (notesDirty) {
+        wx.removeStorageSync('notesDirty')
+        this.refreshData(true)
+      } else {
+        this.refreshData()
+      }
     } else if (!loggedIn && !wasGuest) {
-      this.setData({ notes: [], learnTasks: [], weekExp: [], totalExp: 0 })
+      this.setData({ notes: [], claimedTasks: [], weekExp: [], totalExp: 0 })
     }
   },
 
@@ -99,22 +101,22 @@ Page({
       console.warn('[growth] getHeatmap skip:', err.message || err)
       return null
     })
-    // 学习任务
-    const learnP = taskApi.listByCategory('learn', 1, 3).catch(err => {
-      console.warn('[growth] listByCategory skip:', err.message || err)
+    // 我已认领的任务（快捷提交区 + 笔记任务标题映射）
+    const claimedP = taskApi.listClaimed().catch(err => {
+      console.warn('[growth] listClaimed skip:', err.message || err)
       return []
     })
-    // 学习笔记（最近 3 条）
-    const notesP = notesApi.listMine(1, 3).catch(err => {
+    // 学习笔记（第 1 页，支持加载更多）
+    const notesP = notesApi.listMine(1, 5).catch(err => {
       console.warn('[growth] listMine skip:', err.message || err)
       return { list: [], total: 0 }
     })
 
-    return Promise.all([statsP, heatmapP, learnP, notesP]).then(([stats, heatmap, learnTasks, notesRes]) => {
+    return Promise.all([statsP, heatmapP, claimedP, notesP]).then(([stats, heatmap, claimed, notesRes]) => {
       const update = { loadedAt: now, loading: false }
 
-      // ---- 学习任务 & 笔记 ----
-      const tasks = Array.isArray(learnTasks) ? learnTasks : []
+      // ---- 快捷提交区 & 笔记 ----
+      const tasks = Array.isArray(claimed) ? claimed : []
       const noteTaskTitleMap = {}
       tasks.forEach(t => { if (t && t.id) noteTaskTitleMap[t.id] = t.title })
 
@@ -124,18 +126,21 @@ Page({
         commentCount: (n.comments || []).length
       }))
 
-      update.learnTasks = tasks.map(t => ({
-        id: t.id,
-        title: t.title,
-        description: t.description,
-        starLevel: t.starLevel || 1,
-        starsText: '★'.repeat(t.starLevel || 1),
-        rewardExp: t.rewardExp || 0,
-        rewardPoints: t.rewardPoints || t.pointsReward || 0
-      }))
-      update.learnTaskPickerList = [{ id: '', title: '不关联（记为自由笔记）' }].concat(update.learnTasks)
+      // 快捷提交区仅展示进行中（已认领待完成）的任务
+      update.claimedTasks = tasks
+        .filter(t => t && t.status === 'in_progress')
+        .map(t => ({
+          id: t.id,
+          title: t.title,
+          starsText: '★'.repeat(t.starLevel || 1),
+          rewardExp: t.rewardExp || 0,
+          rewardPoints: t.rewardPoints || t.pointsReward || 0
+        }))
+      const noteTotal = (notesRes && notesRes.total) || 0
       update.notes = notes
-      update.noteTotal = (notesRes && notesRes.total) || 0
+      update.noteTotal = noteTotal
+      update.notePage = 1
+      update.notesHasMore = notes.length < noteTotal
       update.noteTaskTitleMap = noteTaskTitleMap
 
       // ---- 统计：阶段 + 雷达 + 勋章 ----
@@ -206,11 +211,12 @@ Page({
   // ========== 雷达图（canvas 2d） ==========
   toggleExpand() {
     const expanded = !this.data.expanded
-    this.setData({ expanded })
-    if (expanded && this._radarScores) {
-      // 展开后重绘（canvas 从隐藏变为可见）
-      setTimeout(() => this.drawRadar(), 50)
-    }
+    this.setData({ expanded }, () => {
+      // 展开后 wx:if 渲染完成，重绘雷达图
+      if (expanded && this._radarScores) {
+        setTimeout(() => this.drawRadar(), 100)
+      }
+    })
   },
 
   drawRadar() {
@@ -314,85 +320,69 @@ Page({
       })
   },
 
-  // ========== 学习任务 ==========
-  onLearnTaskTap(e) {
+  // ========== 快捷提交区 ==========
+  onQuickSubmitTap(e) {
     const { id } = e.currentTarget.dataset
     if (!id) return
-    wx.navigateTo({ url: `/pages/task-detail/task-detail?id=${id}` })
+    wx.navigateTo({ url: `/pages/note-publish/note-publish?taskId=${id}` })
+  },
+
+  goTaskSquare() {
+    wx.switchTab({ url: '/pages/task-square/task-square' })
   },
 
   // ========== 学习笔记 ==========
-  openNoteModal() {
+  goNotePublish() {
     if (!requireLogin()) return
-    this.setData({ showNoteModal: true, noteContent: '', noteImages: [], noteTaskIndex: 0 })
+    wx.navigateTo({ url: '/pages/note-publish/note-publish' })
   },
 
-  closeNoteModal() {
-    this.setData({ showNoteModal: false })
-  },
-
-  onNoteInput(e) {
-    this.setData({ noteContent: e.detail.value })
-  },
-
-  onNoteTaskChange(e) {
-    this.setData({ noteTaskIndex: Number(e.detail.value) })
-  },
-
-  chooseNoteImage() {
-    const remain = 3 - this.data.noteImages.length
-    if (remain <= 0) {
-      wx.showToast({ title: '最多 3 张图片', icon: 'none' })
-      return
-    }
-    wx.chooseMedia({
-      count: remain,
-      mediaType: ['image'],
-      success: (res) => {
-        const paths = (res.tempFiles || []).map(f => f.tempFilePath)
-        this.setData({ noteImages: this.data.noteImages.concat(paths) })
-      }
+  loadMoreNotes() {
+    if (this.data.notesLoadingMore || !this.data.notesHasMore) return
+    const nextPage = this.data.notePage + 1
+    this.setData({ notesLoadingMore: true })
+    notesApi.listMine(nextPage, 5).then(res => {
+      const more = ((res && res.list) || []).map(n => ({
+        ...n,
+        timeText: timeAgo(n.createdAt),
+        commentCount: (n.comments || []).length
+      }))
+      const notes = this.data.notes.concat(more)
+      const total = (res && res.total) || this.data.noteTotal
+      this.setData({
+        notes,
+        notePage: nextPage,
+        noteTotal: total,
+        notesHasMore: notes.length < total,
+        notesLoadingMore: false
+      })
+    }).catch(err => {
+      wx.showToast({ title: (err && err.message) || '加载失败', icon: 'none' })
+      this.setData({ notesLoadingMore: false })
     })
   },
 
-  removeNoteImage(e) {
-    const { index } = e.currentTarget.dataset
-    const noteImages = this.data.noteImages.slice()
-    noteImages.splice(index, 1)
-    this.setData({ noteImages })
+  // 播放笔记音频（InnerAudioContext 的 src 支持云存储 fileID，无需先下载）
+  playNoteAudio(e) {
+    const audioUrl = e.currentTarget.dataset.audio
+    if (!audioUrl) return
+    if (!this.audioCtx) {
+      this.audioCtx = wx.createInnerAudioContext()
+      this.audioCtx.onError((err) => {
+        console.error('[playNoteAudio] error:', err)
+        wx.showToast({ title: '音频播放失败', icon: 'none' })
+      })
+    }
+    // 先停掉上一段，再播放本次点击的录音
+    this.audioCtx.stop()
+    this.audioCtx.src = audioUrl
+    this.audioCtx.play()
   },
 
-  async submitNote() {
-    if (this.data.submittingNote) return
-    const content = (this.data.noteContent || '').trim()
-    if (!content) {
-      wx.showToast({ title: '请输入笔记内容', icon: 'none' })
-      return
-    }
-
-    this.setData({ submittingNote: true })
-    try {
-      // 上传图片（mock 模式直接返回本地路径）
-      const images = []
-      for (const path of this.data.noteImages) {
-        const cloudPath = `notes/${Date.now()}_${Math.random().toString(36).substr(2, 6)}.jpg`
-        const res = await uploadFile(cloudPath, path)
-        images.push(res.fileID)
-      }
-
-      const taskIndex = this.data.noteTaskIndex
-      const taskId = taskIndex > 0 ? (this.data.learnTasks[taskIndex - 1] || {}).id : undefined
-
-      await notesApi.create({ taskId, content, images })
-
-      this.setData({ showNoteModal: false, noteContent: '', noteImages: [] })
-      wx.showToast({ title: taskId ? '笔记发布 +8 成长值' : '笔记发布成功', icon: 'none' })
-      this.refreshData(true)
-    } catch (err) {
-      console.error('[submitNote] error:', err)
-      wx.showToast({ title: (err && err.message) || '发布失败，请重试', icon: 'none' })
-    } finally {
-      this.setData({ submittingNote: false })
+  onUnload() {
+    if (this.audioCtx) {
+      this.audioCtx.destroy()
+      this.audioCtx = null
     }
   },
 

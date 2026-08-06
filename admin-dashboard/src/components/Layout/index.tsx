@@ -34,11 +34,11 @@ const StyledHeader = styled(Header)`
 `
 
 const StyledSider = styled(Sider)`
-  background-color: #001529;
+  background-color: #1E1A2E;
 `
 
 const StyledContent = styled(Content)`
-  background-color: #f0f2f5;
+  background-color: #F6F4FC;
   min-height: calc(100vh - 64px);
   padding: 24px;
 `
@@ -51,7 +51,7 @@ const Logo = styled.div`
   color: #fff;
   font-size: 18px;
   font-weight: 600;
-  background-color: #1890ff;
+  background-color: #6D4AFF;
 `
 
 const UserMenu = styled.div`

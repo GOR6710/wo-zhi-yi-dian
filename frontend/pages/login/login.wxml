@@ -34,27 +34,10 @@
   <!-- 拒绝登录入口：微信审核要求必须提供可取消/拒绝按钮 -->
   <button class="skip-login-btn" bindtap="skipLogin">暂不登录，先逛逛</button>
 
-  <!-- 角色选择区（新用户） -->
-  <view class="role-select" wx:if="{{showRoleSelect}}">
-    <view class="role-title">选择你的角色</view>
-    <view class="role-desc text-secondary">首次登录需手动选择角色，后续版本将自动关联企业组织</view>
-
-    <view class="role-options">
-      <view class="role-option {{selectedRole === 'leader' ? 'role-active' : ''}}" bindtap="selectRole" data-role="leader">
-        <view class="role-icon">领</view>
-        <view class="role-label">管理者</view>
-        <view class="role-desc-sm text-secondary">发布任务、认证成就</view>
-      </view>
-      <view class="role-option {{selectedRole === 'employee' ? 'role-active' : ''}}" bindtap="selectRole" data-role="employee">
-        <view class="role-icon">员</view>
-        <view class="role-label">员工</view>
-        <view class="role-desc-sm text-secondary">认领任务、获得成就</view>
-      </view>
-    </view>
-
-    <button class="btn-primary" bindtap="confirmRole" disabled="{{!selectedRole}}">
-      确认并进入
-    </button>
+  <!-- 调试入口：仅开启 debug.showLog 时显示 -->
+  <view class="debug-section" wx:if="{{debugMode}}">
+    <text class="debug-hint">调试模式已开启</text>
+    <button class="debug-reset-btn" bindtap="resetForOnboardingTest" size="mini" type="default">重置为首次登录</button>
   </view>
 
   <!-- 底部提示 -->
@@ -64,4 +47,17 @@
 
   <!-- 隐私授权弹窗（处理隐私接口调用） -->
   <privacy-popup id="privacy-popup" />
+
+  <!-- 订阅消息授权弹窗（登录后首次进入询问，「立即开启」在 bindtap 同步栈里调 requestSubscribeMessage） -->
+  <view class="notify-modal" wx:if="{{showNotifyPopup}}" catchtouchmove="true">
+    <view class="notify-mask" bindtap="onNotifyCancel"></view>
+    <view class="notify-box">
+      <view class="notify-title">开启任务提醒</view>
+      <view class="notify-desc">是否开启任务状态变更、截止提醒等订阅消息？</view>
+      <view class="notify-actions">
+        <view class="notify-btn notify-btn-secondary" hover-class="notify-btn-hover" bindtap="onNotifyCancel">暂不需要</view>
+        <view class="notify-btn notify-btn-primary" hover-class="notify-btn-hover" bindtap="onNotifyConfirm">立即开启</view>
+      </view>
+    </view>
+  </view>
 </view>

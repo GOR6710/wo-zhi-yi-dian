@@ -1,18 +1,12 @@
 const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
-const { achievementApi, pointApi, taskApi, authApi, notesApi, medalApi, reportApi, expApi } = require('../../services/api')
-const { MEDALS, MATERIAL_MEDALS, STARTER_TASKS, STARTER_MEDALS, withUnlockState } = require('../../config/growth')
-const { timeAgo } = require('../../utils/format')
+const { achievementApi, pointApi, taskApi, authApi, notesApi, medalApi, expApi } = require('../../services/api')
+const { MEDALS, MATERIAL_MEDALS, STARTER_MEDALS, withUnlockState } = require('../../config/growth')
 const BACKEND_STATUS = require('../../config/backend-status')
 
 // medals 接口是否可用（mock 模式恒可用）
 function useMedalApi() {
   const app = getApp()
   return (app && app.globalData && app.globalData.mockMode) || BACKEND_STATUS.medals
-}
-
-function useReportApi() {
-  const app = getApp()
-  return (app && app.globalData && app.globalData.mockMode) || BACKEND_STATUS.report
 }
 
 // 成就树最多 6 颗果实（V10）
@@ -33,9 +27,6 @@ Page({
     completionRate: 0,
     userId: null, // 新增：用于存储要查看的用户ID，null表示查看当前用户
     targetUser: null, // 新增：存储目标用户信息
-    // V0.1.0 启程任务
-    starterTasks: [],
-    starterDoneCount: 0,
     // V0.1.0 勋章墙 / 实体奖牌
     medals: [],
     medalUnlocked: 0,
@@ -53,11 +44,6 @@ Page({
     showShareModal: false,
     shareImagePath: '',
     shareLoading: false,
-    // V0.1.0 我的笔记
-    notes: [],
-    noteTotal: 0,
-    // V0.1.0 我的成长报告
-    report: null,
     loading: true,
     loadedAt: 0,
     // 签到状态
@@ -91,8 +77,7 @@ Page({
       // 刚退出登录
       this.setData({
         achievements: [], points: 0, claimedCount: 0, completionRate: 0,
-        medals: [], materialMedals: [], pinnedFruits: [], starterTasks: [],
-        notes: [], report: null, loading: false
+        medals: [], materialMedals: [], pinnedFruits: [], loading: false
       })
     } else if (loggedIn) {
       this.loadPinnedFruits()
@@ -146,16 +131,8 @@ Page({
             materialMedals: []
           }
 
-          // 不显示启程任务和我的笔记，因为这些是当前用户的
-          update.starterTasks = []
-          update.starterDoneCount = 0
-          update.notes = []
-          update.noteTotal = 0
-
           this.setData(update)
           this.drawTree()
-
-          // 不显示成长报告，因为这是当前用户的
         })
         .catch(err => {
           console.error('[refreshData] error:', err)
@@ -168,7 +145,8 @@ Page({
         pointApi.getBalance(),
         taskApi.listClaimed(),
         authApi.getStats().catch(err => { console.warn('[achievements] getStats:', err.message || err); return null }),
-        notesApi.listMine(1, 3).catch(err => { console.warn('[achievements] notes:', err.message || err); return { list: [], total: 0 } })
+        // 仅需 total 计算新手勋章「学而不倦」解锁条件（笔记展示区已移至成长页）
+        notesApi.listMine(1, 1).catch(err => { console.warn('[achievements] notes:', err.message || err); return { list: [], total: 0 } })
       ])
         .then(async ([achievements, pointsData, claimedTasks, stats, notesRes]) => {
           const claimedCount = (claimedTasks || []).length
@@ -185,7 +163,7 @@ Page({
             loading: false
           }
 
-          // 用户统计（勋章/启程任务共用）
+          // 用户统计（勋章解锁条件用）
           const user = getCurrentUser() || {}
           const medalStats = stats ? {
             totalSignIns: stats.totalSignIns || 0,
@@ -199,31 +177,11 @@ Page({
             hasProfile: (user.nickname && user.nickname !== '新用户' && user.nickname !== '未设置昵称') ? 1 : 0
           } : null
 
-          // 启程任务（新手引导）
-          if (medalStats) {
-            const starterTasks = STARTER_TASKS.map(t => ({
-              ...t,
-              done: (medalStats[t.condition.type] || 0) >= t.condition.value
-            }))
-            update.starterTasks = starterTasks
-            update.starterDoneCount = starterTasks.filter(t => t.done).length
-          }
-
           // 勋章墙 + 实体奖牌（双通道 + 新手勋章前置）
           await this.loadMedals(stats, notesRes, update, medalStats)
 
-          // 我的笔记
-          update.notes = ((notesRes && notesRes.list) || []).map(n => ({
-            ...n,
-            timeText: timeAgo(n.createdAt)
-          })).slice(0, 3) // 只显示最新3条
-          update.noteTotal = (notesRes && notesRes.total) || 0
-
           this.setData(update)
           this.drawTree()
-
-          // 我的成长报告（独立通道，失败静默）
-          this.loadReport()
         })
         .catch(err => {
           console.error('[refreshData] error:', err)
@@ -273,21 +231,6 @@ Page({
   markPinned(medals) {
     const pinnedCodes = new Set((this.data.pinnedFruits || []).map(f => f.code))
     return (medals || []).map(m => ({ ...m, pinned: pinnedCodes.has(m.code) }))
-  },
-
-  // ========== 启程任务 ==========
-  onStarterTaskTap(e) {
-    const { item } = e.currentTarget.dataset
-    if (!item) return
-    if (item.done) {
-      wx.showToast({ title: `已完成，勋章「${item.medalName}」已解锁`, icon: 'none' })
-      return
-    }
-    if (item.navType === 'tab') {
-      wx.switchTab({ url: item.page })
-    } else {
-      wx.navigateTo({ url: item.page })
-    }
   },
 
   // ========== 挂树果实（本地持久化） ==========
@@ -690,28 +633,6 @@ Page({
         })
       }
     })
-  },
-
-  // ========== 我的成长报告 ==========
-  async loadReport() {
-    if (!useReportApi()) return
-    try {
-      const res = await reportApi.get('week')
-      if (res && res.data) {
-        this.setData({ report: res })
-      }
-    } catch (err) {
-      console.warn('[achievements] loadReport skip:', err.message || err)
-    }
-  },
-
-  goGrowthReport() {
-    wx.navigateTo({ url: '/pages/growth-report/growth-report' })
-  },
-
-  // ========== 我的笔记 ==========
-  goGrowth() {
-    wx.switchTab({ url: '/pages/growth/growth' })
   },
 
   goShop() {

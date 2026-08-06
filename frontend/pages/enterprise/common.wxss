@@ -12,7 +12,7 @@
 
 /* ========== 头部（紫色渐变，纵向堆叠） ========== */
 .header {
-  background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 60%, #5b21b6 100%);
+  background: linear-gradient(135deg, #3A218F 0%, #6D4AFF 60%, #5A36E0 100%);
   padding: 36rpx 30rpx 32rpx;
   color: #fff;
   position: relative;
@@ -26,7 +26,7 @@
   right: -60rpx;
   width: 240rpx;
   height: 240rpx;
-  background: radial-gradient(circle, rgba(167, 139, 250, 0.3), transparent 70%);
+  background: radial-gradient(circle, rgba(176, 149, 255, 0.3), transparent 70%);
 }
 
 .header-title {
@@ -114,10 +114,10 @@
 }
 
 .tab.active {
-  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+  background: linear-gradient(135deg, #7A57FF, #6D4AFF);
   color: #fff;
   border-color: transparent;
-  box-shadow: 0 6rpx 16rpx rgba(255, 107, 53, 0.3);
+  box-shadow: 0 6rpx 16rpx rgba(109, 74, 255, 0.3);
 }
 
 /* ========== 空状态 / 加载态 ========== */

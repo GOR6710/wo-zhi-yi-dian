@@ -1,17 +1,28 @@
 <!-- components/search/search.wxml -->
 <view class="search-section">
-  <!-- 搜索框 -->
-  <view class="search-box">
-    <view class="search-icon">🔍</view>
-    <input
-      class="search-input"
-      placeholder="{{placeholder}}"
-      value="{{searchText}}"
-      bindinput="onSearchInput"
-      bindconfirm="onSearchConfirm"
-      focus="{{showSearchInput}}"
-    />
-    <view class="search-cancel" wx:if="{{searchText}}" bindtap="onSearchCancel">取消</view>
+  <!-- 搜索框和签到按钮容器 -->
+  <view class="search-header">
+    <!-- 搜索框 -->
+    <view class="search-box">
+      <view class="search-icon" bindtap="onSearchIconTap">🔍</view>
+      <input
+        class="search-input"
+        placeholder="{{placeholder}}"
+        value="{{searchText}}"
+        bindinput="onSearchInput"
+        bindconfirm="onSearchConfirm"
+        focus="{{showSearchInput}}"
+      />
+      <view class="search-cancel" wx:if="{{searchText}}" bindtap="onSearchCancel">取消</view>
+    </view>
+    <!-- 签到按钮 -->
+    <view
+      class="btn-signin {{signedToday ? 'signed' : ''}} {{signingIn ? 'signing' : ''}}"
+      bindtap="onSignInTap"
+    >
+      <view class="check">{{signedToday ? '✓' : '✎'}}</view>
+      <view class="main-text">{{signedToday ? '已签到' : (signingIn ? '签到中' : '签到')}}</view>
+    </view>
   </view>
   <!-- 搜索结果 -->
   <view class="search-results" wx:if="{{searchResults.length > 0}}">

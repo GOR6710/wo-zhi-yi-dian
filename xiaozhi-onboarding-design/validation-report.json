@@ -1,0 +1,134 @@
+{
+  "success": true,
+  "outcome": "passed",
+  "repairable": true,
+  "terminalViolations": [],
+  "terminalBlockingSummary": null,
+  "skillProvenance": {
+    "name": "solo-design",
+    "version": "2026.07.30.1",
+    "version_source": "skill-release-manifest.json",
+    "runtime_skill_dir": null,
+    "recorded_at": null,
+    "expected_version": "2026.07.22.00.00.00",
+    "status": "mismatch",
+    "read_status": "ok"
+  },
+  "operatingMode": "free-explore",
+  "renderBlockingErrorCount": 0,
+  "softWarningCount": 5,
+  "renderBlockingErrors": [],
+  "errorSignatures": [],
+  "softWarnings": [
+    "[html-quality] colors_and_type.css: free-explore brand CSS must use one primary hue only; forbidden secondary/accent brand variables found (--brand-accent, --brand-accent-light, --brand-accent-dark, --brand-accent-red, --brand-accent-bg, --brand-accent-gradient, --btn-secondary, --btn-secondary-hover, --btn-secondary-shadow). Use --state-success/warning/error/info only for semantic states.",
+    "[html-quality] colors_and_type.css: free-explore radius tokens must stay within the restrained 2/4/8/12/16px scale; oversized or forbidden radius tokens found (--brand-radius-xl: 24px). Do not use 20px+ radii unless the user explicitly requested large rounded shapes.",
+    "[html-quality] colors_and_type.css: ordinary/static shadow tokens must keep every shadow alpha <= 0.05; deeper shadows are allowed only for floating-layer tokens such as modal/popover/dropdown/drawer/overlay (--btn-primary-shadow: rgba(249, 115, 22, 0.35), --btn-secondary-shadow: rgba(122, 87, 255, 0.35), --brand-shadow-2: 0 8px 24px -8px rgba(109, 74, 255, 0.15), --brand-shadow-3: 0 24px 60px -20px rgba(109, 74, 255, 0.25), --brand-shadow-accent: 0 6px 18px rgba(255, 71, 87, 0.45)).",
+    "[html-quality] xiaozhi-3d-preview.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
+    "[html-quality] xiaozhi-3d-preview.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states."
+  ],
+  "repairPlanHints": [
+    {
+      "errorClass": "hardcoded-color-in-body",
+      "owner": "sub-agent",
+      "repairScope": "targeted-token-replace",
+      "strategy": "targeted_token_replace_once",
+      "affectedFiles": [
+        "xiaozhi-3d-preview.html"
+      ],
+      "repairReportPath": null,
+      "repairAlreadyAttempted": false,
+      "allowSourceRead": "no-full-html-read",
+      "maxValidationRuns": 2
+    }
+  ],
+  "repairActionTable": [],
+  "errorCount": 0,
+  "warningCount": 5,
+  "errors": [],
+  "warnings": [
+    "[html-quality] colors_and_type.css: free-explore brand CSS must use one primary hue only; forbidden secondary/accent brand variables found (--brand-accent, --brand-accent-light, --brand-accent-dark, --brand-accent-red, --brand-accent-bg, --brand-accent-gradient, --btn-secondary, --btn-secondary-hover, --btn-secondary-shadow). Use --state-success/warning/error/info only for semantic states.",
+    "[html-quality] colors_and_type.css: free-explore radius tokens must stay within the restrained 2/4/8/12/16px scale; oversized or forbidden radius tokens found (--brand-radius-xl: 24px). Do not use 20px+ radii unless the user explicitly requested large rounded shapes.",
+    "[html-quality] colors_and_type.css: ordinary/static shadow tokens must keep every shadow alpha <= 0.05; deeper shadows are allowed only for floating-layer tokens such as modal/popover/dropdown/drawer/overlay (--btn-primary-shadow: rgba(249, 115, 22, 0.35), --btn-secondary-shadow: rgba(122, 87, 255, 0.35), --brand-shadow-2: 0 8px 24px -8px rgba(109, 74, 255, 0.15), --brand-shadow-3: 0 24px 60px -20px rgba(109, 74, 255, 0.25), --brand-shadow-accent: 0 6px 18px rgba(255, 71, 87, 0.45)).",
+    "[html-quality] xiaozhi-3d-preview.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
+    "[html-quality] xiaozhi-3d-preview.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states."
+  ],
+  "validationRunDisciplineStatus": {
+    "declared": true,
+    "restoreMode": false,
+    "maxFullValidationRuns": 2,
+    "validationHistoryCount": 0,
+    "repairLedgerCount": 0,
+    "softWarningsTriggerRepair": false,
+    "terminalState": null,
+    "nextAction": null,
+    "violations": [],
+    "success": true
+  },
+  "terminalState": null,
+  "nextCheck": {
+    "type": "finish-readiness",
+    "command": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\default\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-finish-readiness.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\" --check=all",
+    "fullValidationAllowed": false,
+    "reason": "workspace validation passed; run complete finish readiness before final delivery"
+  },
+  "repairBatch": [],
+  "repairContextPacket": {
+    "schema_version": "1.0",
+    "purpose": "small-context repair packet; read this before full validation-report.json",
+    "success": true,
+    "terminalState": null,
+    "skillProvenance": {
+      "name": "solo-design",
+      "version": "2026.07.30.1",
+      "version_source": "skill-release-manifest.json",
+      "runtime_skill_dir": null,
+      "recorded_at": null,
+      "expected_version": "2026.07.22.00.00.00",
+      "status": "mismatch",
+      "read_status": "ok"
+    },
+    "renderBlockingErrorCount": 0,
+    "softWarningCount": 5,
+    "renderBlockingErrors": [],
+    "repairActionTable": [],
+    "nextCheck": {
+      "type": "finish-readiness",
+      "command": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\default\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-finish-readiness.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\" --check=all",
+      "fullValidationAllowed": false,
+      "reason": "workspace validation passed; run complete finish readiness before final delivery"
+    },
+    "forbidden": [
+      "do not read validator source",
+      "do not rerun full validation when nextCheck.fullValidationAllowed=false",
+      "do not start preview/browser unless user explicitly asks",
+      "do not hand-edit repair ledger fields"
+    ]
+  },
+  "projectFileHashes": {
+    "project.design": "7aa69846f65bb707989e194152c8cdb94dacb4c3398f9aa290f35b35b2a24c71",
+    "colors_and_type.css": "3504afb12f56541fb985cd88207f75eba3023f17b432eb7b399da392abefdf62",
+    "runtime-orchestration-summary.json": "bce5d59b2cf9916503d523be7b11a9f593b39d7a83e4985960922979b6f9dc31",
+    "pages/checkin.html": "6cc559ffcf7968fa12cad5bee698d6143c9857207b60120efc9ebe4feafadb0d",
+    "pages/growth.html": "529b9cb96ad7e88b01604ce9373e094967826fe23a2732b9bdf56b45e582a3d4",
+    "pages/guide-ai.html": "f907488c7398c607586207ac72e5c078dd80f7c45d9b4f05a5636a7873461d82",
+    "pages/guide-growth.html": "cc99aa606d30a38c69c5f91c58809fdad772da815223d2f3aee940b655b2e3fb",
+    "pages/guide-home.html": "6d4a9eb58aa4961823ce66098dbcc0ab61ffc33744f744e97365976482228c2b",
+    "pages/guide-sprint.html": "7b2fee5cbf7cface5749ecb1c446d48daf2f9306b1a8a6ea1e0aedff1255da95",
+    "pages/note-create.html": "72213b6e4dbbd3f664a47e5e6380db90318c1cdf0b116c6b19b02d4fd0c17002",
+    "pages/sprint.html": "f2829310d1fd66d33401df37e545d5c10d15d59adae2ac1c0298b72164f411f0",
+    "pages/start.html": "0ca7154123953fdf27eed2c65bcdbe17eabbf654a2962f47c0dfc7c5b0fb8477",
+    "pages/welcome.html": "3ffd7bbffdda6765cc92bcdd8b7758ffc4867d8182895c0227fcb0232c03cee4",
+    "pages/xiaozhi-3d-preview.html": "bcb170434512927b14dbe8029ac37f21967f9032d8fed6bbea450194c054d476",
+    "assets/xiaozhi-checkin.jpg": "adddc47f57475a7ccb59c54f05bc80d64348ae604d0afe4cf59aeb7c0523f540",
+    "assets/xiaozhi-growth.jpg": "4c6a9c7b7b104ca705ed077e2b69cf9671cdd9b1933dcae1ecf749490e6f7bb9",
+    "assets/xiaozhi-main.jpg": "a5105b51628e5ca9878a18850a38a3ae260b9af3d86fdc1fb56152012c79c8e6",
+    "assets/xiaozhi-sprint.jpg": "e8bd5d88a41e829639c033345f2c0f47c011a98ab12330159b07a5bffdcd007b",
+    "assets/xiaozhi-start.jpg": "13496c61d45d0bbcd135f9c5ea27309cd74afb8dfd7362961f2800aad44055bd",
+    "assets/xiaozhi-tripo-render.webp": "beec0525caa18b1aa9183249f44cf8e10836ceff3a69a3e955b43001e89d6194",
+    "assets/xiaozhi-tripo-v2-render.webp": "bd657ba4b65f67d2d8f15cc237c7fab1138cd18a04441a4a7a9bb26771b2b761"
+  },
+  "designDir": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design",
+  "expectedPages": 11,
+  "requireInteractions": null,
+  "checkedAt": "2026-08-04T03:19:14.895Z"
+}

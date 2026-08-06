@@ -1,0 +1,267 @@
+<!-- pages/onboarding-welcome/onboarding-welcome.wxml -->
+<view class="onb-page" style="padding-bottom: {{safeBottom}}px;">
+
+  <!-- 公共：跳过 -->
+  <view class="skip-link" bindtap="onSkip" hidden="{{currentStep === 4}}">跳过</view>
+
+  <!-- ========== Step 0: 欢迎页 ========== -->
+  <view class="step-container" hidden="{{currentStep !== 0}}">
+    <view class="hero-wrap">
+      <view class="hero-glow"></view>
+      <text class="sparkle" style="top: 20%; left: 16%; width: 16rpx; height: 16rpx; animation-delay: 0s;"></text>
+      <text class="sparkle" style="top: 28%; right: 14%; width: 12rpx; height: 12rpx; animation-delay: 0.6s;"></text>
+      <text class="sparkle" style="bottom: 20%; left: 20%; width: 10rpx; height: 10rpx; animation-delay: 1.2s;"></text>
+      <text class="sparkle" style="bottom: 26%; right: 20%; width: 14rpx; height: 14rpx; animation-delay: 0.9s;"></text>
+      <text class="sparkle" style="top: 10%; left: 52%; width: 10rpx; height: 10rpx; animation-delay: 1.5s;"></text>
+      <image class="hero-image" src="/assets/onboarding-xiaozhi-main.jpg" mode="aspectFit" />
+    </view>
+
+    <view class="welcome-section">
+      <view class="welcome-badge">✨ 你的专属成长伙伴</view>
+      <view class="welcome-heading">你好呀，我是小值！</view>
+      <view class="welcome-subtitle">接下来我会陪你一起，开启「我值一点」的成长之旅</view>
+    </view>
+
+    <view class="feature-list">
+      <view class="feature-card">
+        <view class="feature-icon">📅</view>
+        <view class="feature-text">
+          <text class="feature-title">每日打卡</text>
+          <text class="feature-desc">养成好习惯</text>
+        </view>
+      </view>
+      <view class="feature-card">
+        <view class="feature-icon">⚡</view>
+        <view class="feature-text">
+          <text class="feature-title">任务冲刺</text>
+          <text class="feature-desc">高效完成目标</text>
+        </view>
+      </view>
+      <view class="feature-card">
+        <view class="feature-icon">📈</view>
+        <view class="feature-text">
+          <text class="feature-title">成长轨迹</text>
+          <text class="feature-desc">看见每一点进步</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== Step 1: 打卡引导 ========== -->
+  <view class="step-container" hidden="{{currentStep !== 1}}">
+    <view class="ip-section">
+      <image class="ip-character" src="/assets/onboarding-xiaozhi-checkin.jpg" mode="aspectFit" />
+      <view class="speech-bubble">每天打卡，养成好习惯！</view>
+    </view>
+
+    <view class="guide-section">
+      <view class="guide-title">小值陪你打卡</view>
+      <view class="guide-subtitle">每天花一分钟，记录你的坚持</view>
+    </view>
+
+    <view class="steps-list">
+      <view class="step-card">
+        <view class="number-badge">1</view>
+        <view class="step-content">
+          <view class="step-icon">📅</view>
+          <view class="step-text">
+            <text class="step-title">选择今日任务</text>
+            <text class="step-desc">从你的任务列表中选择要打卡的任务</text>
+          </view>
+        </view>
+      </view>
+      <view class="step-card">
+        <view class="number-badge">2</view>
+        <view class="step-content">
+          <view class="step-icon">✅</view>
+          <view class="step-text">
+            <text class="step-title">完成并打卡</text>
+            <text class="step-desc">完成任务后点击打卡按钮，一键记录</text>
+          </view>
+        </view>
+      </view>
+      <view class="step-card">
+        <view class="number-badge">3</view>
+        <view class="step-content">
+          <view class="step-icon">🔥</view>
+          <view class="step-text">
+            <text class="step-title">累积连续天数</text>
+            <text class="step-desc">坚持打卡，连击天数越多奖励越丰富</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="tip-banner">
+      <text class="tip-icon">💡</text>
+      <text>小值提示：每天固定时间打卡更容易坚持哦～</text>
+    </view>
+  </view>
+
+  <!-- ========== Step 2: 任务冲刺 ========== -->
+  <view class="step-container" hidden="{{currentStep !== 2}}">
+    <view class="ip-character-section">
+      <text class="dynamic-label">冲刺时间到！</text>
+      <image class="ip-character" src="/assets/onboarding-xiaozhi-sprint.jpg" mode="aspectFit" />
+    </view>
+
+    <view id="sprint-guide">
+      <view class="guide-heading">小值陪你冲刺</view>
+      <view class="guide-subtitle">专注25分钟，高效完成每件事</view>
+
+      <view class="sprint-cards">
+        <view class="sprint-card">
+          <view class="icon-circle">⏱️</view>
+          <view class="card-content">
+            <view class="card-title">番茄冲刺</view>
+            <view class="card-desc">25分钟专注 + 5分钟休息，保持高效节奏</view>
+          </view>
+        </view>
+        <view class="sprint-card">
+          <view class="icon-circle">🎯</view>
+          <view class="card-content">
+            <view class="card-title">目标拆解</view>
+            <view class="card-desc">大任务拆成小步骤，逐个击破更有成就感</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="timer-mockup-wrapper">
+        <view class="timer-mockup">
+          <view class="timer-center">
+            <text class="timer-time">25:00</text>
+          </view>
+        </view>
+        <text class="timer-label">专注中</text>
+      </view>
+    </view>
+
+    <view class="motivational-banner">
+      <text>小值会为你加油打气，每一次专注都算数！</text>
+    </view>
+  </view>
+
+  <!-- ========== Step 3: 成长轨迹 ========== -->
+  <view class="step-container" hidden="{{currentStep !== 3}}">
+    <view class="ip-section">
+      <image class="ip-image" src="/assets/onboarding-xiaozhi-growth.jpg" mode="aspectFit" />
+      <view class="ip-label">看看你有多棒！</view>
+    </view>
+
+    <view id="growth-guide" class="growth-guide-section">
+      <view class="guide-heading">小值会陪你看见自己的成长</view>
+      <view class="guide-subtitle">每一步都算数，每一次都值得被看见</view>
+
+      <view class="radar-chart">
+        <text class="radar-caption">近 30 天</text>
+        <svg viewBox="0 0 220 165" xmlns="http://www.w3.org/2000/svg">
+          <polygon class="radar-grid" points="110,28 53,69 75,137 145,137 167,69" />
+          <polygon class="radar-grid" points="110,48 72,76 86,120 134,120 148,76" />
+          <polygon class="radar-grid" points="110,68 91,82 98,104 122,104 129,82" />
+          <line class="radar-axis" x1="110" y1="88" x2="110" y2="28" />
+          <line class="radar-axis" x1="110" y1="88" x2="53" y2="69" />
+          <line class="radar-axis" x1="110" y1="88" x2="75" y2="137" />
+          <line class="radar-axis" x1="110" y1="88" x2="145" y2="137" />
+          <line class="radar-axis" x1="110" y1="88" x2="167" y2="69" />
+          <polygon class="radar-data" points="110,35 69,75 78,132 138,126 164,70" />
+          <circle class="radar-point" cx="110" cy="35" r="3" />
+          <circle class="radar-point" cx="69" cy="75" r="3" />
+          <circle class="radar-point" cx="78" cy="132" r="3" />
+          <circle class="radar-point" cx="138" cy="126" r="3" />
+          <circle class="radar-point" cx="164" cy="70" r="3" />
+          <text class="radar-label" x="110" y="16" text-anchor="middle">专注力</text>
+          <text class="radar-label" x="42" y="66" text-anchor="end">坚持度</text>
+          <text class="radar-label" x="68" y="150" text-anchor="middle">效率</text>
+          <text class="radar-label" x="152" y="150" text-anchor="middle">任务完成</text>
+          <text class="radar-label" x="178" y="66" text-anchor="start">打卡天数</text>
+        </svg>
+      </view>
+
+      <view class="feature-cards-row">
+        <view class="growth-card">
+          <view class="icon-circle">📊</view>
+          <view class="growth-card-title">成长雷达</view>
+          <view class="growth-card-desc">多维度看见自己的成长轨迹</view>
+        </view>
+        <view class="growth-card">
+          <view class="icon-circle">📆</view>
+          <view class="growth-card-title">打卡日历</view>
+          <view class="growth-card-desc">可视化你的坚持</view>
+        </view>
+        <view class="growth-card">
+          <view class="icon-circle">🏆</view>
+          <view class="growth-card-title">成就解锁</view>
+          <view class="growth-card-desc">收获专属成长徽章</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="quote-banner">
+      <text>成长不是一蹴而就，而是日积月累的温柔力量。</text>
+    </view>
+  </view>
+
+  <!-- ========== Step 4: 出发页 ========== -->
+  <view class="step-container start-step" hidden="{{currentStep !== 4}}">
+    <view class="hero-section">
+      <view class="hero-glow"></view>
+      <text class="confetti confetti--c1" style="top: 14%; left: 14%; width: 20rpx; height: 20rpx; animation-delay: 0s;"></text>
+      <text class="confetti confetti--c2" style="top: 22%; right: 16%; width: 14rpx; height: 14rpx; animation-delay: 0.4s;"></text>
+      <text class="confetti confetti--c3" style="top: 8%; left: 42%; width: 24rpx; height: 24rpx; animation-delay: 0.2s;"></text>
+      <text class="confetti confetti--c4" style="top: 32%; left: 8%; width: 12rpx; height: 12rpx; animation-delay: 0.9s;"></text>
+      <text class="confetti confetti--c5" style="top: 38%; right: 10%; width: 18rpx; height: 18rpx; animation-delay: 0.6s;"></text>
+      <text class="confetti confetti--c6" style="top: 18%; left: 28%; width: 10rpx; height: 10rpx; animation-delay: 1.2s;"></text>
+      <text class="confetti confetti--c7" style="top: 46%; left: 22%; width: 16rpx; height: 16rpx; animation-delay: 0.5s;"></text>
+      <text class="confetti confetti--c8" style="top: 12%; right: 30%; width: 22rpx; height: 22rpx; animation-delay: 1.5s;"></text>
+      <text class="confetti confetti--c9" style="top: 52%; right: 24%; width: 12rpx; height: 12rpx; animation-delay: 0.8s;"></text>
+      <text class="confetti confetti--c10" style="top: 6%; right: 8%; width: 14rpx; height: 14rpx; animation-delay: 1.8s;"></text>
+      <image class="start-hero-image" src="/assets/onboarding-xiaozhi-start.jpg" mode="aspectFit" />
+    </view>
+
+    <view class="main-content">
+      <view class="hero-heading">一起出发吧！</view>
+      <view class="hero-subtitle">小值已经准备好陪你一起成长了</view>
+
+      <view class="summary-card">
+        <view class="card-title">✨ 你的成长工具箱</view>
+        <view class="toolbox-items">
+          <view class="tool-item">
+            <view class="tool-icon-circle">📅</view>
+            <text class="tool-label">每日打卡</text>
+          </view>
+          <view class="tool-item">
+            <view class="tool-icon-circle">⚡</view>
+            <text class="tool-label">任务冲刺</text>
+          </view>
+          <view class="tool-item">
+            <view class="tool-icon-circle">📈</view>
+            <text class="tool-label">成长轨迹</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="gradient-banner">从今天开始，小值陪你见证每一点改变</view>
+    </view>
+  </view>
+
+  <!-- ========== 底部公共：步骤点 + 导航按钮 ========== -->
+  <view class="bottom-area">
+    <view class="step-dots">
+      <view wx:for="{{totalSteps}}" wx:key="*this" class="step-dot {{index === currentStep ? 'active' : ''}} {{index < currentStep ? 'completed' : ''}}" bindtap="onChangeStep" data-step="{{index}}"></view>
+    </view>
+
+    <view class="nav-bar" wx:if="{{currentStep > 0 && currentStep < 4}}">
+      <button class="nav-button-secondary" bindtap="onPrev">上一步</button>
+      <button class="nav-button-primary" bindtap="onNext">下一步</button>
+    </view>
+
+    <button class="cta-button" wx:if="{{currentStep === 0}}" bindtap="onNext">
+      开始了解 →
+    </button>
+
+    <button class="start-button" wx:if="{{currentStep === 4}}" bindtap="onStart">
+      🚀 立即开始使用
+    </button>
+  </view>
+
+</view>

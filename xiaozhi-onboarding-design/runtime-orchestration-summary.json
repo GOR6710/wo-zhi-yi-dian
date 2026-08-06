@@ -1,0 +1,1267 @@
+{
+  "project": {
+    "resolvedLane": "existing_edit_add_comparison",
+    "deviceType": "mobile",
+    "intentProfile": {
+      "caseFamily": "existing_edit_add_comparison",
+      "routingReason": "Existing project xiaozhi-onboarding-design. User wants to add comparison pages showing actual mini program screens with coach-mark overlay guides, keeping the IP character 'Xiao Zhi' as floating AI assistant.",
+      "operatingMode": "existing-edit",
+      "sourceType": "user_request"
+    },
+    "sourceProjectLaneHeritage": {
+      "sourceLane": "free_exploration",
+      "sourceProjectPath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design",
+      "inheritedConstraints": [
+        "Purple brand color #6D4AFF as primary hue",
+        "IP character 'Xiao Zhi' as visual companion",
+        "Mobile-first 375px container design",
+        "Consistent card/surface treatment with white cards on lavender background"
+      ]
+    },
+    "graphicStrategyGate": "bitmap-first",
+    "bitmapFirstAllowed": true,
+    "layoutStaticRequired": false,
+    "textCriticality": "low",
+    "copyDensity": "short",
+    "graphicStrategyRoutingReason": "Unified 3D IP character assets for onboarding flow; short emotional visual copy",
+    "imageAssets": [
+      {
+        "id": "image-001",
+        "name": "小值主形象",
+        "file": "assets/xiaozhi-main.jpg",
+        "style": "3D soft matte",
+        "updatedAt": "2026-08-03"
+      },
+      {
+        "id": "image-002",
+        "name": "小值-打卡",
+        "file": "assets/xiaozhi-checkin.jpg",
+        "style": "3D soft matte",
+        "updatedAt": "2026-08-03"
+      },
+      {
+        "id": "image-003",
+        "name": "小值-冲刺",
+        "file": "assets/xiaozhi-sprint.jpg",
+        "style": "3D soft matte",
+        "updatedAt": "2026-08-03"
+      },
+      {
+        "id": "image-004",
+        "name": "小值-成长",
+        "file": "assets/xiaozhi-growth.jpg",
+        "style": "3D soft matte",
+        "updatedAt": "2026-08-03"
+      },
+      {
+        "id": "image-005",
+        "name": "小值-出发",
+        "file": "assets/xiaozhi-start.jpg",
+        "style": "3D soft matte",
+        "updatedAt": "2026-08-03"
+      }
+    ],
+    "threeDAssetArtifacts": [
+      {
+        "name": "小值 IP 3D 规范",
+        "file": "xiaozhi-ip-3d-spec.md",
+        "type": "spec",
+        "purpose": "Permanent written standard for Xiao Zhi 3D IP styling"
+      },
+      {
+        "name": "小值 3D 预览",
+        "file": "pages/xiaozhi-3d-preview.html",
+        "type": "interactive-preview",
+        "purpose": "Browser-based Three.js preview loading Tripo-generated GLB"
+      },
+      {
+        "name": "小值 Tripo v1 3D 模型（基于 Three.js 预览截图，已弃用）",
+        "file": "xiaozhi-tripo-v1.glb",
+        "type": "glb-model",
+        "purpose": "Tripo3D image-to-model generated from Three.js preview screenshot (deprecated)",
+        "taskId": "bfd2c0a6-003a-4ae7-8cf7-098115ee5ff9",
+        "source": "tripo3d-image-to-model",
+        "deprecated": true
+      },
+      {
+        "name": "小值 Tripo v2 3D 模型（基于小值主形象）",
+        "file": "xiaozhi-tripo-v2.glb",
+        "type": "glb-model",
+        "purpose": "Tripo3D image-to-model generated from official xiaozhi-main.jpg",
+        "taskId": "b9da9a6c-ac54-4946-b5a6-4bf4d846ff6a",
+        "source": "tripo3d-image-to-model"
+      },
+      {
+        "name": "小值 Tripo v1 渲染预览（已弃用）",
+        "file": "assets/xiaozhi-tripo-render.webp",
+        "type": "render-preview",
+        "purpose": "Tripo3D generated render preview of v1 model",
+        "deprecated": true
+      },
+      {
+        "name": "小值 Tripo v2 渲染预览",
+        "file": "assets/xiaozhi-tripo-v2-render.webp",
+        "type": "render-preview",
+        "purpose": "Tripo3D generated render preview of v2 model"
+      }
+    ],
+    "selectedIntentWorkflowRead": true,
+    "contextRequirementsLoaded": [
+      {
+        "path": "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "delivery-quality/page-rendering-quality-gate.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "delivery-quality/design-artifact-validation.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "delivery-quality/delivery-evidence-contract.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "visual-experience/visual-experience-guidelines.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      }
+    ],
+    "contextReadScope": {
+      "mainAgent": {
+        "forbiddenReads": [
+          "other intent-workflows/**",
+          "Sub-Agent implementation files before dispatch"
+        ]
+      },
+      "pageSubAgent": {
+        "allowedReads": [
+          "current lane page runtime guide",
+          "current lane dispatch contract excerpt",
+          "current Page Packet",
+          "supplementaryReads[] only"
+        ],
+        "forbiddenReads": [
+          "SKILL.md full re-read",
+          "other intent-workflows/**",
+          "full runtime-orchestration-summary.json unless explicitly sliced"
+        ]
+      },
+      "readScopeLedgerWriter": "shared-runtime/deterministic-tooling/build-page-dispatch-manifest.mjs"
+    },
+    "cssPreflightEvidence": {
+      "applies": true,
+      "status": "passed",
+      "command": "node {SKILL_DIR}/shared-runtime/deterministic-tooling/apply-html-head-contract.mjs colors_and_type.css .preflight/preflight.html --title=\"Preflight\" --lang=zh-CN --prefix=brand --force-skeleton",
+      "brandPrefix": "brand",
+      "checks": {
+        "themeVars": "present",
+        "semanticTokenFallback": "present",
+        "themeInline": "present",
+        "tailwindCdn": "present",
+        "htmlClass": "present",
+        "semanticMappings": "resolved"
+      },
+      "retryCount": 0,
+      "blockingReason": null
+    },
+    "pageCompletenessGate": {
+      "expectedPages": [
+        "welcome",
+        "checkin",
+        "sprint",
+        "growth",
+        "start",
+        "note-create"
+      ],
+      "requiredStates": [
+        "welcome-intro",
+        "checkin-guide",
+        "sprint-guide",
+        "growth-guide",
+        "start-cta",
+        "note-create-form"
+      ],
+      "requiredInteractions": [
+        "next-step",
+        "skip-onboarding",
+        "start-now",
+        "save-note",
+        "record-audio"
+      ],
+      "requiredNavigation": [
+        "step-indicator",
+        "next-prev"
+      ],
+      "missingAllowed": []
+    },
+    "styleContinuityAnchors": [
+      "Purple brand color #6D4AFF as primary hue across all pages",
+      "IP character 'Xiao Zhi' as visual companion on every page",
+      "Consistent card/surface treatment with white cards on lavender background",
+      "Step indicator dots at bottom of each guide page",
+      "Rounded, friendly design language matching the IP character tone"
+    ],
+    "defaultDeliverableVisibility": {
+      "applies": true,
+      "requiredVisibleRegions": [
+        {
+          "htmlSrc": "pages/welcome.html",
+          "selector": "#hero-xiaozhi",
+          "label": "IP character hero image",
+          "source": "user requirement"
+        },
+        {
+          "htmlSrc": "pages/welcome.html",
+          "selector": "#welcome-message",
+          "label": "welcome message from Xiao Zhi",
+          "source": "user requirement"
+        },
+        {
+          "htmlSrc": "pages/checkin.html",
+          "selector": "#checkin-guide",
+          "label": "checkin feature explanation",
+          "source": "user requirement"
+        },
+        {
+          "htmlSrc": "pages/sprint.html",
+          "selector": "#sprint-guide",
+          "label": "task sprint feature explanation",
+          "source": "user requirement"
+        },
+        {
+          "htmlSrc": "pages/growth.html",
+          "selector": "#growth-guide",
+          "label": "growth radar feature explanation",
+          "source": "user requirement"
+        },
+        {
+          "htmlSrc": "pages/start.html",
+          "selector": "#start-cta",
+          "label": "start using button",
+          "source": "user requirement"
+        },
+        {
+          "htmlSrc": "pages/note-create.html",
+          "selector": "#note-form",
+          "label": "note creation form with text and audio",
+          "source": "user requirement"
+        },
+        {
+          "htmlSrc": "pages/note-create.html",
+          "selector": "#audio-recorder",
+          "label": "audio recording upload control",
+          "source": "user requirement"
+        }
+      ],
+      "hiddenAllowed": []
+    },
+    "validationRunDiscipline": {
+      "maxFullValidationRuns": 2,
+      "softWarningsTriggerRepair": false,
+      "blockingRepairMode": "targeted-once",
+      "forbiddenRepairTriggers": [
+        "soft-warning-only",
+        "provenance-warning-only",
+        "style-warning-only"
+      ]
+    },
+    "lowValueCallWatchdog": {
+      "applies": true,
+      "noProgressSignals": [
+        "no_tool_call",
+        "no_artifact_diff",
+        "no_structured_decision"
+      ],
+      "noProgressNextAction": "enter_readiness_or_blocked_summary"
+    },
+    "sharedProjectShellContract": {
+      "mobileNavigation": {
+        "applies": false,
+        "type": "none",
+        "items": [
+          {
+            "key": "none",
+            "pagePath": "",
+            "icon": "",
+            "text": ""
+          }
+        ],
+        "heightPx": 0,
+        "position": "none",
+        "activeState": "none",
+        "structure": {
+          "navTag": "nav",
+          "navClass": "",
+          "innerClass": "",
+          "itemTag": "a",
+          "itemClass": "",
+          "iconClass": "",
+          "labelClass": "",
+          "activeRule": "",
+          "markerAttr": "",
+          "canonicalHtmlByKey": {
+            "none": "<!-- no navigation for onboarding flow -->"
+          }
+        }
+      },
+      "sharedShellRegions": [
+        "page background: var(--brand-background) lavender tint",
+        "max-width mobile container centered",
+        "consistent vertical rhythm and spacing scale",
+        "IP character image area at top of each page",
+        "step indicator at bottom of each guide page",
+        "primary CTA button style: brand purple gradient"
+      ]
+    },
+    "dispatchPreflightManifest": [
+      {
+        "recorded_at": "2026-08-01T09:19:15.238Z",
+        "generatedBy": "build-page-dispatch-manifest.mjs",
+        "packetType": "ExistingEditPagePacket",
+        "laneContract": {
+          "resolvedLane": "existing_edit_add_comparison",
+          "packetType": "ExistingEditPagePacket",
+          "pageRuntimeGuide": "intent-workflows/intent-project-mutation/existing-edit-page-runtime.md",
+          "dispatchContract": "intent-workflows/intent-project-mutation/existing-edit-dispatch-contract.md"
+        },
+        "taskLinePresent": true,
+        "outputPathPresent": true,
+        "sharedTemplate": "intent-workflows/intent-project-mutation/existing-edit-page-runtime.md",
+        "nodeId": "page-welcome",
+        "htmlSrc": "pages/welcome.html",
+        "supplementaryReads": [],
+        "allowedWritePaths": [
+          "pages/welcome.html",
+          "assets/"
+        ],
+        "forbiddenWriteRoots": [
+          "*.design",
+          "runtime-orchestration-summary.json",
+          "validation-report.json",
+          "finish-readiness-report.json",
+          "restore-contract-report.json",
+          "page-generation-summary.json"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "allowedWritePaths": [
+            "pages/welcome.html",
+            "assets/"
+          ]
+        },
+        "skillRuntime": {
+          "skillDir": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design",
+          "deterministicToolDir": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling",
+          "toolPaths": {
+            "applyHtmlHeadContract": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs",
+            "recordDispatchCompletion": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs",
+            "buildPageDispatchManifest": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\build-page-dispatch-manifest.mjs",
+            "validateDesignWorkspace": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-design-workspace.mjs",
+            "validateFinishReadiness": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-finish-readiness.mjs",
+            "validateRestoreContract": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-restore-contract.mjs"
+          },
+          "requiredForPageSubAgent": [
+            "applyHtmlHeadContract",
+            "recordDispatchCompletion"
+          ],
+          "pathInjection": "absolute",
+          "pathContract": "Do not use {SKILL_DIR} placeholders inside Page Sub-Agent packets; use toolPaths.* absolute paths.",
+          "commandTemplates": {
+            "recordDispatchCompletion": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\" --node-id=\"page-welcome\" --html-src=\"pages/welcome.html\" --status=completed --changed-files=<comma-separated-project-relative-files> --trace-digest=<main-agent-runtime-trace-digest> --tool-ledger-json=<tool-ledger-json-or-file>"
+          }
+        },
+        "cssFilePath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\colors_and_type.css",
+        "htmlFilePath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\pages\\welcome.html",
+        "brandPrefix": "brand",
+        "aestheticsMode": "free-explore",
+        "toolDisciplineBlockPresent": true,
+        "fillHtmlHeadCommand": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\colors_and_type.css\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\pages\\welcome.html\" --title=\"欢迎页 · 小值初见\" --lang=\"zh-CN\" --prefix=\"brand\" --replace-head",
+        "headFillMode": "replace-head-after-body",
+        "viewportMode": "document-scroll",
+        "completionSchemaExpected": "full",
+        "restoreFields": null,
+        "restoreContractStatus": null,
+        "restoreCompactPacket": null,
+        "deterministicCommands": null,
+        "sourceAuthorityLock": null,
+        "preDispatchFileHashes": {
+          "project.design": "93713503939d281957bcb829e11f1801faf42953e5df84fd7b7078f49b82ee35"
+        },
+        "contextPreflight": {
+          "workflowPath": "intent-workflows/intent-project-mutation/INTENT_WORKFLOW.md",
+          "requiredContextFiles": [
+            "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+            "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+            "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+            "delivery-quality/page-rendering-quality-gate.md",
+            "delivery-quality/design-artifact-validation.md",
+            "delivery-quality/delivery-evidence-contract.md"
+          ],
+          "optionalContextFiles": [
+            "visual-experience/visual-experience-guidelines.md"
+          ],
+          "passed": true
+        },
+        "pageSliceOnly": true,
+        "requiredFieldsPresent": true,
+        "missingFields": [],
+        "fillHtmlHeadCommandValid": true,
+        "mobileNavigation": {
+          "required": false,
+          "appliesToThisPage": false,
+          "canonicalHtmlIncluded": false,
+          "missingFields": []
+        },
+        "persistedToSummary": true,
+        "taskQueryAudited": false,
+        "proofSource": "summary-only",
+        "largeWorkflowFilesInTaskQuery": null
+      },
+      {
+        "recorded_at": "2026-08-01T09:19:15.238Z",
+        "generatedBy": "build-page-dispatch-manifest.mjs",
+        "packetType": "ExistingEditPagePacket",
+        "laneContract": {
+          "resolvedLane": "existing_edit_add_comparison",
+          "packetType": "ExistingEditPagePacket",
+          "pageRuntimeGuide": "intent-workflows/intent-project-mutation/existing-edit-page-runtime.md",
+          "dispatchContract": "intent-workflows/intent-project-mutation/existing-edit-dispatch-contract.md"
+        },
+        "taskLinePresent": true,
+        "outputPathPresent": true,
+        "sharedTemplate": "intent-workflows/intent-project-mutation/existing-edit-page-runtime.md",
+        "nodeId": "page-checkin",
+        "htmlSrc": "pages/checkin.html",
+        "supplementaryReads": [],
+        "allowedWritePaths": [
+          "pages/checkin.html",
+          "assets/"
+        ],
+        "forbiddenWriteRoots": [
+          "*.design",
+          "runtime-orchestration-summary.json",
+          "validation-report.json",
+          "finish-readiness-report.json",
+          "restore-contract-report.json",
+          "page-generation-summary.json"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "allowedWritePaths": [
+            "pages/checkin.html",
+            "assets/"
+          ]
+        },
+        "skillRuntime": {
+          "skillDir": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design",
+          "deterministicToolDir": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling",
+          "toolPaths": {
+            "applyHtmlHeadContract": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs",
+            "recordDispatchCompletion": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs",
+            "buildPageDispatchManifest": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\build-page-dispatch-manifest.mjs",
+            "validateDesignWorkspace": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-design-workspace.mjs",
+            "validateFinishReadiness": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-finish-readiness.mjs",
+            "validateRestoreContract": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-restore-contract.mjs"
+          },
+          "requiredForPageSubAgent": [
+            "applyHtmlHeadContract",
+            "recordDispatchCompletion"
+          ],
+          "pathInjection": "absolute",
+          "pathContract": "Do not use {SKILL_DIR} placeholders inside Page Sub-Agent packets; use toolPaths.* absolute paths.",
+          "commandTemplates": {
+            "recordDispatchCompletion": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\" --node-id=\"page-checkin\" --html-src=\"pages/checkin.html\" --status=completed --changed-files=<comma-separated-project-relative-files> --trace-digest=<main-agent-runtime-trace-digest> --tool-ledger-json=<tool-ledger-json-or-file>"
+          }
+        },
+        "cssFilePath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\colors_and_type.css",
+        "htmlFilePath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\pages\\checkin.html",
+        "brandPrefix": "brand",
+        "aestheticsMode": "free-explore",
+        "toolDisciplineBlockPresent": true,
+        "fillHtmlHeadCommand": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\colors_and_type.css\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\pages\\checkin.html\" --title=\"打卡引导 · 小值陪你打卡\" --lang=\"zh-CN\" --prefix=\"brand\" --replace-head",
+        "headFillMode": "replace-head-after-body",
+        "viewportMode": "document-scroll",
+        "completionSchemaExpected": "full",
+        "restoreFields": null,
+        "restoreContractStatus": null,
+        "restoreCompactPacket": null,
+        "deterministicCommands": null,
+        "sourceAuthorityLock": null,
+        "preDispatchFileHashes": {
+          "project.design": "93713503939d281957bcb829e11f1801faf42953e5df84fd7b7078f49b82ee35"
+        },
+        "contextPreflight": {
+          "workflowPath": "intent-workflows/intent-project-mutation/INTENT_WORKFLOW.md",
+          "requiredContextFiles": [
+            "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+            "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+            "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+            "delivery-quality/page-rendering-quality-gate.md",
+            "delivery-quality/design-artifact-validation.md",
+            "delivery-quality/delivery-evidence-contract.md"
+          ],
+          "optionalContextFiles": [
+            "visual-experience/visual-experience-guidelines.md"
+          ],
+          "passed": true
+        },
+        "pageSliceOnly": true,
+        "requiredFieldsPresent": true,
+        "missingFields": [],
+        "fillHtmlHeadCommandValid": true,
+        "mobileNavigation": {
+          "required": false,
+          "appliesToThisPage": false,
+          "canonicalHtmlIncluded": false,
+          "missingFields": []
+        },
+        "persistedToSummary": true,
+        "taskQueryAudited": false,
+        "proofSource": "summary-only",
+        "largeWorkflowFilesInTaskQuery": null
+      },
+      {
+        "recorded_at": "2026-08-01T09:19:15.238Z",
+        "generatedBy": "build-page-dispatch-manifest.mjs",
+        "packetType": "ExistingEditPagePacket",
+        "laneContract": {
+          "resolvedLane": "existing_edit_add_comparison",
+          "packetType": "ExistingEditPagePacket",
+          "pageRuntimeGuide": "intent-workflows/intent-project-mutation/existing-edit-page-runtime.md",
+          "dispatchContract": "intent-workflows/intent-project-mutation/existing-edit-dispatch-contract.md"
+        },
+        "taskLinePresent": true,
+        "outputPathPresent": true,
+        "sharedTemplate": "intent-workflows/intent-project-mutation/existing-edit-page-runtime.md",
+        "nodeId": "page-sprint",
+        "htmlSrc": "pages/sprint.html",
+        "supplementaryReads": [],
+        "allowedWritePaths": [
+          "pages/sprint.html",
+          "assets/"
+        ],
+        "forbiddenWriteRoots": [
+          "*.design",
+          "runtime-orchestration-summary.json",
+          "validation-report.json",
+          "finish-readiness-report.json",
+          "restore-contract-report.json",
+          "page-generation-summary.json"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "allowedWritePaths": [
+            "pages/sprint.html",
+            "assets/"
+          ]
+        },
+        "skillRuntime": {
+          "skillDir": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design",
+          "deterministicToolDir": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling",
+          "toolPaths": {
+            "applyHtmlHeadContract": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs",
+            "recordDispatchCompletion": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs",
+            "buildPageDispatchManifest": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\build-page-dispatch-manifest.mjs",
+            "validateDesignWorkspace": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-design-workspace.mjs",
+            "validateFinishReadiness": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-finish-readiness.mjs",
+            "validateRestoreContract": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-restore-contract.mjs"
+          },
+          "requiredForPageSubAgent": [
+            "applyHtmlHeadContract",
+            "recordDispatchCompletion"
+          ],
+          "pathInjection": "absolute",
+          "pathContract": "Do not use {SKILL_DIR} placeholders inside Page Sub-Agent packets; use toolPaths.* absolute paths.",
+          "commandTemplates": {
+            "recordDispatchCompletion": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\" --node-id=\"page-sprint\" --html-src=\"pages/sprint.html\" --status=completed --changed-files=<comma-separated-project-relative-files> --trace-digest=<main-agent-runtime-trace-digest> --tool-ledger-json=<tool-ledger-json-or-file>"
+          }
+        },
+        "cssFilePath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\colors_and_type.css",
+        "htmlFilePath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\pages\\sprint.html",
+        "brandPrefix": "brand",
+        "aestheticsMode": "free-explore",
+        "toolDisciplineBlockPresent": true,
+        "fillHtmlHeadCommand": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\colors_and_type.css\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\pages\\sprint.html\" --title=\"任务引导 · 小值陪你冲刺\" --lang=\"zh-CN\" --prefix=\"brand\" --replace-head",
+        "headFillMode": "replace-head-after-body",
+        "viewportMode": "document-scroll",
+        "completionSchemaExpected": "full",
+        "restoreFields": null,
+        "restoreContractStatus": null,
+        "restoreCompactPacket": null,
+        "deterministicCommands": null,
+        "sourceAuthorityLock": null,
+        "preDispatchFileHashes": {
+          "project.design": "93713503939d281957bcb829e11f1801faf42953e5df84fd7b7078f49b82ee35"
+        },
+        "contextPreflight": {
+          "workflowPath": "intent-workflows/intent-project-mutation/INTENT_WORKFLOW.md",
+          "requiredContextFiles": [
+            "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+            "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+            "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+            "delivery-quality/page-rendering-quality-gate.md",
+            "delivery-quality/design-artifact-validation.md",
+            "delivery-quality/delivery-evidence-contract.md"
+          ],
+          "optionalContextFiles": [
+            "visual-experience/visual-experience-guidelines.md"
+          ],
+          "passed": true
+        },
+        "pageSliceOnly": true,
+        "requiredFieldsPresent": true,
+        "missingFields": [],
+        "fillHtmlHeadCommandValid": true,
+        "mobileNavigation": {
+          "required": false,
+          "appliesToThisPage": false,
+          "canonicalHtmlIncluded": false,
+          "missingFields": []
+        },
+        "persistedToSummary": true,
+        "taskQueryAudited": false,
+        "proofSource": "summary-only",
+        "largeWorkflowFilesInTaskQuery": null
+      },
+      {
+        "recorded_at": "2026-08-01T09:19:15.238Z",
+        "generatedBy": "build-page-dispatch-manifest.mjs",
+        "packetType": "ExistingEditPagePacket",
+        "laneContract": {
+          "resolvedLane": "existing_edit_add_comparison",
+          "packetType": "ExistingEditPagePacket",
+          "pageRuntimeGuide": "intent-workflows/intent-project-mutation/existing-edit-page-runtime.md",
+          "dispatchContract": "intent-workflows/intent-project-mutation/existing-edit-dispatch-contract.md"
+        },
+        "taskLinePresent": true,
+        "outputPathPresent": true,
+        "sharedTemplate": "intent-workflows/intent-project-mutation/existing-edit-page-runtime.md",
+        "nodeId": "page-growth",
+        "htmlSrc": "pages/growth.html",
+        "supplementaryReads": [],
+        "allowedWritePaths": [
+          "pages/growth.html",
+          "assets/"
+        ],
+        "forbiddenWriteRoots": [
+          "*.design",
+          "runtime-orchestration-summary.json",
+          "validation-report.json",
+          "finish-readiness-report.json",
+          "restore-contract-report.json",
+          "page-generation-summary.json"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "allowedWritePaths": [
+            "pages/growth.html",
+            "assets/"
+          ]
+        },
+        "skillRuntime": {
+          "skillDir": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design",
+          "deterministicToolDir": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling",
+          "toolPaths": {
+            "applyHtmlHeadContract": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs",
+            "recordDispatchCompletion": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs",
+            "buildPageDispatchManifest": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\build-page-dispatch-manifest.mjs",
+            "validateDesignWorkspace": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-design-workspace.mjs",
+            "validateFinishReadiness": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-finish-readiness.mjs",
+            "validateRestoreContract": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-restore-contract.mjs"
+          },
+          "requiredForPageSubAgent": [
+            "applyHtmlHeadContract",
+            "recordDispatchCompletion"
+          ],
+          "pathInjection": "absolute",
+          "pathContract": "Do not use {SKILL_DIR} placeholders inside Page Sub-Agent packets; use toolPaths.* absolute paths.",
+          "commandTemplates": {
+            "recordDispatchCompletion": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\" --node-id=\"page-growth\" --html-src=\"pages/growth.html\" --status=completed --changed-files=<comma-separated-project-relative-files> --trace-digest=<main-agent-runtime-trace-digest> --tool-ledger-json=<tool-ledger-json-or-file>"
+          }
+        },
+        "cssFilePath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\colors_and_type.css",
+        "htmlFilePath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\pages\\growth.html",
+        "brandPrefix": "brand",
+        "aestheticsMode": "free-explore",
+        "toolDisciplineBlockPresent": true,
+        "fillHtmlHeadCommand": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\colors_and_type.css\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\pages\\growth.html\" --title=\"成长引导 · 小值陪你看见成长\" --lang=\"zh-CN\" --prefix=\"brand\" --replace-head",
+        "headFillMode": "replace-head-after-body",
+        "viewportMode": "document-scroll",
+        "completionSchemaExpected": "full",
+        "restoreFields": null,
+        "restoreContractStatus": null,
+        "restoreCompactPacket": null,
+        "deterministicCommands": null,
+        "sourceAuthorityLock": null,
+        "preDispatchFileHashes": {
+          "project.design": "93713503939d281957bcb829e11f1801faf42953e5df84fd7b7078f49b82ee35"
+        },
+        "contextPreflight": {
+          "workflowPath": "intent-workflows/intent-project-mutation/INTENT_WORKFLOW.md",
+          "requiredContextFiles": [
+            "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+            "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+            "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+            "delivery-quality/page-rendering-quality-gate.md",
+            "delivery-quality/design-artifact-validation.md",
+            "delivery-quality/delivery-evidence-contract.md"
+          ],
+          "optionalContextFiles": [
+            "visual-experience/visual-experience-guidelines.md"
+          ],
+          "passed": true
+        },
+        "pageSliceOnly": true,
+        "requiredFieldsPresent": true,
+        "missingFields": [],
+        "fillHtmlHeadCommandValid": true,
+        "mobileNavigation": {
+          "required": false,
+          "appliesToThisPage": false,
+          "canonicalHtmlIncluded": false,
+          "missingFields": []
+        },
+        "persistedToSummary": true,
+        "taskQueryAudited": false,
+        "proofSource": "summary-only",
+        "largeWorkflowFilesInTaskQuery": null
+      },
+      {
+        "recorded_at": "2026-08-01T09:19:15.238Z",
+        "generatedBy": "build-page-dispatch-manifest.mjs",
+        "packetType": "ExistingEditPagePacket",
+        "laneContract": {
+          "resolvedLane": "existing_edit_add_comparison",
+          "packetType": "ExistingEditPagePacket",
+          "pageRuntimeGuide": "intent-workflows/intent-project-mutation/existing-edit-page-runtime.md",
+          "dispatchContract": "intent-workflows/intent-project-mutation/existing-edit-dispatch-contract.md"
+        },
+        "taskLinePresent": true,
+        "outputPathPresent": true,
+        "sharedTemplate": "intent-workflows/intent-project-mutation/existing-edit-page-runtime.md",
+        "nodeId": "page-start",
+        "htmlSrc": "pages/start.html",
+        "supplementaryReads": [],
+        "allowedWritePaths": [
+          "pages/start.html",
+          "assets/"
+        ],
+        "forbiddenWriteRoots": [
+          "*.design",
+          "runtime-orchestration-summary.json",
+          "validation-report.json",
+          "finish-readiness-report.json",
+          "restore-contract-report.json",
+          "page-generation-summary.json"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "allowedWritePaths": [
+            "pages/start.html",
+            "assets/"
+          ]
+        },
+        "skillRuntime": {
+          "skillDir": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design",
+          "deterministicToolDir": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling",
+          "toolPaths": {
+            "applyHtmlHeadContract": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs",
+            "recordDispatchCompletion": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs",
+            "buildPageDispatchManifest": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\build-page-dispatch-manifest.mjs",
+            "validateDesignWorkspace": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-design-workspace.mjs",
+            "validateFinishReadiness": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-finish-readiness.mjs",
+            "validateRestoreContract": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-restore-contract.mjs"
+          },
+          "requiredForPageSubAgent": [
+            "applyHtmlHeadContract",
+            "recordDispatchCompletion"
+          ],
+          "pathInjection": "absolute",
+          "pathContract": "Do not use {SKILL_DIR} placeholders inside Page Sub-Agent packets; use toolPaths.* absolute paths.",
+          "commandTemplates": {
+            "recordDispatchCompletion": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\" --node-id=\"page-start\" --html-src=\"pages/start.html\" --status=completed --changed-files=<comma-separated-project-relative-files> --trace-digest=<main-agent-runtime-trace-digest> --tool-ledger-json=<tool-ledger-json-or-file>"
+          }
+        },
+        "cssFilePath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\colors_and_type.css",
+        "htmlFilePath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\pages\\start.html",
+        "brandPrefix": "brand",
+        "aestheticsMode": "free-explore",
+        "toolDisciplineBlockPresent": true,
+        "fillHtmlHeadCommand": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\colors_and_type.css\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\pages\\start.html\" --title=\"出发页 · 一起出发吧\" --lang=\"zh-CN\" --prefix=\"brand\" --replace-head",
+        "headFillMode": "replace-head-after-body",
+        "viewportMode": "document-scroll",
+        "completionSchemaExpected": "full",
+        "restoreFields": null,
+        "restoreContractStatus": null,
+        "restoreCompactPacket": null,
+        "deterministicCommands": null,
+        "sourceAuthorityLock": null,
+        "preDispatchFileHashes": {
+          "project.design": "93713503939d281957bcb829e11f1801faf42953e5df84fd7b7078f49b82ee35"
+        },
+        "contextPreflight": {
+          "workflowPath": "intent-workflows/intent-project-mutation/INTENT_WORKFLOW.md",
+          "requiredContextFiles": [
+            "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+            "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+            "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+            "delivery-quality/page-rendering-quality-gate.md",
+            "delivery-quality/design-artifact-validation.md",
+            "delivery-quality/delivery-evidence-contract.md"
+          ],
+          "optionalContextFiles": [
+            "visual-experience/visual-experience-guidelines.md"
+          ],
+          "passed": true
+        },
+        "pageSliceOnly": true,
+        "requiredFieldsPresent": true,
+        "missingFields": [],
+        "fillHtmlHeadCommandValid": true,
+        "mobileNavigation": {
+          "required": false,
+          "appliesToThisPage": false,
+          "canonicalHtmlIncluded": false,
+          "missingFields": []
+        },
+        "persistedToSummary": true,
+        "taskQueryAudited": false,
+        "proofSource": "summary-only",
+        "largeWorkflowFilesInTaskQuery": null
+      },
+      {
+        "recorded_at": "2026-08-01T09:19:15.238Z",
+        "generatedBy": "build-page-dispatch-manifest.mjs",
+        "packetType": "ExistingEditPagePacket",
+        "laneContract": {
+          "resolvedLane": "existing_edit_add_comparison",
+          "packetType": "ExistingEditPagePacket",
+          "pageRuntimeGuide": "intent-workflows/intent-project-mutation/existing-edit-page-runtime.md",
+          "dispatchContract": "intent-workflows/intent-project-mutation/existing-edit-dispatch-contract.md"
+        },
+        "taskLinePresent": true,
+        "outputPathPresent": true,
+        "sharedTemplate": "intent-workflows/intent-project-mutation/existing-edit-page-runtime.md",
+        "nodeId": "page-note-create",
+        "htmlSrc": "pages/note-create.html",
+        "supplementaryReads": [],
+        "allowedWritePaths": [
+          "pages/note-create.html",
+          "assets/"
+        ],
+        "forbiddenWriteRoots": [
+          "*.design",
+          "runtime-orchestration-summary.json",
+          "validation-report.json",
+          "finish-readiness-report.json",
+          "restore-contract-report.json",
+          "page-generation-summary.json"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "allowedWritePaths": [
+            "pages/note-create.html",
+            "assets/"
+          ]
+        },
+        "skillRuntime": {
+          "skillDir": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design",
+          "deterministicToolDir": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling",
+          "toolPaths": {
+            "applyHtmlHeadContract": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs",
+            "recordDispatchCompletion": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs",
+            "buildPageDispatchManifest": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\build-page-dispatch-manifest.mjs",
+            "validateDesignWorkspace": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-design-workspace.mjs",
+            "validateFinishReadiness": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-finish-readiness.mjs",
+            "validateRestoreContract": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-restore-contract.mjs"
+          },
+          "requiredForPageSubAgent": [
+            "applyHtmlHeadContract",
+            "recordDispatchCompletion"
+          ],
+          "pathInjection": "absolute",
+          "pathContract": "Do not use {SKILL_DIR} placeholders inside Page Sub-Agent packets; use toolPaths.* absolute paths.",
+          "commandTemplates": {
+            "recordDispatchCompletion": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\" --node-id=\"page-note-create\" --html-src=\"pages/note-create.html\" --status=completed --changed-files=<comma-separated-project-relative-files> --trace-digest=<main-agent-runtime-trace-digest> --tool-ledger-json=<tool-ledger-json-or-file>"
+          }
+        },
+        "cssFilePath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\colors_and_type.css",
+        "htmlFilePath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\pages\\note-create.html",
+        "brandPrefix": "brand",
+        "aestheticsMode": "free-explore",
+        "toolDisciplineBlockPresent": true,
+        "fillHtmlHeadCommand": "node \"c:\\Users\\24730\\.trae-cn\\builtin\\design\\hebe\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\colors_and_type.css\" \"d:\\WEB\\我值一点\\xiaozhi-onboarding-design\\pages\\note-create.html\" --title=\"写笔记 · 小值陪你记录\" --lang=\"zh-CN\" --prefix=\"brand\"",
+        "headFillMode": "skeleton-first",
+        "viewportMode": "document-scroll",
+        "completionSchemaExpected": "full",
+        "restoreFields": null,
+        "restoreContractStatus": null,
+        "restoreCompactPacket": null,
+        "deterministicCommands": null,
+        "sourceAuthorityLock": null,
+        "preDispatchFileHashes": {
+          "project.design": "93713503939d281957bcb829e11f1801faf42953e5df84fd7b7078f49b82ee35"
+        },
+        "contextPreflight": {
+          "workflowPath": "intent-workflows/intent-project-mutation/INTENT_WORKFLOW.md",
+          "requiredContextFiles": [
+            "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+            "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+            "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+            "delivery-quality/page-rendering-quality-gate.md",
+            "delivery-quality/design-artifact-validation.md",
+            "delivery-quality/delivery-evidence-contract.md"
+          ],
+          "optionalContextFiles": [
+            "visual-experience/visual-experience-guidelines.md"
+          ],
+          "passed": true
+        },
+        "pageSliceOnly": true,
+        "requiredFieldsPresent": true,
+        "missingFields": [],
+        "fillHtmlHeadCommandValid": true,
+        "mobileNavigation": {
+          "required": false,
+          "appliesToThisPage": false,
+          "canonicalHtmlIncluded": false,
+          "missingFields": []
+        },
+        "persistedToSummary": true,
+        "taskQueryAudited": false,
+        "proofSource": "summary-only",
+        "largeWorkflowFilesInTaskQuery": null
+      }
+    ],
+    "readScopeLedger": [
+      {
+        "actor": "page-sub-agent",
+        "lane": "free_exploration",
+        "path": "intent-workflows/intent-page-free-exploration/free-exploration-page-runtime.md",
+        "reason": "page runtime guide",
+        "scopeClass": "page-runtime",
+        "declaredBeforeRead": true,
+        "recordedAt": "2026-07-30T02:32:19.850Z",
+        "nodeId": "page-welcome",
+        "htmlSrc": "pages/welcome.html"
+      },
+      {
+        "actor": "page-sub-agent",
+        "lane": "free_exploration",
+        "path": "intent-workflows/intent-page-free-exploration/dispatch-contract.md",
+        "reason": "dispatch contract",
+        "scopeClass": "dispatch-contract",
+        "declaredBeforeRead": true,
+        "recordedAt": "2026-07-30T02:32:19.850Z",
+        "nodeId": "page-welcome",
+        "htmlSrc": "pages/welcome.html"
+      },
+      {
+        "actor": "page-sub-agent",
+        "lane": "existing_edit_add_comparison",
+        "path": "intent-workflows/intent-project-mutation/existing-edit-page-runtime.md",
+        "reason": "page runtime guide",
+        "scopeClass": "page-runtime",
+        "declaredBeforeRead": true,
+        "recordedAt": "2026-07-30T03:11:17.038Z",
+        "nodeId": "page-welcome",
+        "htmlSrc": "pages/welcome.html"
+      },
+      {
+        "actor": "page-sub-agent",
+        "lane": "existing_edit_add_comparison",
+        "path": "intent-workflows/intent-project-mutation/existing-edit-dispatch-contract.md",
+        "reason": "dispatch contract",
+        "scopeClass": "dispatch-contract",
+        "declaredBeforeRead": true,
+        "recordedAt": "2026-07-30T03:11:17.038Z",
+        "nodeId": "page-welcome",
+        "htmlSrc": "pages/welcome.html"
+      }
+    ],
+    "mainAgentPostDispatchMutations": [
+      {
+        "file": "project.design",
+        "reason": "Fix .design validation errors: image node IDs must use image-001 format (was image-xiaozhi-*), and canvasData.group must not exist on image nodes",
+        "changedAt": "2026-07-30T02:53:00.000Z",
+        "changedBy": "main-agent",
+        "affectedPages": [
+          "pages/welcome.html",
+          "pages/checkin.html",
+          "pages/sprint.html",
+          "pages/growth.html",
+          "pages/start.html"
+        ],
+        "mutationType": "design-file-registration-repair"
+      },
+      {
+        "file": "project.design",
+        "reason": "Add 4 new comparison pages for coach-mark overlay guide (guide-home, guide-sprint, guide-growth, guide-ai) with existing_edit_add_comparison lane",
+        "changedAt": "2026-07-30T03:20:00.000Z",
+        "changedBy": "main-agent",
+        "affectedPages": [
+          "pages/guide-home.html",
+          "pages/guide-sprint.html",
+          "pages/guide-growth.html",
+          "pages/guide-ai.html"
+        ],
+        "mutationType": "design-file-page-addition"
+      }
+    ],
+    "expectedDispatches": [
+      {
+        "nodeId": "page-welcome",
+        "pageId": "page-welcome",
+        "targetPageId": "page-welcome",
+        "htmlSrc": "pages/welcome.html",
+        "packetType": "ExistingEditPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/welcome.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "main-agent-trace-001",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-07-30T04:13:00.789Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-checkin",
+        "pageId": "page-checkin",
+        "targetPageId": "page-checkin",
+        "htmlSrc": "pages/checkin.html",
+        "packetType": "ExistingEditPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/checkin.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "main-agent-trace-001",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-07-30T04:13:00.976Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-sprint",
+        "pageId": "page-sprint",
+        "targetPageId": "page-sprint",
+        "htmlSrc": "pages/sprint.html",
+        "packetType": "ExistingEditPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/sprint.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "main-agent-trace-001",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-07-30T04:13:01.160Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-growth",
+        "pageId": "page-growth",
+        "targetPageId": "page-growth",
+        "htmlSrc": "pages/growth.html",
+        "packetType": "ExistingEditPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/growth.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "main-agent-trace-001",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-07-30T04:13:01.345Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-start",
+        "pageId": "page-start",
+        "targetPageId": "page-start",
+        "htmlSrc": "pages/start.html",
+        "packetType": "ExistingEditPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/start.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "main-agent-trace-001",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-07-30T04:13:01.528Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-note-create",
+        "pageId": "page-note-create",
+        "targetPageId": "page-note-create",
+        "htmlSrc": "pages/note-create.html",
+        "packetType": "ExistingEditPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/note-create.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "trace-note-create-20260801-091927",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-08-01T09:34:09.289Z",
+        "source": "record-dispatch-completion.mjs"
+      }
+    ]
+  },
+  "pages": [
+    {
+      "nodeId": "page-welcome",
+      "htmlSrc": "pages/welcome.html",
+      "title": "欢迎页 · 小值初见",
+      "viewportMode": "document-scroll",
+      "pageType": "showcase",
+      "qualityRisks": [
+        "mobile-layout",
+        "image-centric"
+      ],
+      "miniProgramStyle": false,
+      "mobileNavigationActiveKey": "none"
+    },
+    {
+      "nodeId": "page-checkin",
+      "htmlSrc": "pages/checkin.html",
+      "title": "打卡引导 · 小值陪你打卡",
+      "viewportMode": "document-scroll",
+      "pageType": "showcase",
+      "qualityRisks": [
+        "mobile-layout",
+        "image-centric"
+      ],
+      "miniProgramStyle": false,
+      "mobileNavigationActiveKey": "none"
+    },
+    {
+      "nodeId": "page-sprint",
+      "htmlSrc": "pages/sprint.html",
+      "title": "任务引导 · 小值陪你冲刺",
+      "viewportMode": "document-scroll",
+      "pageType": "showcase",
+      "qualityRisks": [
+        "mobile-layout",
+        "image-centric"
+      ],
+      "miniProgramStyle": false,
+      "mobileNavigationActiveKey": "none"
+    },
+    {
+      "nodeId": "page-growth",
+      "htmlSrc": "pages/growth.html",
+      "title": "成长引导 · 小值陪你看见成长",
+      "viewportMode": "document-scroll",
+      "pageType": "showcase",
+      "qualityRisks": [
+        "mobile-layout",
+        "image-centric"
+      ],
+      "miniProgramStyle": false,
+      "mobileNavigationActiveKey": "none"
+    },
+    {
+      "nodeId": "page-start",
+      "htmlSrc": "pages/start.html",
+      "title": "出发页 · 一起出发吧",
+      "viewportMode": "document-scroll",
+      "pageType": "showcase",
+      "qualityRisks": [
+        "mobile-layout",
+        "image-centric"
+      ],
+      "miniProgramStyle": false,
+      "mobileNavigationActiveKey": "none"
+    },
+    {
+      "nodeId": "page-note-create",
+      "htmlSrc": "pages/note-create.html",
+      "title": "写笔记 · 小值陪你记录",
+      "viewportMode": "document-scroll",
+      "pageType": "task-driven",
+      "qualityRisks": [
+        "mobile-layout",
+        "form-density"
+      ],
+      "miniProgramStyle": false,
+      "mobileNavigationActiveKey": "none"
+    }
+  ],
+  "skillProvenance": {
+    "name": "solo-design",
+    "version": "2026.07.30.1",
+    "version_source": "skill-release-manifest.json",
+    "read_status": "ok"
+  }
+}

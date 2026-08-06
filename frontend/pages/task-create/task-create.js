@@ -290,6 +290,10 @@ Page({
         })
         wx.showToast({ title: '保存成功', icon: 'success' })
       } else {
+        // 发布任务：在用户点击手势同步栈内请求「被认领/他人提交/截止」订阅
+        // （CLAIMED/SUBMITTED 同模板 ID，wrapper 内部已去重）
+        const tmplIds = [TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_DEADLINE].filter(Boolean)
+        if (tmplIds.length) requestSubscribeMessage(tmplIds)
         // 悬赏金：星级基础 × 兑换提升
         const tierInfo = BOUNTY_TIERS.find(t => t.tier === bountyTier)
         const rewardAmount = tierInfo ? Math.round(tierInfo.amount * (1 + bountyBonus / 100)) : 0
@@ -326,16 +330,9 @@ Page({
           icon: 'none'
         })
         // 管理者发布任务时引导开启被认领/提交提醒
-        if (isApprover) {
-          // 单次最多 3 个模板：打卡任务用「打卡提交」替换「结果提交」
-          const approverTmplIds = this.data.form.taskType === 'checkin'
-            ? [TEMPLATE_CLAIMED, TEMPLATE_CHECKIN_SUBMITTED, TEMPLATE_DEADLINE]
-            : [TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_DEADLINE]
-          requestSubscribeMessage(approverTmplIds.filter(Boolean))
-        } else {
-          // 员工提交审批时引导订阅审批结果通知（驳回/通过）
-          requestSubscribeMessage([TEMPLATE_REJECTED, TEMPLATE_DEADLINE].filter(Boolean))
-        }
+        // 由于微信小程序限制，requestSubscribeMessage 只能通过用户点击手势直接调用
+        // 因此这里不直接调用授权接口，需要用户在其他页面主动点击按钮授权
+
       }
       setTimeout(() => wx.navigateBack(), 1500)
     } catch (err) {

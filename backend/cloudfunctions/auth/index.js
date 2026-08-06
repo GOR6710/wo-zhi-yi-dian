@@ -15,22 +15,27 @@ const _ = db.command
  */
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
+  const openid = OPENID || (event && event.openid) || ''
   const { action } = event
 
   try {
     switch (action) {
       case 'login':
-        return await login(OPENID, event)
+        return await login(openid, event)
       case 'getUserInfo':
-        return await getUserInfo(OPENID)
+        return await getUserInfo(openid)
       case 'getStats':
-        return await getUserStats(OPENID)
+        return await getUserStats(openid)
       case 'updateRole':
-        return await updateRole(OPENID, event)
+        return await updateRole(openid, event)
       case 'setUserProfile':
-        return await setUserProfile(OPENID, event)
+        return await setUserProfile(openid, event)
       case 'searchUsers':
-        return await searchUsers(OPENID, event)
+        return await searchUsers(openid, event)
+      case 'register':
+        return await register(openid, event)
+      case 'searchOrgs':
+        return await searchOrgs(openid, event)
       default:
         return { code: -1, message: `未知 action: ${action}` }
     }
@@ -67,47 +72,21 @@ async function login(openid, event) {
     return {
       code: 0,
       message: '登录成功',
-      data: {
-        userId: user._id,
-        openid: user.openid,
-        nickname: user.nickname || '',
-        avatar: user.avatar || '',
-        role: user.role || 'employee',
-        orgId: user.org_id || '',
-        orgName: user.org_name || '',
-        points: user.points || 0,
-        // V0.0.3 养成系统字段
-        level: user.level || 1,
-        exp: user.exp || 0,
-        expToNext: user.exp_to_next || 100,
-        totalExp: user.total_exp || 0,
-        title: user.title || '初心者',
-        consecutiveDays: user.consecutive_days || 0,
-        totalSignIns: user.total_sign_ins || 0,
-        pvpRank: user.pvp_rank || 'bronze_iii',
-        pvpRankScore: user.pvp_rank_score || 0,
-        isNewUser: false
-      }
+      data: { ...buildUserResponse(user), isNewUser: !user.org_id }
     }
   }
 
-  // 查找演示企业
-  const { data: orgs } = await db.collection('organizations')
-    .where({ name: db.RegExp({ regexp: '演示企业' }) })
-    .get()
-
-  const orgId = orgs.length > 0 ? orgs[0]._id : ''
-  const orgName = orgs.length > 0 ? orgs[0].name : ''
-
-  // 创建新用户
+  // 新用户：暂不绑定企业，等引导页 register 完成（用 org_id 是否为空判断是否需要引导）
   const { _id: userId } = await userCol.add({
     data: {
       openid,
       nickname: '',
       avatar: '',
       role: 'employee',
-      org_id: orgId,
-      org_name: orgName,
+      org_id: '',
+      org_name: '',
+      onboarded: false,
+      status: 'incomplete',
       points: 0,
       // V0.0.3 等级系统字段
       level: 1,
@@ -141,17 +120,7 @@ async function login(openid, event) {
   return {
     code: 0,
     message: '注册成功',
-    data: {
-      userId,
-      openid,
-      nickname: '',
-      avatar: '',
-      role: 'employee',
-      orgId,
-      orgName,
-      points: 0,
-      isNewUser: true
-    }
+    data: { ...buildUserResponse({ _id: userId, openid, role: 'employee' }), isNewUser: true }
   }
 }
 
@@ -272,6 +241,154 @@ async function searchUsers(openid, event) {
       level: user.level,
       title: user.title
     }))
+  }
+}
+
+// ========== 企业注册 / 引导 ==========
+
+function genInviteCode() {
+  return Math.random().toString(36).slice(2, 8).toUpperCase()
+}
+
+// 统一构造返回给前端的用户信息
+function buildUserResponse(user) {
+  return {
+    userId: user._id,
+    openid: user.openid,
+    nickname: user.nickname || '',
+    avatar: user.avatar || '',
+    role: user.role || 'employee',
+    orgId: user.org_id || '',
+    orgName: user.org_name || '',
+    isFounder: !!user.is_founder,
+    points: user.points || 0,
+    // V0.0.3 养成系统字段
+    level: user.level || 1,
+    exp: user.exp || 0,
+    expToNext: user.exp_to_next || 100,
+    totalExp: user.total_exp || 0,
+    title: user.title || '初心者',
+    consecutiveDays: user.consecutive_days || 0,
+    totalSignIns: user.total_sign_ins || 0,
+    pvpRank: user.pvp_rank || 'bronze_iii',
+    pvpRankScore: user.pvp_rank_score || 0
+  }
+}
+
+// 写入 / 补全用户的企业与身份
+async function finalizeUser(openid, { orgId, orgName, role, isFounder, nickname, avatar }) {
+  const userCol = db.collection('users')
+  const { data: users } = await userCol.where({ openid }).get()
+
+  const updateData = {
+    role,
+    org_id: orgId,
+    org_name: orgName,
+    is_founder: !!isFounder,
+    onboarded: true,
+    status: 'active',
+    updated_at: db.serverDate()
+  }
+  if (nickname) updateData.nickname = nickname
+  if (avatar) updateData.avatar = avatar
+
+  if (users.length === 0) {
+    await userCol.add({
+      data: {
+        openid,
+        nickname: nickname || '',
+        avatar: avatar || '',
+        ...updateData,
+        // 养成 / PVP 等字段默认值
+        level: 1, exp: 0, exp_to_next: 100, total_exp: 0, title: '初心者',
+        consecutive_days: 0, total_sign_ins: 0,
+        unlocked_achievements: [], achievement_fragments: [],
+        pvp_rank: 'bronze_iii', pvp_rank_score: 0, pvp_wins: 0, pvp_losses: 0,
+        pvp_max_streak: 0, pvp_current_streak: 0, pvp_last_battle_at: null,
+        pvp_cooldown_until: null, pvp_today_count: 0, pvp_today_date: '',
+        created_at: db.serverDate(), last_login_at: db.serverDate()
+      }
+    })
+  } else {
+    await userCol.doc(users[0]._id).update({ data: updateData })
+  }
+
+  const { data: updated } = await userCol.where({ openid }).get()
+  return buildUserResponse(updated[0])
+}
+
+// 注册：创建 / 加入企业 + 身份闸门
+async function register(openid, event) {
+  const { orgMode, orgName, orgId, role, nickname, avatar } = event
+  if (!['admin', 'employee'].includes(role)) {
+    return { code: -1, message: '身份必须是 admin 或 employee' }
+  }
+
+  if (orgMode === 'create') {
+    const name = (orgName || '').trim()
+    if (!name) return { code: -1, message: '请输入企业名称' }
+
+    // 重名检测：已存在则提示加入
+    const { data: same } = await db.collection('organizations').where({ name }).get()
+    if (same.length > 0) {
+      return { code: 409, message: '该企业已存在，请选择加入', data: { orgId: same[0]._id, orgName: same[0].name } }
+    }
+
+    const { _id: newOrgId } = await db.collection('organizations').add({
+      data: {
+        name,
+        creator_openid: openid,
+        admin_openids: [openid],
+        member_count: 1,
+        invite_code: genInviteCode(),
+        status: 'active',
+        created_at: db.serverDate()
+      }
+    })
+
+    const user = await finalizeUser(openid, { orgId: newOrgId, orgName: name, role: 'admin', isFounder: true, nickname, avatar })
+    return { code: 0, message: '企业创建成功', data: user }
+  }
+
+  // 加入已有企业
+  if (!orgId) return { code: -1, message: '请选择要加入的企业' }
+  const orgRes = await db.collection('organizations').doc(orgId).get()
+  const org = orgRes.data
+  if (!org) return { code: -1, message: '企业不存在' }
+
+  const hasAdmin = (org.admin_openids || []).length > 0
+  let finalRole = 'employee'
+  let isFounder = false
+
+  if (role === 'admin' && !hasAdmin) {
+    // 首个管理员：通过审核，成为管理员
+    finalRole = 'admin'
+    isFounder = true
+    await db.collection('organizations').doc(orgId).update({
+      data: { admin_openids: _.push(openid), member_count: _.inc(1) }
+    })
+  } else {
+    // 选管理员但已有管理员 / 选员工 → 默认员工
+    await db.collection('organizations').doc(orgId).update({
+      data: { member_count: _.inc(1) }
+    })
+  }
+
+  const user = await finalizeUser(openid, { orgId, orgName: org.name, role: finalRole, isFounder, nickname, avatar })
+  return { code: 0, message: '加入成功', data: user }
+}
+
+// 搜索企业（引导页加入时使用）
+async function searchOrgs(openid, event) {
+  const { keyword } = event
+  if (!keyword || !keyword.trim()) return { code: 0, data: [] }
+  const { data: orgs } = await db.collection('organizations')
+    .where({ name: db.RegExp({ regexp: keyword.trim(), options: 'i' }) })
+    .limit(20)
+    .get()
+  return {
+    code: 0,
+    data: orgs.map(o => ({ id: o._id, name: o.name, memberCount: o.member_count || 0 }))
   }
 }
 

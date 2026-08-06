@@ -19,16 +19,36 @@ const call = (name, data = {}, options = {}) => {
     return mockCall(name, data)
   }
 
-  const { retry = true, maxRetries = 1 } = options
+  const { retry = true, maxRetries = 1, timeout = 30000 } = options
 
   return new Promise((resolve, reject) => {
     let retryCount = 0
+    let timeoutTimer = null
 
     const doCall = () => {
+      // 清除之前的超时定时器
+      if (timeoutTimer) {
+        clearTimeout(timeoutTimer)
+        timeoutTimer = null
+      }
+
+      // 设置超时定时器
+      timeoutTimer = setTimeout(() => {
+        console.error(`[cloud] ${name} timeout`)
+        if (retry && retryCount < maxRetries) {
+          retryCount++
+          console.log(`[cloud] ${name} 超时重试第${retryCount}次...`)
+          doCall()
+        } else {
+          reject({ code: -1, message: '请求超时，请重试', detail: { errMsg: 'timeout' } })
+        }
+      }, timeout)
+
       wx.cloud.callFunction({
         name,
         data,
         success: (res) => {
+          clearTimeout(timeoutTimer)
           const result = res.result
           if (result && result.code === 0) {
             resolve(result.data !== undefined ? result.data : result)
@@ -39,6 +59,7 @@ const call = (name, data = {}, options = {}) => {
           }
         },
         fail: (err) => {
+          clearTimeout(timeoutTimer)
           console.error(`[cloud] ${name} error:`, err)
           // 超时/网络错误重试一次（应对冷启动）
           if (retry && retryCount < maxRetries) {
@@ -93,25 +114,70 @@ const batch = async (calls) => {
  * @param {string[]} tmplIds - 模板 ID 数组
  * @returns {Promise<Object>} wx.requestSubscribeMessage 结果
  */
-// 微信 wx.requestSubscribeMessage 单次最多 3 个模板 ID，超过会被忽略/报错。
-// 这里自动按 3 个一组分片顺序请求，合并结果，调用方无需关心数量。
-const requestSubscribeMessage = (tmplIds = []) => {
-  const ids = tmplIds.filter(Boolean)
-  if (!ids.length) return Promise.resolve([])
-  const chunks = []
-  for (let i = 0; i < ids.length; i += 3) chunks.push(ids.slice(i, i + 3))
-  return chunks.reduce((p, chunk) => p.then((results) =>
-    new Promise((resolve) => {
-      wx.requestSubscribeMessage({
-        tmplIds: chunk,
-        success: (res) => resolve([...results, res]),
-        fail: (err) => {
-          console.error('[requestSubscribeMessage] error:', err)
-          resolve([...results, err])
-        }
-      })
-    })
-  ), Promise.resolve([]))
+// 微信 wx.requestSubscribeMessage 限制：
+// ① 单次最多 3 个模板 ID；② 必须在用户点击手势的【同步栈】里调用，
+//    绝不能被 Promise.then / setTimeout 等异步包裹（否则报
+//    "can only be invoked by user TAP gesture"）。
+// 因此第一组（≤3）同步发起；若超过 3 个，剩余分片只能异步补发（可能失败，静默处理）。
+// 返回 { granted: boolean, result: Object } —— granted 表示用户至少接受 1 个模板。
+
+// ── 跨登录周期的「已授权」持久化标记 ──
+// 只要用户曾经成功授权过任意订阅模板，就不再在登录时重复弹窗提醒。
+const NOTIFY_GRANTED_KEY = 'notification_granted'
+
+const isNotificationGranted = () => {
+  try {
+    return !!wx.getStorageSync(NOTIFY_GRANTED_KEY)
+  } catch (e) {
+    return false
+  }
 }
 
-module.exports = { call, uploadFile, batch, requestSubscribeMessage }
+const markNotificationGranted = () => {
+  try {
+    wx.setStorageSync(NOTIFY_GRANTED_KEY, true)
+  } catch (e) {}
+}
+
+const requestSubscribeMessage = (tmplIds = []) => {
+  // 去重：部分模板 ID 复用（如 CLAIMED/SUBMITTED 同 ID），避免重复传同一 ID
+  const ids = [...new Set(tmplIds.filter(Boolean))]
+  if (!ids.length) return Promise.resolve({ granted: false, result: {} })
+
+  return new Promise((resolve) => {
+    const first = ids.slice(0, 3)
+    const rest = ids.slice(3)
+    const merged = {}
+
+    const finish = () => {
+      const granted = Object.values(merged).some(v => v === 'accept')
+      if (granted) markNotificationGranted()
+      resolve({ granted, result: merged })
+    }
+
+    const handleRest = () => {
+      if (!rest.length) return finish()
+      // 剩余分片无法保证在手势栈中，fail 静默，不阻断流程
+      setTimeout(() => {
+        wx.requestSubscribeMessage({
+          tmplIds: rest,
+          success: (r) => Object.assign(merged, r),
+          fail: (e) => console.warn('[requestSubscribeMessage] 后续分片未授权（非致命）:', e),
+          complete: () => finish()
+        })
+      }, 0)
+    }
+
+    // 同步调用：必须在 bindtap 等用户手势的同步栈里执行
+    wx.requestSubscribeMessage({
+      tmplIds: first,
+      success: (res) => { Object.assign(merged, res); handleRest() },
+      fail: (err) => {
+        console.error('[requestSubscribeMessage] error:', err)
+        handleRest()
+      }
+    })
+  })
+}
+
+module.exports = { call, uploadFile, batch, requestSubscribeMessage, isNotificationGranted, markNotificationGranted }

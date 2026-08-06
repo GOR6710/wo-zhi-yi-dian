@@ -57,7 +57,7 @@
 }
 
 .privacy-link {
-  color: #4A6CF7;
+  color: #6D4AFF;
   font-size: 28rpx;
   font-weight: 600;
 }
@@ -87,7 +87,7 @@
 .privacy-btn-agree {
   flex: 1;
   background: #FFFFFF;
-  color: #4A6CF7;
+  color: #6D4AFF;
   font-size: 30rpx;
   font-weight: 700;
   border: none;

@@ -1,0 +1,65 @@
+<!-- pages/note-publish/note-publish.wxml · 笔记上传页（自由笔记 / 关联已认领任务） -->
+<view class="page-content">
+  <view class="form-card">
+    <view class="form-label">关联任务（可选）</view>
+    <picker
+      class="note-picker"
+      mode="selector"
+      range="{{taskPickerList}}"
+      range-key="title"
+      value="{{noteTaskIndex}}"
+      bindchange="onNoteTaskChange"
+    >
+      <view class="note-picker-value">{{taskPickerList[noteTaskIndex].title}}</view>
+    </picker>
+    <view class="form-tip">💡 只能关联已认领且审批通过的任务；关联任务的笔记可获得 8 成长值奖励</view>
+
+    <view class="form-label">笔记内容</view>
+    <textarea
+      class="note-textarea"
+      placeholder="记录今天的学习收获…"
+      maxlength="2000"
+      value="{{noteContent}}"
+      bindinput="onNoteInput"
+      auto-height
+    ></textarea>
+
+    <view class="form-label">图片（最多 3 张，可选）</view>
+    <view class="note-img-picker">
+      <view class="note-img-item" wx:for="{{noteImages}}" wx:key="*this">
+        <image class="note-img-preview" src="{{item}}" mode="aspectFill"></image>
+        <view class="note-img-remove" data-index="{{index}}" bindtap="removeNoteImage">✕</view>
+      </view>
+      <view class="note-img-add" wx:if="{{noteImages.length < 3}}" bindtap="chooseNoteImage">＋</view>
+    </view>
+
+    <view class="form-label">录音（可选）</view>
+    <view class="note-audio-picker">
+      <view class="note-audio-record" wx:if="{{!noteAudio}}">
+        <button
+          class="btn-record {{isRecording ? 'recording' : ''}}"
+          bindtouchstart="startRecording"
+          bindtouchend="stopRecording"
+          bindtouchcancel="stopRecording"
+        >
+          {{isRecording ? '松开停止' : '按住录音'}}
+        </button>
+        <view class="note-recording-time" wx:if="{{isRecording}}">{{recordingTime}}s</view>
+      </view>
+      <view class="note-audio-preview" wx:else>
+        <view class="note-audio-info">
+          <view class="note-audio-icon">🎵</view>
+          <view class="note-audio-duration">{{recordingTime}}秒录音</view>
+        </view>
+        <view class="note-audio-actions">
+          <button class="btn-audio-action" bindtap="playRecording">播放</button>
+          <button class="btn-audio-action btn-audio-delete" bindtap="removeRecording">删除</button>
+        </view>
+      </view>
+    </view>
+
+    <button class="btn-primary note-submit" bindtap="submitNote" disabled="{{submittingNote}}">
+      {{submittingNote ? '发布中…' : '发布笔记'}}
+    </button>
+  </view>
+</view>

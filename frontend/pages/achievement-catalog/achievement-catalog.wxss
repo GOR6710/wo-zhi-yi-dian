@@ -47,7 +47,7 @@
 .catalog-progress__fill {
   height: 100%;
   border-radius: 8rpx;
-  background: linear-gradient(90deg, #4A6CF7, #7C5CFC);
+  background: linear-gradient(90deg, #6D4AFF, #7C5CFC);
   transition: width 0.6s ease;
 }
 

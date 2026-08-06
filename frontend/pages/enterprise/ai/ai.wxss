@@ -28,7 +28,7 @@
   font-size: 20rpx;
   font-weight: 600;
   background: #ede9fe;
-  color: #7c3aed;
+  color: #6D4AFF;
   margin-bottom: 16rpx;
 }
 
@@ -55,6 +55,6 @@
   margin-top: 16rpx;
   font-size: 24rpx;
   font-weight: 600;
-  color: #7c3aed;
+  color: #6D4AFF;
   text-align: right;
 }

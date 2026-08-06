@@ -10,42 +10,16 @@
 
   <!-- 已登录内容 -->
   <block wx:else>
-  <!-- 右上角签到按钮 -->
-  <view
-    class="btn-signin-corner {{signedToday ? 'signed' : ''}} {{signingIn ? 'signing' : ''}}"
-    bindtap="handleSignIn"
-  >
-    <view class="check">{{signedToday ? '✓' : '✎'}}</view>
-    <view class="main-text">{{signedToday ? '已签到' : (signingIn ? '签到中' : '签到')}}</view>
-  </view>
   <!-- 搜索框组件 -->
-  <search-component bind:resulttap="onSearchResultTap" />
+  <search-component
+    bind:resulttap="onSearchResultTap"
+    signedToday="{{signedToday}}"
+    signingIn="{{signingIn}}"
+    bind:signintap="handleSignIn"
+  />
 
   <view class="section-header">我的成就
     <text class="ranking-link" bindtap="goRanking">排行榜 ›</text>
-  </view>
-
-  <!-- V0.1.0 启程任务（新手引导，全部完成后自动隐藏） -->
-  <view class="starter-section" wx:if="{{starterDoneCount < starterTasks.length && starterTasks.length > 0}}">
-    <view class="starter-header">
-      <view class="starter-title">🌱 启程任务</view>
-      <view class="starter-progress">{{starterDoneCount}}/{{starterTasks.length}} 已完成</view>
-    </view>
-    <view class="starter-desc">完成启程任务，解锁你的第一枚勋章并挂上成就树</view>
-    <view
-      wx:for="{{starterTasks}}"
-      wx:key="id"
-      class="starter-item {{item.done ? 'starter-item--done' : ''}}"
-      data-item="{{item}}"
-      bindtap="onStarterTaskTap"
-    >
-      <view class="starter-item-icon">{{item.done ? '✅' : item.icon}}</view>
-      <view class="starter-item-body">
-        <view class="starter-item-title">{{item.title}}</view>
-        <view class="starter-item-desc">{{item.done ? '已解锁勋章「' + item.medalName + '」' : item.desc + ' · 解锁勋章「' + item.medalName + '」'}}</view>
-      </view>
-      <view class="starter-item-action {{item.done ? 'starter-item-action--done' : ''}}">{{item.done ? '✓' : '去完成 ›'}}</view>
-    </view>
   </view>
 
   <!-- 统计卡片行 -->
@@ -146,51 +120,6 @@
     <view class="shop-entry-arrow">›</view>
   </view>
 
-  <!-- V0.1.0 我的笔记展示栏 -->
-  <view class="notes-section">
-    <view class="notes-header">
-      <view class="notes-title">📒 我的笔记 <text class="notes-count">{{noteTotal}} 条</text></view>
-      <view class="notes-link" bindtap="goGrowth">去成长中心写笔记 ›</view>
-    </view>
-    <view class="note-card" wx:for="{{notes}}" wx:key="id">
-      <view class="note-content">{{item.content}}</view>
-      <view class="note-footer">
-        <text class="note-time">{{item.timeText}}</text>
-        <text class="note-likes">❤️ {{item.likes}} · 💬 {{item.comments.length}}</text>
-      </view>
-    </view>
-    <view class="notes-empty" wx:if="{{notes.length === 0 && !loading}}">
-      还没有学习笔记，去成长中心记录第一条吧 ›
-    </view>
-  </view>
-
-  <!-- V0.1.0 我的成长报告展示栏 -->
-  <view class="report-section" wx:if="{{report}}">
-    <view class="report-header">
-      <view class="report-title">📊 我的成长报告</view>
-      <view class="report-link" bindtap="goGrowthReport">查看完整报告 ›</view>
-    </view>
-    <view class="report-mini-grid">
-      <view class="report-mini-item">
-        <view class="report-mini-value">{{report.data.consecutiveDays}}</view>
-        <view class="report-mini-label">🔥 连续打卡</view>
-      </view>
-      <view class="report-mini-item">
-        <view class="report-mini-value">{{report.data.doneCount}}</view>
-        <view class="report-mini-label">✅ 本周完成</view>
-      </view>
-      <view class="report-mini-item">
-        <view class="report-mini-value">+{{report.data.periodPoints}}</view>
-        <view class="report-mini-label">💎 本周积分</view>
-      </view>
-      <view class="report-mini-item" wx:if="{{report.data.beatPercent > 0}}">
-        <view class="report-mini-value">{{report.data.beatPercent}}%</view>
-        <view class="report-mini-label">📈 超越同事</view>
-      </view>
-    </view>
-    <view class="report-ai" wx:if="{{report.aiSummary}}">✨ {{report.aiSummary}}</view>
-  </view>
-
   <!-- 成就列表 -->
   <view class="section-header section-header--sub">📜 成就记录</view>
   <view wx:if="{{achievements.length > 0}}">
@@ -245,4 +174,5 @@
     <view class="share-close" bindtap="closeShareModal">✕</view>
   </view>
 </view>
+<privacy-popup id="privacy-popup" />
 </view>

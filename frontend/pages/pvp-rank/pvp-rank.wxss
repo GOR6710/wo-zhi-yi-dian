@@ -4,7 +4,7 @@
 /* 段位大卡 */
 .tier-hero {
   margin: 24rpx; padding: 56rpx 40rpx; border-radius: var(--radius-xl);
-  background: linear-gradient(135deg, #4A6CF7 0%, #7C5CFC 100%);
+  background: linear-gradient(135deg, #6D4AFF 0%, #7C5CFC 100%);
   color: #fff; text-align: center; box-shadow: var(--shadow-card);
 }
 .tier-hero__icon { font-size: 100rpx; }

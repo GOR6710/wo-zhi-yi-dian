@@ -46,7 +46,7 @@
 
 .reward-tag--category {
   background: #ede9fe;
-  color: #7c3aed;
+  color: #6D4AFF;
 }
 
 .reward-tag--bounty {
@@ -56,7 +56,7 @@
 
 .reward-tag--exp {
   background: #d1fae5;
-  color: #059669;
+  color: #039855;
 }
 
 
@@ -69,8 +69,8 @@
   width: 56rpx;
   height: 56rpx;
   border-radius: 50%;
-  background: var(--color-primary-light);
-  color: var(--color-primary);
+  background: var(--gradient-avatar);
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -107,7 +107,7 @@
 /* ========== V10 奖励盒卡片 ========== */
 .v10-card {
   background: #fff;
-  border: 1rpx solid #f0f0f0;
+  border: 1rpx solid #D9D2EA;
   border-radius: 24rpx;
   padding: 24rpx;
   margin: 0 var(--space-8) 20rpx;
@@ -134,13 +134,13 @@
 }
 
 .v10-reward-box--muted {
-  background: #f0f0f0;
+  background: #D9D2EA;
 }
 
 .v10-reward-num {
   font-size: 30rpx;
   font-weight: 800;
-  color: #ff6b35;
+  color: #6D4AFF;
   line-height: 1.1;
 }
 
@@ -155,7 +155,7 @@
 
 .v10-reward-label {
   font-size: 18rpx;
-  color: #ff6b35;
+  color: #6D4AFF;
   font-weight: 600;
   margin-top: 2rpx;
 }
@@ -200,7 +200,7 @@
 
 .v10-tag {
   font-size: 20rpx;
-  color: #7c3aed;
+  color: #6D4AFF;
   background: #ede9fe;
   padding: 4rpx 12rpx;
   border-radius: 12rpx;
@@ -208,12 +208,18 @@
 
 .v10-btn {
   flex-shrink: 0;
-  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+  background: linear-gradient(135deg, #7A57FF, #6D4AFF);
   color: #fff;
   padding: 14rpx 32rpx;
   border-radius: 32rpx;
   font-size: 24rpx;
   font-weight: 600;
+}
+
+/* 高优先级行动按钮：橙色渐变（认领任务） */
+.v10-btn--accent {
+  background: linear-gradient(135deg, #F97316, #FB923C);
+  box-shadow: 0 4rpx 12rpx rgba(249, 115, 22, 0.3);
 }
 
 .v10-btn--muted {
@@ -224,5 +230,24 @@
 .v10-btn--plain {
   background: #f5f5f7;
   color: #6b7280;
+}
+
+/* 已完成任务卡片：灰底弱化 */
+.task-card--completed {
+  background: var(--color-surface-completed);
+  border-color: var(--color-border-completed);
+  opacity: 0.85;
+}
+
+.task-card--completed .task-title {
+  color: var(--color-text-disabled);
+}
+
+.task-card--completed .task-desc {
+  color: var(--color-text-placeholder);
+}
+
+.task-card--completed .card-points {
+  color: var(--color-text-placeholder);
 }
 

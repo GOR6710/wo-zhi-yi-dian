@@ -6,6 +6,22 @@
   z-index: 10;
 }
 
+.search-header {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.search-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  background: #f5f5f7;
+  border-radius: 32rpx;
+  padding: 16rpx 24rpx;
+  transition: all 0.3s ease;
+}
+
 .search-box {
   display: flex;
   align-items: center;
@@ -68,7 +84,7 @@
   width: 64rpx;
   height: 64rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #FB923C 0%, #F97316 100%);
   color: #fff;
   display: flex;
   align-items: center;
@@ -98,4 +114,44 @@
 .result-arrow {
   font-size: 32rpx;
   color: #d1d5db;
+}
+
+/* 签到按钮样式 */
+.btn-signin {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #12B76A, #039855);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 24rpx rgba(16, 185, 129, 0.4);
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+
+.btn-signin:active {
+  transform: scale(0.95);
+}
+
+.btn-signin.signed {
+  background: linear-gradient(135deg, #12B76A, #12B76A);
+  box-shadow: 0 8rpx 24rpx rgba(52, 211, 153, 0.35);
+}
+
+.btn-signin.signing {
+  opacity: 0.7;
+}
+
+.btn-signin .check {
+  font-size: 36rpx;
+  line-height: 1;
+}
+
+.btn-signin .main-text {
+  font-size: 16rpx;
+  font-weight: 700;
+  margin-top: 2rpx;
 }

@@ -67,8 +67,10 @@ function formatNote(note) {
   return {
     id: note._id,
     taskId: note.task_id || '',
+    taskTitle: note.task_title || '',
     content: note.content || '',
     images: note.images || [],
+    audio: note.audio || '',
     likes: note.likes || 0,
     comments: (note.comments || []).map(c => ({
       userId: c.user_id,
@@ -83,12 +85,14 @@ function formatNote(note) {
 // ========== 创建笔记 ==========
 
 async function createNote(user, event) {
-  const { taskId, content, images = [] } = event
+  const { taskId, content, images = [], audio = '' } = event
 
   if (!content || !content.trim()) {
-    return { code: -1, message: '笔记内容不能为空' }
+    if (images.length === 0 && !audio) {
+      return { code: -1, message: '笔记内容不能为空' }
+    }
   }
-  if (content.trim().length > 2000) {
+  if (content && content.trim().length > 2000) {
     return { code: -1, message: '笔记内容不能超过 2000 字' }
   }
   if (!Array.isArray(images) || images.length > 9) {
@@ -105,6 +109,13 @@ async function createNote(user, event) {
     if (task.org_id && user.org_id && task.org_id !== user.org_id) {
       return { code: -2, message: '无权关联其他组织的任务' }
     }
+    // V1.0：仅允许关联已发布且审批通过、未取消的任务
+    if (task.approval_status && task.approval_status !== 'approved') {
+      return { code: -1, message: '该任务未通过审批，暂不能关联' }
+    }
+    if (task.status === 'cancelled') {
+      return { code: -1, message: '该任务已取消，不能关联' }
+    }
     taskTitle = task.title || ''
   }
 
@@ -117,6 +128,7 @@ async function createNote(user, event) {
     task_title: taskTitle,
     content: content.trim(),
     images: images.filter(img => typeof img === 'string' && img).slice(0, 9),
+    audio: audio,
     likes: 0,
     liked_by: [],
     comments: [],

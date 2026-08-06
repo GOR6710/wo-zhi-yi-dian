@@ -1,7 +1,12 @@
 <!-- pages/task-square/task-square.wxml · 游客优先浏览模式 -->
 <view class="page-content">
   <!-- 搜索框组件 -->
-  <search-component bind:resulttap="onSearchResultTap" />
+  <search-component
+    bind:resulttap="onSearchResultTap"
+    signedToday="{{signedToday}}"
+    signingIn="{{signingIn}}"
+    bind:signintap="handleSignIn"
+  />
 
   <!-- 游客登录引导条 -->
   <view class="guest-banner" wx:if="{{isGuest}}" bindtap="goLogin">
@@ -43,14 +48,6 @@
         <view class="v10-stat-l">📚 值分</view>
       </view>
     </view>
-    <!-- 右上角签到按钮 -->
-    <view
-      class="btn-signin-corner {{signedToday ? 'signed' : ''}} {{signingIn ? 'signing' : ''}}"
-      bindtap="handleSignIn"
-    >
-      <view class="check">{{signedToday ? '✓' : '✎'}}</view>
-      <view class="main-text">{{signedToday ? '已签到' : (signingIn ? '签到中' : '签到')}}</view>
-    </view>
   </view>
 
   <!-- 管理者操作栏 -->
@@ -84,6 +81,58 @@
   <!-- 员工认领引导提示 -->
   <view class="claim-tip" wx:if="{{!isGuest && role === 'employee' && openCount > 0}}">
     👇 点击下方任务卡片即可认领，完成任务获得积分与成就
+  </view>
+
+  <!-- V0.1.0 启程任务（新手引导，全部完成后自动隐藏）· 自成就页迁入 -->
+  <view class="starter-section" wx:if="{{!isGuest && starterDoneCount < starterTasks.length && starterTasks.length > 0}}">
+    <view class="starter-hero">
+      <view class="starter-hero-bg"></view>
+      <view class="starter-hero-content">
+        <view class="starter-hero-icon">
+          <view class="starter-hero-ring"></view>
+          <text class="starter-hero-emoji">🌱</text>
+        </view>
+        <view class="starter-hero-text">
+          <view class="starter-hero-title">启程任务</view>
+          <view class="starter-hero-sub">完成全部任务，解锁专属勋章</view>
+        </view>
+        <view class="starter-hero-count">
+          <text class="starter-hero-num">{{starterDoneCount}}</text>
+          <text class="starter-hero-total">/{{starterTasks.length}}</text>
+        </view>
+      </view>
+      <view class="starter-progress-track">
+        <view class="starter-progress-bar" style="width: {{starterDoneCount / starterTasks.length * 100}}%;"></view>
+      </view>
+    </view>
+
+    <view class="starter-list">
+      <view
+        wx:for="{{starterTasks}}"
+        wx:key="id"
+        class="starter-item {{item.done ? 'starter-item--done' : ''}}"
+        data-item="{{item}}"
+        bindtap="onStarterTaskTap"
+      >
+        <view class="starter-item-left">
+          <view class="starter-item-icon {{item.done ? 'starter-item-icon--done' : ''}}">
+            <text wx:if="{{item.done}}" class="starter-check">✓</text>
+            <text wx:else>{{item.icon}}</text>
+          </view>
+          <view class="starter-item-body">
+            <view class="starter-item-title">{{item.title}}</view>
+            <view class="starter-item-desc">
+              <text class="starter-medal-tag">「{{item.medalName}}」</text>
+              <text wx:if="{{!item.done}}" class="starter-item-hint">{{item.desc}}</text>
+              <text wx:else class="starter-item-hint starter-item-hint--done">已解锁</text>
+            </view>
+          </view>
+        </view>
+        <view class="starter-item-action {{item.done ? 'starter-item-action--done' : ''}}">
+          {{item.done ? '已完成' : '去完成'}}
+        </view>
+      </view>
+    </view>
   </view>
 
   <!-- V0.1.0 分类筛选栏 -->

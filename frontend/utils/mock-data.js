@@ -715,6 +715,25 @@ function handleAuth(data, db) {
       return { userId: _id, ...rest }
     }
 
+    case 'searchUsers': {
+      const { keyword } = data
+      if (!keyword) throw { code: -1, message: '缺少搜索关键词' }
+
+      // 模拟搜索用户
+      const filteredUsers = db.users.filter(user =>
+        user.nickname && user.nickname.includes(keyword) ||
+        user.name && user.name.includes(keyword)
+      )
+
+      return filteredUsers.map(user => ({
+        id: user._id,
+        nickname: user.nickname || user.name || '未知用户',
+        avatar: user.avatar,
+        level: user.level,
+        title: user.title
+      }))
+    }
+
     default:
       throw { code: -1, message: `Unknown auth action: ${data.action}` }
   }

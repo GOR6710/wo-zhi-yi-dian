@@ -7,6 +7,7 @@
   "usingComponents": {
     "empty-state": "/components/empty-state/empty-state",
     "privacy-popup": "/components/privacy-popup/privacy-popup",
-    "search-component": "/components/search/search"
+    "search-component": "/components/search/search",
+    "draggable-signin-btn": "/components/draggable-signin-btn/draggable-signin-btn"
   }
 }

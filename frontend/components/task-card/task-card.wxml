@@ -16,7 +16,7 @@
 </view>
 
 <!-- 经典卡片（默认） -->
-<view class="card card-tap" wx:else bindtap="onTap">
+<view class="card card-tap {{task.status === 'completed' ? 'task-card--completed' : ''}}" wx:else bindtap="onTap">
 
   <!-- 顶行：状态标签 + 积分 -->
   <view class="flex-between" style="margin-bottom:24rpx;">

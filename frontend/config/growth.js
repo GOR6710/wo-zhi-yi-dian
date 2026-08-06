@@ -146,9 +146,9 @@ const STARTER_TASKS = [
     id: 'note',
     icon: '📝',
     title: '发布第一篇学习笔记',
-    desc: '到成长中心记录今天的学习心得',
-    page: '/pages/growth/growth',
-    navType: 'tab',
+    desc: '记录今天的学习心得，可关联已认领的任务',
+    page: '/pages/note-publish/note-publish',
+    navType: 'navigate',
     condition: { type: 'noteCount', value: 1 },
     medalName: '学而不倦',
     medalIcon: '📚'

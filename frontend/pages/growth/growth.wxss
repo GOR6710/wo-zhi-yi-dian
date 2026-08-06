@@ -5,7 +5,7 @@ page {
 }
 
 .page-content {
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 200rpx);
   min-height: 100vh;
   overflow-y: auto;
   position: relative;
@@ -14,12 +14,12 @@ page {
 /* ========== 右上角签到按钮 ========== */
 .btn-signin-corner {
   position: absolute;
-  top: 32rpx;
+  top: 140rpx;
   right: 32rpx;
   width: 80rpx;
   height: 80rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #10b981, #059669);
+  background: linear-gradient(135deg, #12B76A, #039855);
   color: #fff;
   display: flex;
   flex-direction: column;
@@ -35,7 +35,7 @@ page {
 }
 
 .btn-signin-corner.signed {
-  background: linear-gradient(135deg, #34d399, #10b981);
+  background: linear-gradient(135deg, #12B76A, #12B76A);
   box-shadow: 0 8rpx 24rpx rgba(52, 211, 153, 0.35);
 }
 
@@ -60,7 +60,7 @@ page {
 
 /* ========== 折叠 Header ========== */
 .growth-header {
-  background: linear-gradient(135deg, #4c1d95, #7c3aed);
+  background: linear-gradient(135deg, #3A218F, #6D4AFF);
   color: #fff;
   padding: 28rpx 32rpx;
   display: flex;
@@ -80,7 +80,7 @@ page {
 .growth-icon {
   width: 72rpx;
   height: 72rpx;
-  background: linear-gradient(135deg, #ff6b35, #a855f7);
+  background: linear-gradient(135deg, #6D4AFF, #a855f7);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -118,16 +118,9 @@ page {
   transform: rotate(180deg);
 }
 
-/* ========== 雷达区（折叠动画） ========== */
+/* ========== 雷达区（wx:if 控制显隐，默认折叠） ========== */
 .growth-radar-wrap {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.4s ease-out;
-  background: linear-gradient(180deg, #4c1d95 0%, #3b0764 100%);
-}
-
-.growth-radar-wrap.open {
-  max-height: 1400rpx;
+  background: linear-gradient(180deg, #3A218F 0%, #3b0764 100%);
 }
 
 .radar-section {
@@ -139,7 +132,7 @@ page {
   font-size: 24rpx;
   letter-spacing: 2rpx;
   font-weight: 600;
-  color: #c4b5fd;
+  color: #B095FF;
   margin-bottom: 24rpx;
 }
 
@@ -158,7 +151,7 @@ page {
 
 .stage-text {
   font-size: 24rpx;
-  color: #c4b5fd;
+  color: #B095FF;
   margin-bottom: 8rpx;
 }
 
@@ -192,12 +185,12 @@ page {
 .score-title {
   font-size: 26rpx;
   font-weight: 600;
-  color: #c4b5fd;
+  color: #B095FF;
 }
 
 .score-pill {
-  background: linear-gradient(135deg, #a78bfa, #c4b5fd);
-  color: #4c1d95;
+  background: linear-gradient(135deg, #a78bfa, #B095FF);
+  color: #3A218F;
   padding: 8rpx 20rpx;
   border-radius: 24rpx;
   font-size: 24rpx;
@@ -221,7 +214,7 @@ page {
 
 .week-bar-val {
   font-size: 20rpx;
-  color: #c4b5fd;
+  color: #B095FF;
   font-weight: 700;
   margin-bottom: 8rpx;
 }
@@ -235,7 +228,7 @@ page {
 
 .week-bar-fill {
   width: 100%;
-  background: linear-gradient(180deg, #a78bfa, #7c3aed);
+  background: linear-gradient(180deg, #a78bfa, #6D4AFF);
   border-radius: 12rpx 12rpx 0 0;
   min-height: 8rpx;
   transition: height 0.4s ease;
@@ -252,7 +245,7 @@ page {
   justify-content: space-between;
   margin-top: 28rpx;
   padding-top: 20rpx;
-  border-top: 1rpx dashed rgba(167, 139, 250, 0.2);
+  border-top: 1rpx dashed rgba(176, 149, 255, 0.2);
 }
 
 .axis-item {
@@ -266,7 +259,7 @@ page {
 
 .axis-stage {
   font-size: 22rpx;
-  color: #c4b5fd;
+  color: #B095FF;
   font-weight: 600;
   margin-top: 4rpx;
 }
@@ -278,7 +271,7 @@ page {
   padding: 24rpx 32rpx;
   font-size: 26rpx;
   font-weight: 600;
-  color: #c4b5fd;
+  color: #B095FF;
 }
 
 .dark-section-body {
@@ -312,12 +305,12 @@ page {
 .learn-reward-num {
   font-size: 32rpx;
   font-weight: 800;
-  color: #ff8c5a;
+  color: #7A57FF;
 }
 
 .learn-reward-label {
   font-size: 18rpx;
-  color: #ff8c5a;
+  color: #7A57FF;
   margin-top: 2rpx;
 }
 
@@ -357,23 +350,15 @@ page {
   padding: 40rpx 0;
 }
 
-.upload-btn {
-  width: 100%;
-  background: linear-gradient(135deg, #7c3aed, #a78bfa);
-  color: #fff;
-  border: none;
-  padding: 24rpx;
-  border-radius: 24rpx;
-  font-size: 26rpx;
-  font-weight: 600;
-  margin-top: 8rpx;
+.quick-empty {
+  color: #B095FF;
 }
 
 /* ========== 白色区 ========== */
 .light-section {
   background: #fff;
   border-radius: 32rpx 32rpx 0 0;
-  padding-bottom: 48rpx;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 80rpx);
 }
 
 .light-header {
@@ -388,15 +373,18 @@ page {
 
 .light-header-link {
   font-size: 24rpx;
-  color: #7c3aed;
+  color: #6D4AFF;
   font-weight: 400;
 }
 
 .note-card {
-  margin: 0 32rpx;
-  padding: 24rpx 0 24rpx 24rpx;
-  border-bottom: 1rpx solid #f0f0f0;
+  margin: 0 32rpx 24rpx;
+  padding: 24rpx 24rpx 24rpx 24rpx;
+  border-bottom: 1rpx solid #D9D2EA;
   border-left: 6rpx solid #a78bfa;
+  background: #fff;
+  border-radius: 16rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
 }
 
 .note-top {
@@ -408,7 +396,7 @@ page {
 .note-task {
   font-size: 24rpx;
   font-weight: 600;
-  color: #7c3aed;
+  color: #6D4AFF;
 }
 
 .note-task--free {
@@ -467,11 +455,12 @@ page {
   margin: 24rpx 32rpx 0;
   padding: 28rpx;
   background: #f9fafb;
-  border: 1rpx solid #f0f0f0;
+  border: 1rpx solid #D9D2EA;
   border-radius: 24rpx;
   display: flex;
   align-items: center;
   gap: 20rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
 }
 
 .entry-icon {
@@ -511,133 +500,51 @@ page {
   color: #d1d5db;
 }
 
-/* ========== 写笔记弹层 ========== */
-.note-modal-mask {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 100;
-  display: flex;
-  align-items: flex-end;
-}
-
-.note-modal {
-  background: #fff;
-  width: 100%;
-  max-height: 85%;
-  border-radius: 32rpx 32rpx 0 0;
-  padding: 32rpx;
-  overflow-y: auto;
-}
-
-.note-modal-header {
+/* ========== 笔记音频播放样式 ========== */
+.note-audio {
+  background: #f9fafb;
+  border: 1rpx solid #e5e7eb;
+  border-radius: 16rpx;
+  padding: 16rpx 24rpx;
+  margin-top: 16rpx;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24rpx;
 }
 
-.note-modal-title {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #1a1a1a;
+.note-audio-player {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
 }
 
-.note-modal-close {
-  font-size: 36rpx;
-  color: #9ca3af;
-  padding: 8rpx 16rpx;
+.note-audio-icon {
+  font-size: 28rpx;
 }
 
-.note-modal-label {
+.note-audio-text {
+  font-size: 24rpx;
+  color: #6b7280;
+}
+
+.btn-play-audio {
+  background: linear-gradient(135deg, #6D4AFF, #a78bfa);
+  color: #fff;
+  border: none;
+  padding: 12rpx 24rpx;
+  border-radius: 16rpx;
   font-size: 24rpx;
   font-weight: 600;
-  color: #6b7280;
-  margin: 20rpx 0 12rpx;
 }
 
-.note-modal-tip {
-  font-size: 22rpx;
-  color: #9ca3af;
-  margin-top: 8rpx;
-  line-height: 1.4;
-}
-
-.note-picker-value {
+/* ========== 加载更多 ========== */
+.load-more {
+  margin: 8rpx 32rpx 24rpx;
+  padding: 20rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: #6D4AFF;
   background: #f9fafb;
-  border: 2rpx solid #e5e7eb;
-  border-radius: 20rpx;
-  padding: 24rpx;
-  font-size: 26rpx;
-  color: #374151;
-}
-
-.note-picker-none {
-  color: #9ca3af;
-}
-
-.note-textarea {
-  width: 100%;
-  min-height: 200rpx;
-  background: #f9fafb;
-  border: 2rpx solid #e5e7eb;
-  border-radius: 20rpx;
-  padding: 24rpx;
-  font-size: 26rpx;
-  box-sizing: border-box;
-  /* 确保文本输入框可以获得焦点 */
-  pointer-events: auto;
-  z-index: 1000;
-}
-
-.note-img-picker {
-  display: flex;
-  gap: 16rpx;
-}
-
-.note-img-item {
-  position: relative;
-  width: 140rpx;
-  height: 140rpx;
-}
-
-.note-img-preview {
-  width: 140rpx;
-  height: 140rpx;
-  border-radius: 16rpx;
-}
-
-.note-img-remove {
-  position: absolute;
-  top: -12rpx;
-  right: -12rpx;
-  width: 40rpx;
-  height: 40rpx;
-  background: #ef4444;
-  color: #fff;
-  border-radius: 50%;
-  font-size: 22rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.note-img-add {
-  width: 140rpx;
-  height: 140rpx;
-  border: 2rpx dashed #d1d5db;
-  border-radius: 16rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 48rpx;
-  color: #9ca3af;
-}
-
-.note-submit {
-  margin-top: 32rpx;
-  background: linear-gradient(135deg, #7c3aed, #a78bfa);
+  border: 1rpx solid #D9D2EA;
+  border-radius: 24rpx;
 }

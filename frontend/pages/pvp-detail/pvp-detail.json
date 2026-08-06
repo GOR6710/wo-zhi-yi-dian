@@ -1,5 +1,8 @@
 {
   "navigationBarTitleText": "对战详情",
   "navigationBarBackgroundColor": "#4A6CF7",
-  "navigationBarTextStyle": "white"
+  "navigationBarTextStyle": "white",
+  "usingComponents": {
+    "privacy-popup": "/components/privacy-popup/privacy-popup"
+  }
 }

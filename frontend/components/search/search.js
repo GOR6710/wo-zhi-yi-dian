@@ -17,6 +17,16 @@ Component({
     showResults: {
       type: Boolean,
       value: true
+    },
+    // 是否已签到
+    signedToday: {
+      type: Boolean,
+      value: false
+    },
+    // 是否正在签到中
+    signingIn: {
+      type: Boolean,
+      value: false
     }
   },
 
@@ -42,6 +52,13 @@ Component({
         this.searchUsers(searchText)
       } else {
         this.setData({ searchResults: [] })
+      }
+    },
+
+    // 点击搜索图标
+    onSearchIconTap() {
+      if (this.data.searchText.trim().length > 0) {
+        this.searchUsers(this.data.searchText)
       }
     },
 
@@ -79,6 +96,12 @@ Component({
         // 触发搜索结果点击事件
         this.triggerEvent('resulttap', { user })
       }
+    },
+
+    // 点击签到按钮
+    onSignInTap() {
+      // 触发签到事件
+      this.triggerEvent('signintap', {}, {})
     }
   }
 })

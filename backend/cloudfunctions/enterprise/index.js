@@ -323,6 +323,25 @@ async function getTaskList(user, event) {
   }
 }
 
+// 将 Date / 时间戳 / 日期字符串统一转为 ISO 字符串（或 null）
+// ⚠️ 关键：浏览器端 app.callFunction 走 WebSocket，直接返回 Date 对象会导致
+// 响应反序列化失败、整条调用抛错（MCP/timer 调用序列化为字符串所以看不出）。
+// 所有经 getTaskList / getApprovalList 返回的任务都经此函数，必须显式序列化。
+function toISO(v) {
+  if (!v) return null
+  if (v instanceof Date) return v.toISOString()
+  if (typeof v === 'string') return v
+  if (typeof v === 'number') {
+    const d = new Date(v)
+    return isNaN(d.getTime()) ? null : d.toISOString()
+  }
+  // 部分 SDK 返回带 {$date: ms} 结构的对象
+  if (typeof v === 'object' && typeof v.$date === 'number') {
+    return new Date(v.$date).toISOString()
+  }
+  return null
+}
+
 function formatEntTask(task) {
   return {
     id: task._id,
@@ -339,8 +358,8 @@ function formatEntTask(task) {
     rewardExp: task.reward_exp || 0,
     claimerId: task.claimer_id || '',
     claimerName: task.claimer_name || '',
-    createdAt: task.created_at,
-    completedAt: task.completed_at || null
+    createdAt: toISO(task.created_at),
+    completedAt: toISO(task.completed_at)
   }
 }
 

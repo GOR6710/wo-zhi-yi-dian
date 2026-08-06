@@ -1,6 +1,7 @@
 const { checkLogin, getCurrentUser, requireLogin } = require('../../utils/auth')
-const { taskApi, authApi, expApi } = require('../../services/api')
+const { taskApi, authApi, expApi, notesApi } = require('../../services/api')
 const { TASK_CATEGORIES } = require('../../config/categories')
+const { STARTER_TASKS } = require('../../config/growth')
 
 // V10 分类分组：展示顺序 + 副标题
 const SECTION_ORDER = ['flash', 'sale', 'biz', 'project', 'learn', 'life', 'basic']
@@ -60,6 +61,9 @@ Page({
     achievementCount: 0,
     points: 0,
     totalExp: 0,
+    // V0.1.0 启程任务（新手引导，自成就页迁入）
+    starterTasks: [],
+    starterDoneCount: 0,
     loadedAt: 0,
     // 签到状态
     signedToday: false,
@@ -224,6 +228,7 @@ Page({
 
     this.loadHeaderStats()
     this.loadSignInData() // 添加加载签到状态
+    this.loadStarterTasks() // 启程引导任务
     this.setData({ loading: true })
 
     const mainPromise = this.fetchTasksByCategory()
@@ -260,6 +265,50 @@ Page({
         console.error('[refreshData] fail:', err)
         this.setData({ loading: false })
       })
+  },
+
+  /**
+   * 启程引导任务（自成就页迁入）：本地配置 + 用户统计计算完成态
+   * 全部完成后 wxml 自动隐藏
+   */
+  loadStarterTasks() {
+    if (this.data.isGuest) return
+    Promise.all([
+      authApi.getStats().catch(err => { console.warn('[loadStarterTasks] getStats:', err.message || err); return null }),
+      notesApi.listMine(1, 1).catch(err => { console.warn('[loadStarterTasks] notes:', err.message || err); return { total: 0 } })
+    ]).then(([stats, notesRes]) => {
+      if (!stats) return
+      const user = getCurrentUser() || {}
+      const condStats = {
+        totalSignIns: stats.totalSignIns || 0,
+        achievementCount: stats.achievementCount || 0,
+        claimedCount: stats.claimedCount || 0,
+        noteCount: (notesRes && notesRes.total) || 0,
+        hasProfile: (user.nickname && user.nickname !== '新用户' && user.nickname !== '未设置昵称') ? 1 : 0
+      }
+      const starterTasks = STARTER_TASKS.map(t => ({
+        ...t,
+        done: (condStats[t.condition.type] || 0) >= t.condition.value
+      }))
+      this.setData({
+        starterTasks,
+        starterDoneCount: starterTasks.filter(t => t.done).length
+      })
+    })
+  },
+
+  onStarterTaskTap(e) {
+    const { item } = e.currentTarget.dataset
+    if (!item) return
+    if (item.done) {
+      wx.showToast({ title: `已完成，勋章「${item.medalName}」已解锁`, icon: 'none' })
+      return
+    }
+    if (item.navType === 'tab') {
+      wx.switchTab({ url: item.page })
+    } else {
+      wx.navigateTo({ url: item.page })
+    }
   },
 
   onTaskTap(e) {

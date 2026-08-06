@@ -1,0 +1,388 @@
+{
+  "data": [
+    {
+      "id": "image-001",
+      "title": "小值主形象",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1785378309000,
+      "canvasData": {
+        "x": 0,
+        "y": 1208,
+        "naturalSize": {
+          "width": 1920,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/xiaozhi-main.jpg"
+      }
+    },
+    {
+      "id": "image-002",
+      "title": "小值-打卡",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1785378309000,
+      "canvasData": {
+        "x": 309,
+        "y": 1208,
+        "naturalSize": {
+          "width": 1920,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/xiaozhi-checkin.jpg"
+      }
+    },
+    {
+      "id": "image-003",
+      "title": "小值-冲刺",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1785378309000,
+      "canvasData": {
+        "x": 618,
+        "y": 1208,
+        "naturalSize": {
+          "width": 1920,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/xiaozhi-sprint.jpg"
+      }
+    },
+    {
+      "id": "image-004",
+      "title": "小值-成长",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1785378309000,
+      "canvasData": {
+        "x": 927,
+        "y": 1208,
+        "naturalSize": {
+          "width": 1920,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/xiaozhi-growth.jpg"
+      }
+    },
+    {
+      "id": "image-005",
+      "title": "小值-出发",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1785378309000,
+      "canvasData": {
+        "x": 1236,
+        "y": 1208,
+        "naturalSize": {
+          "width": 1920,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/xiaozhi-start.jpg"
+      }
+    },
+    {
+      "id": "image-006",
+      "title": "小值-Tripo 3D 渲染预览",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1785893400000,
+      "canvasData": {
+        "x": 1545,
+        "y": 1208,
+        "naturalSize": {
+          "width": 512,
+          "height": 512
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/xiaozhi-tripo-render.webp"
+      }
+    },
+    {
+      "id": "image-007",
+      "title": "小值-Tripo v2 3D 渲染预览",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1785895200000,
+      "canvasData": {
+        "x": 1854,
+        "y": 1208,
+        "naturalSize": {
+          "width": 512,
+          "height": 512
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/xiaozhi-tripo-v2-render.webp"
+      }
+    },
+    {
+      "id": "page-xiaozhi-3d-preview",
+      "title": "小值 3D 预览 · Tripo 版",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785893400000,
+      "canvasData": {
+        "x": 0,
+        "y": 858,
+        "group": 3,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 812,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-31c9db0e",
+          "measuredAt": 1785808964356
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/xiaozhi-3d-preview.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-welcome",
+      "title": "欢迎页 · 小值初见",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785378309000,
+      "canvasData": {
+        "x": 0,
+        "y": 0,
+        "group": 1,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-58fe6b5c",
+          "measuredAt": 1785596482478
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/welcome.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-checkin",
+      "title": "打卡引导 · 小值陪你打卡",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785378309000,
+      "canvasData": {
+        "x": 309,
+        "y": 0,
+        "group": 1,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 901,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-7ac7c61b",
+          "measuredAt": 1785596482478
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/checkin.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-sprint",
+      "title": "任务引导 · 小值陪你冲刺",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785378309000,
+      "canvasData": {
+        "x": 618,
+        "y": 0,
+        "group": 1,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 935,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-eb64fbd7",
+          "measuredAt": 1785596482478
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/sprint.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-growth",
+      "title": "成长引导 · 小值陪你看见成长",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785378309000,
+      "canvasData": {
+        "x": 927,
+        "y": 0,
+        "group": 1,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 966,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-05f11823",
+          "measuredAt": 1785596482478
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/growth.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-start",
+      "title": "出发页 · 一起出发吧",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785378309000,
+      "canvasData": {
+        "x": 1236,
+        "y": 0,
+        "group": 1,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-f42a3a6b",
+          "measuredAt": 1785596482478
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/start.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-guide-home",
+      "title": "遮罩引导 · 打卡首页",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785381000000,
+      "canvasData": {
+        "x": 0,
+        "y": 395,
+        "group": 2,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-2d48e22e",
+          "measuredAt": 1785596482478
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/guide-home.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-guide-sprint",
+      "title": "遮罩引导 · 任务冲刺",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785381000000,
+      "canvasData": {
+        "x": 309,
+        "y": 395,
+        "group": 2,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-e2ef314e",
+          "measuredAt": 1785596482478
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/guide-sprint.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-guide-growth",
+      "title": "遮罩引导 · 成长轨迹",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785381000000,
+      "canvasData": {
+        "x": 618,
+        "y": 395,
+        "group": 2,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 1046,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-d6add0d9",
+          "measuredAt": 1785596482478
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/guide-growth.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-guide-ai",
+      "title": "遮罩引导 · 小值AI助手",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785381000000,
+      "canvasData": {
+        "x": 927,
+        "y": 395,
+        "group": 2,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 901,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-fd9dec01",
+          "measuredAt": 1785596482478
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/guide-ai.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-note-create",
+      "title": "写笔记 · 小值陪你记录",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785381000000,
+      "canvasData": {
+        "x": 1236,
+        "y": 395,
+        "group": 2,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 1202,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-5240fe2a",
+          "measuredAt": 1785596482478
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/note-create.html",
+        "interactions": []
+      }
+    }
+  ],
+  "config": {
+    "autoLayout": true,
+    "deviceType": "mobile",
+    "projectName": "小值引导流程"
+  }
+}

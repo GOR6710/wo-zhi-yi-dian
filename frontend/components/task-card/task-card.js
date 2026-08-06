@@ -146,7 +146,7 @@ Component({
       let v10BtnClass = 'v10-btn--plain'
       if (this.data.canClaim) {
         v10BtnText = '领任务'
-        v10BtnClass = ''
+        v10BtnClass = 'v10-btn--accent'
       } else if (task.status === 'completed') {
         v10BtnText = '已完成'
         v10BtnClass = 'v10-btn--muted'

@@ -1,0 +1,77 @@
+<!-- pages/onboarding/onboarding.wxml -->
+<view class="onb-page">
+
+  <!-- 步骤指示 -->
+  <view class="steps">
+    <view class="step {{step >= 1 ? 'step-active' : ''}}">1 企业</view>
+    <view class="step-line"></view>
+    <view class="step {{step >= 2 ? 'step-active' : ''}}">2 身份</view>
+  </view>
+
+  <!-- 步骤一：企业 -->
+  <block wx:if="{{step === 1}}">
+    <view class="onb-title">先设置你的企业</view>
+    <view class="onb-sub">创建新企业，或加入已有企业</view>
+
+    <view class="mode-options">
+      <view class="mode-card {{orgMode === 'create' ? 'mode-active' : ''}}" bindtap="selectOrgMode" data-mode="create">
+        <view class="mode-icon">创</view>
+        <view class="mode-name">创建新企业</view>
+        <view class="mode-desc">你将成为该企业首个管理员</view>
+      </view>
+      <view class="mode-card {{orgMode === 'join' ? 'mode-active' : ''}}" bindtap="selectOrgMode" data-mode="join">
+        <view class="mode-icon">加</view>
+        <view class="mode-name">加入已有企业</view>
+        <view class="mode-desc">搜索并选择企业加入</view>
+      </view>
+    </view>
+
+    <block wx:if="{{orgMode === 'create'}}">
+      <view class="field">
+        <text class="field-label">企业名称</text>
+        <input class="field-input" placeholder="如：星辰科技有限公司" value="{{orgName}}" bindinput="onOrgNameInput" maxlength="30" />
+      </view>
+    </block>
+
+    <block wx:if="{{orgMode === 'join'}}">
+      <view class="field">
+        <text class="field-label">搜索企业</text>
+        <input class="field-input" placeholder="输入企业名称关键词" value="{{joinKeyword}}" bindinput="onJoinKeywordInput" />
+      </view>
+      <view class="org-list" wx:if="{{joinList.length > 0}}">
+        <view class="org-item {{selectedOrg && selectedOrg.id === item.id ? 'org-active' : ''}}" wx:for="{{joinList}}" wx:key="id" bindtap="selectOrg" data-id="{{item.id}}" data-name="{{item.name}}">
+          <view class="org-name">{{item.name}}</view>
+          <view class="org-meta">{{item.memberCount}} 名成员</view>
+        </view>
+      </view>
+      <view class="org-empty" wx:if="{{joinKeyword && joinList.length === 0}}">未找到匹配企业，换关键词试试</view>
+    </block>
+
+    <button class="btn-primary" bindtap="nextStep">下一步</button>
+  </block>
+
+  <!-- 步骤二：身份 -->
+  <block wx:if="{{step === 2}}">
+    <view class="onb-title">选择你的身份</view>
+    <view class="onb-sub">加入「{{orgMode === 'create' ? orgName : selectedOrg.name}}」</view>
+
+    <view class="role-options">
+      <view class="role-card {{role === 'admin' ? 'role-active' : ''}}" bindtap="selectRole" data-role="admin">
+        <view class="role-icon">管</view>
+        <view class="role-name">管理员</view>
+        <view class="role-desc">可访问企业端网页，管理任务与成员</view>
+      </view>
+      <view class="role-card {{role === 'employee' ? 'role-active' : ''}}" bindtap="selectRole" data-role="employee">
+        <view class="role-icon">员</view>
+        <view class="role-name">员工</view>
+        <view class="role-desc">认领任务、获得成就（不可访问企业端）</view>
+      </view>
+    </view>
+
+    <view class="role-tip">提示：若该企业已有管理员，选择「管理员」也会自动转为员工。</view>
+
+    <button class="btn-primary" bindtap="submit" loading="{{submitting}}">完成设置</button>
+    <button class="btn-ghost" bindtap="prevStep">上一步</button>
+  </block>
+
+</view>

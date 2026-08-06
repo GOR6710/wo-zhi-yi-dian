@@ -15,7 +15,7 @@ const { Header, Sider, Content } = AntdLayout;
 
 const StyledLayout = styled(AntdLayout)`
   min-height: 100vh;
-  background: #f0f2f5;
+  background: #F6F4FC;
 
   .ant-layout-header {
     display: flex;
@@ -28,7 +28,7 @@ const StyledLayout = styled(AntdLayout)`
   }
 
   .ant-layout-sider {
-    background: #001529;
+    background: #1E1A2E;
     box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
   }
 
@@ -44,7 +44,7 @@ const Logo = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #002140;
+  background: #2A2540;
   color: #fff;
   font-size: 18px;
   font-weight: 600;
@@ -61,7 +61,7 @@ const UserInfo = styled.div`
   gap: 12px;
 
   .user-avatar {
-    background: linear-gradient(135deg, #ff6b35, #a855f7);
+    background: linear-gradient(135deg, #8E6BFF, #6D4AFF);
   }
 
   .user-name {

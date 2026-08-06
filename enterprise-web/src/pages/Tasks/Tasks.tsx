@@ -60,8 +60,9 @@ const Tasks: React.FC = () => {
       const response = await getTaskList(params);
       const data = response as any;
       setTasks(data.list || []);
-    } catch (error) {
-      message.error('获取任务列表失败');
+    } catch (error: any) {
+      const msg = error?.message || String(error);
+      message.error('获取任务列表失败：' + msg);
       console.error('获取任务列表失败:', error);
     } finally {
       setLoading(false);

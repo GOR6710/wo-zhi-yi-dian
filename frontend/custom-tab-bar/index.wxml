@@ -1,11 +1,13 @@
-<!-- custom-tab-bar/index.wxml · V10 底栏（4 Tab + 中央 FAB） -->
+<!-- custom-tab-bar/index.wxml · 底栏（4 Tab + 中央 FAB） -->
 <view class="tab-bar">
   <view
     class="tab-item {{selected === 0 ? 'tab-item--active' : ''}}"
     data-path="/pages/task-square/task-square"
     bindtap="switchTab"
   >
-    <view class="tab-icon">📋</view>
+    <view class="tab-icon-wrap">
+      <image class="tab-icon" src="/assets/icons/tab-home{{selected === 0 ? '-active' : ''}}.png" mode="aspectFit"></image>
+    </view>
     <view class="tab-label">任务</view>
   </view>
   <view
@@ -13,19 +15,25 @@
     data-path="/pages/growth/growth"
     bindtap="switchTab"
   >
-    <view class="tab-icon">📈</view>
+    <view class="tab-icon-wrap">
+      <image class="tab-icon" src="/assets/icons/tab-growth{{selected === 1 ? '-active' : ''}}.png" mode="aspectFit"></image>
+    </view>
     <view class="tab-label">成长</view>
   </view>
 
-  <!-- 中央 FAB：发布任务，嵌入不凸出（V10 48px 同款） -->
-  <view class="tab-fab" bindtap="onFabTap">+</view>
+  <!-- 中央 FAB：发布任务 -->
+  <view class="tab-fab" bindtap="onFabTap">
+    <image class="fab-icon" src="/assets/icons/fab-plus.png" mode="aspectFit"></image>
+  </view>
 
   <view
     class="tab-item {{selected === 2 ? 'tab-item--active' : ''}}"
     data-path="/pages/achievements/achievements"
     bindtap="switchTab"
   >
-    <view class="tab-icon">🏆</view>
+    <view class="tab-icon-wrap">
+      <image class="tab-icon" src="/assets/icons/tab-achievement{{selected === 2 ? '-active' : ''}}.png" mode="aspectFit"></image>
+    </view>
     <view class="tab-label">成就</view>
   </view>
   <view
@@ -33,7 +41,9 @@
     data-path="/pages/profile/profile"
     bindtap="switchTab"
   >
-    <view class="tab-icon">👤</view>
+    <view class="tab-icon-wrap">
+      <image class="tab-icon" src="/assets/icons/tab-profile{{selected === 3 ? '-active' : ''}}.png" mode="aspectFit"></image>
+    </view>
     <view class="tab-label">我的</view>
   </view>
 </view>

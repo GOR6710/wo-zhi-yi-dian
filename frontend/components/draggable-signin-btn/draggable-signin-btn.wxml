@@ -1,0 +1,12 @@
+<!-- components/draggable-signin-btn/draggable-signin-btn.wxml -->
+<view
+  class="btn-signin-corner {{signedToday ? 'signed' : ''}} {{signingIn ? 'signing' : ''}}"
+  style="left: {{position.x}}px; top: {{position.y}}px;"
+  bindtouchstart="onTouchStart"
+  bindtouchmove="onTouchMove"
+  bindtouchend="onTouchEnd"
+  bindtap="onClick"
+>
+  <view class="check">{{signedToday ? '✓' : '✎'}}</view>
+  <view class="main-text">{{signedToday ? '已签到' : (signingIn ? '签到中' : '签到')}}</view>
+</view>

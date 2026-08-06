@@ -1,43 +1,71 @@
-/* app.wxss - 全局样式 · 严格对齐设计稿视觉规范 */
+/* app.wxss - 全局样式 · 紫橙双主色品牌体系 */
 
-/* ========== 色彩系统 ========== */
+/* ========== 色彩系统（紫橙双主色） ========== */
 page {
-  /* 主色 */
-  --color-primary: #4A6CF7;
-  --color-primary-light: #E8EDFE;
-  --color-primary-dark: #3451D1;
+  /* 紫色品牌（次要优先级） */
+  --color-primary: #6D4AFF;
+  --color-primary-light: #F1ECFF;
+  --color-primary-dark: #5A36E0;
+
+  /* 橙色品牌（主要优先级 / 行动色） */
+  --color-accent: #F97316;
+  --color-accent-light: #FB923C;
+  --color-accent-dark: #EA580C;
+  --color-accent-red: #FF4757;
+  --color-accent-bg: #FFF7ED;
+
+  /* 品牌渐变 */
+  --gradient-primary: linear-gradient(135deg, #F97316 0%, #FB923C 100%);
+  --gradient-primary-hover: linear-gradient(135deg, #EA580C 0%, #F97316 100%);
+  --gradient-secondary: linear-gradient(135deg, #7A57FF 0%, #6D4AFF 100%);
+  --gradient-secondary-hover: linear-gradient(135deg, #8E6BFF 0%, #7A57FF 100%);
+  --gradient-avatar: linear-gradient(135deg, #FB923C 0%, #F97316 50%, #EA580C 100%);
+  --gradient-fab: linear-gradient(135deg, #FF6B35 0%, #FF4757 60%, #EF4444 100%);
+
+  /* 按钮优先级语义 */
+  --btn-primary: var(--gradient-primary);
+  --btn-primary-hover: var(--gradient-primary-hover);
+  --btn-primary-shadow: rgba(249, 115, 22, 0.35);
+  --btn-secondary: var(--gradient-secondary);
+  --btn-secondary-hover: var(--gradient-secondary-hover);
+  --btn-secondary-shadow: rgba(122, 87, 255, 0.35);
+  --btn-disabled: #E5E5EA;
+  --btn-disabled-text: #999999;
 
   /* 语义色 */
-  --color-success: #34C759;
-  --color-warning: #FF9500;
-  --color-danger: #FF3B30;
-  --color-info: #8E8E93;
+  --color-success: #12B76A;
+  --color-warning: #F79009;
+  --color-danger: #F04438;
+  --color-info: #2E90FA;
 
   /* 文字 */
-  --color-text: #1A1A2E;
-  --color-text-secondary: #6B7280;
-  --color-text-placeholder: #9CA3AF;
+  --color-text: #1E1A2E;
+  --color-text-secondary: #7E6FA0;
+  --color-text-placeholder: #9E8FBA;
+  --color-text-disabled: #BBBBBB;
 
-  /* 背景 */
-  --color-bg: #F5F6FA;
+  /* 背景 — 淡紫底 + 白色卡片 */
+  --color-bg: #F6F4FC;
   --color-bg-card: #FFFFFF;
   --color-white: #FFFFFF;
-  --color-input-bg: #F9FAFB;
+  --color-input-bg: #ECE8F6;
+  --color-surface-completed: #F5F5F7;
 
   /* 边框 */
-  --color-border: #E5E7EB;
+  --color-border: #D9D2EA;
+  --color-border-completed: #E5E5EA;
 
   /* 标签语义 */
-  --color-tag-open-bg: #E8F9EE;
-  --color-tag-progress-bg: #FFF4E6;
+  --color-tag-open-bg: #ECFDF3;
+  --color-tag-progress-bg: #FFFAEB;
   --color-tag-pending-bg: #FEF3C7;
-  --color-tag-pending-text: #D97706;
-  --color-danger-bg: #FFF0EF;
+  --color-tag-pending-text: #B54708;
+  --color-danger-bg: #FEF3F2;
 
-  /* 登录页渐变 */
-  --color-login-gradient-start: #4A6CF7;
-  --color-login-gradient-mid: #7C5CFC;
-  --color-login-gradient-end: #3451D1;
+  /* 登录页渐变 — 紫橙融合渐变 */
+  --color-login-gradient-start: #F97316;
+  --color-login-gradient-mid: #7A57FF;
+  --color-login-gradient-end: #6D4AFF;
 
   /* ========== 间距系统（8rpx 基准） ========== */
   --space-1: 4rpx;
@@ -51,9 +79,10 @@ page {
   --space-16: 64rpx;
   --space-20: 80rpx;
 
-  /* ========== 阴影系统 ========== */
-  --shadow-card: 0 4rpx 24rpx rgba(0, 0, 0, 0.04);
-  --shadow-tap: 0 8rpx 32rpx rgba(0, 0, 0, 0.15);
+  /* ========== 阴影系统（紫色调阴影 + 橙色强调） ========== */
+  --shadow-card: 0 4rpx 24rpx rgba(109, 74, 255, 0.06);
+  --shadow-tap: 0 8rpx 32rpx rgba(109, 74, 255, 0.18);
+  --shadow-accent: 0 6rpx 18rpx rgba(255, 71, 87, 0.45);
 
   /* ========== 过渡系统 ========== */
   --transition-fast: 0.15s ease;
@@ -151,7 +180,7 @@ page {
 
 /* ========== 按钮 ========== */
 .btn-primary {
-  background: var(--color-primary);
+  background: var(--btn-primary);
   color: var(--color-white);
   border: none;
   border-radius: var(--radius-lg);
@@ -160,16 +189,18 @@ page {
   font-weight: 600;
   text-align: center;
   width: 100%;
-  transition: background var(--transition-fast);
+  box-shadow: 0 4rpx 16rpx var(--btn-primary-shadow);
+  transition: all var(--transition-fast);
 }
 
 .btn-primary:active {
-  background: var(--color-primary-dark);
+  background: var(--btn-primary-hover);
+  transform: translateY(1rpx);
 }
 
 .btn-secondary {
-  background: var(--color-primary-light);
-  color: var(--color-primary);
+  background: var(--btn-secondary);
+  color: var(--color-white);
   border: none;
   border-radius: var(--radius-lg);
   padding: 28rpx 0;
@@ -177,11 +208,13 @@ page {
   font-weight: 600;
   text-align: center;
   width: 100%;
-  transition: background var(--transition-fast);
+  box-shadow: 0 4rpx 16rpx var(--btn-secondary-shadow);
+  transition: all var(--transition-fast);
 }
 
 .btn-secondary:active {
-  background: #D6DFFD;
+  background: var(--gradient-secondary-hover);
+  transform: translateY(1rpx);
 }
 
 .btn-danger {
@@ -198,7 +231,7 @@ page {
 }
 
 .btn-danger:active {
-  background: #FFE0DD;
+  background: #FEE4E2;
 }
 
 /* 幽灵按钮：白底 + 文字色，用于退出登录等次要操作 */
@@ -217,6 +250,24 @@ page {
 
 .btn-ghost:active {
   background: var(--color-bg);
+}
+
+/* 已完成 / 最低优先级按钮 */
+.btn-completed {
+  background: var(--color-surface-completed);
+  color: var(--color-text-disabled);
+  border: 2rpx solid var(--color-border-completed);
+  border-radius: var(--radius-lg);
+  padding: 26rpx 0;
+  font-size: 32rpx;
+  font-weight: 600;
+  text-align: center;
+  width: 100%;
+  transition: background var(--transition-fast);
+}
+
+.btn-completed:active {
+  background: var(--color-border-completed);
 }
 
 /* 统一禁用态 */
@@ -277,8 +328,28 @@ page {
 }
 
 .tag-completed {
-  background: var(--color-primary-light);
-  color: var(--color-primary);
+  background: var(--color-surface-completed);
+  color: var(--color-text-disabled);
+}
+
+/* ========== 已完成任务卡片 ========== */
+.task-card--completed {
+  background: var(--color-surface-completed);
+  border-color: var(--color-border-completed);
+  opacity: 0.85;
+}
+
+.task-card--completed .task-title {
+  color: var(--color-text-disabled);
+}
+
+.task-card--completed .task-desc {
+  color: var(--color-text-placeholder);
+}
+
+.task-card--completed .task-reward {
+  background: var(--color-surface-completed);
+  color: var(--color-text-placeholder);
 }
 
 /* 角色徽章 */
@@ -296,14 +367,15 @@ page {
   width: 128rpx;
   height: 128rpx;
   border-radius: 50%;
-  background: var(--color-primary-light);
+  background: var(--gradient-avatar);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 56rpx;
-  color: var(--color-primary);
+  color: var(--color-white);
   font-weight: 700;
   flex-shrink: 0;
+  box-shadow: 0 4rpx 16rpx rgba(249, 115, 22, 0.35);
 }
 
 .avatar-sm {
@@ -351,8 +423,8 @@ textarea.input-field {
 }
 
 .upload-area:active {
-  border-color: var(--color-primary);
-  background: var(--color-primary-light);
+  border-color: var(--color-accent);
+  background: var(--color-accent-bg);
 }
 
 .upload-icon {
@@ -392,7 +464,7 @@ textarea.input-field {
 .progress-fill {
   height: 100%;
   border-radius: 6rpx;
-  background: var(--color-primary);
+  background: var(--gradient-primary);
   transition: width 0.3s;
 }
 
@@ -453,7 +525,7 @@ textarea.input-field {
   display: flex;
   align-items: center;
   gap: 8rpx;
-  color: var(--color-primary);
+  color: var(--color-accent);
   font-size: 28rpx;
   font-weight: 500;
 }

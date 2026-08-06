@@ -10,16 +10,13 @@
 
   <!-- 已登录 · 养成游戏风格 -->
   <view wx:else>
-  <!-- 右上角签到按钮 -->
-  <view
-    class="btn-signin-corner {{signedToday ? 'signed' : ''}} {{signingIn ? 'signing' : ''}}"
-    bindtap="handleSignIn"
-  >
-    <view class="check">{{signedToday ? '✓' : '✎'}}</view>
-    <view class="main-text">{{signedToday ? '已签到' : (signingIn ? '签到中' : '签到')}}</view>
-  </view>
   <!-- 搜索框组件 -->
-  <search-component bind:resulttap="onSearchResultTap" />
+  <search-component
+    bind:resulttap="onSearchResultTap"
+    signedToday="{{signedToday}}"
+    signingIn="{{signingIn}}"
+    bind:signintap="handleSignIn"
+  />
 
   <!-- ========== 角色卡片 ========== -->
   <view class="hero-card">

@@ -1,0 +1,168 @@
+/* pages/onboarding/onboarding.wxss */
+.onb-page {
+  min-height: 100vh;
+  background: #F6F4FC;
+  padding: 48rpx 40rpx 60rpx;
+  box-sizing: border-box;
+}
+
+/* 步骤指示 */
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 40rpx;
+}
+.step {
+  padding: 10rpx 28rpx;
+  border-radius: 999rpx;
+  font-size: 26rpx;
+  color: #9E8FBA;
+  background: #ECE7FA;
+}
+.step-active {
+  color: #fff;
+  background: #6D4AFF;
+}
+.step-line {
+  width: 60rpx;
+  height: 2rpx;
+  background: #D8CFEF;
+  margin: 0 12rpx;
+}
+
+.onb-title {
+  font-size: 40rpx;
+  font-weight: 600;
+  color: #2C2440;
+  margin-top: 20rpx;
+}
+.onb-sub {
+  font-size: 26rpx;
+  color: #8A7FA6;
+  margin-top: 12rpx;
+  margin-bottom: 36rpx;
+}
+
+/* 企业方式选择 */
+.mode-options {
+  display: flex;
+  gap: 24rpx;
+}
+.mode-card, .role-card {
+  flex: 1;
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 32rpx 24rpx;
+  border: 2rpx solid transparent;
+  box-shadow: 0 6rpx 20rpx rgba(109, 74, 255, 0.06);
+}
+.mode-active, .role-active {
+  border-color: #6D4AFF;
+  background: #F4F0FF;
+}
+.mode-icon, .role-icon {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 18rpx;
+  background: #6D4AFF;
+  color: #fff;
+  font-size: 34rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18rpx;
+}
+.mode-name, .role-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #2C2440;
+}
+.mode-desc, .role-desc {
+  font-size: 24rpx;
+  color: #8A7FA6;
+  margin-top: 8rpx;
+  line-height: 1.5;
+}
+
+/* 输入字段 */
+.field {
+  margin-top: 32rpx;
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+}
+.field-label {
+  font-size: 26rpx;
+  color: #6B6088;
+}
+.field-input {
+  margin-top: 16rpx;
+  font-size: 30rpx;
+  color: #2C2440;
+}
+
+/* 企业搜索结果 */
+.org-list {
+  margin-top: 24rpx;
+}
+.org-item {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+  border: 2rpx solid transparent;
+}
+.org-active {
+  border-color: #6D4AFF;
+  background: #F4F0FF;
+}
+.org-name {
+  font-size: 30rpx;
+  color: #2C2440;
+  font-weight: 500;
+}
+.org-meta {
+  font-size: 24rpx;
+  color: #8A7FA6;
+  margin-top: 6rpx;
+}
+.org-empty {
+  margin-top: 24rpx;
+  font-size: 26rpx;
+  color: #8A7FA6;
+  text-align: center;
+}
+
+/* 身份选择 */
+.role-options {
+  display: flex;
+  gap: 24rpx;
+  margin-top: 8rpx;
+}
+.role-tip {
+  margin-top: 28rpx;
+  font-size: 24rpx;
+  color: #B0894A;
+  background: #FBF3E2;
+  border-radius: 12rpx;
+  padding: 18rpx 22rpx;
+  line-height: 1.5;
+}
+
+/* 按钮 */
+.btn-primary {
+  margin-top: 48rpx;
+  background: #6D4AFF;
+  color: #fff;
+  font-size: 32rpx;
+  border-radius: 999rpx;
+  padding: 22rpx 0;
+}
+.btn-ghost {
+  margin-top: 20rpx;
+  background: transparent;
+  color: #8A7FA6;
+  font-size: 30rpx;
+  border-radius: 999rpx;
+}

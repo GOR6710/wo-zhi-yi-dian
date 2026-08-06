@@ -3,7 +3,8 @@
     "task-card": "/components/task-card/task-card",
     "empty-state": "/components/empty-state/empty-state",
     "skeleton": "/components/skeleton/skeleton",
-    "search-component": "/components/search/search"
+    "search-component": "/components/search/search",
+    "draggable-signin-btn": "/components/draggable-signin-btn/draggable-signin-btn"
   },
   "enablePullDownRefresh": true
 }
