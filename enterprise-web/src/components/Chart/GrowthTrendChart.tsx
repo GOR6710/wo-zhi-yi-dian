@@ -1,21 +1,19 @@
 import React from 'react';
 import { Card, Spin, Empty } from 'antd';
 import { LoadingOutlined } from '@ant-design/icons';
-import * as echarts from 'echarts';
+import * as echarts from 'echarts/core';
+import { LineChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
 import { useRef, useEffect } from 'react';
 import styled from 'styled-components';
 
+// 按需引入：只打包用到的图表/组件，避免全量 echarts（~1MB）
+echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
+
 const ChartContainer = styled.div`
-  height: 300px;
   width: 100%;
-
-  @media (max-width: 768px) {
-    height: 250px;
-  }
-
-  @media (max-width: 480px) {
-    height: 200px;
-  }
+  /* 高度与响应式由 .chart-container 统一控制 */
 `;
 
 interface GrowthTrendChartProps {
@@ -23,27 +21,19 @@ interface GrowthTrendChartProps {
   loading?: boolean;
 }
 
-const GrowthTrendChart: React.FC<GrowthTrendChartProps> = ({
-  data,
-  loading = false,
-}) => {
+const GrowthTrendChart: React.FC<GrowthTrendChartProps> = ({ data, loading = false }) => {
   const chartRef = useRef<HTMLDivElement>(null);
-  const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+  const chartInstanceRef = useRef<ReturnType<typeof echarts.init> | null>(null);
 
   useEffect(() => {
     if (!chartRef.current) return;
 
-    // 初始化图表
     const chart = echarts.init(chartRef.current);
     chartInstanceRef.current = chart;
 
-    // 监听窗口大小变化，自动调整图表大小
-    const handleResize = () => {
-      chart.resize();
-    };
+    const handleResize = () => chart.resize();
     window.addEventListener('resize', handleResize);
 
-    // 清理函数
     return () => {
       window.removeEventListener('resize', handleResize);
       chart.dispose();
@@ -53,16 +43,13 @@ const GrowthTrendChart: React.FC<GrowthTrendChartProps> = ({
   useEffect(() => {
     if (!chartInstanceRef.current || !data) return;
 
-    // 图表配置
     const option = {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'rgba(255, 255, 255, 0.95)',
-        borderColor: '#e0e0e0',
+        backgroundColor: '#FFFFFF',
+        borderColor: '#D9D2EA',
         borderWidth: 1,
-        textStyle: {
-          color: '#333',
-        },
+        textStyle: { color: '#1E1A2E' },
       },
       grid: {
         left: '3%',
@@ -73,30 +60,14 @@ const GrowthTrendChart: React.FC<GrowthTrendChartProps> = ({
       xAxis: {
         type: 'category',
         data: data.map((item) => item.label),
-        axisLine: {
-          lineStyle: {
-            color: '#888',
-          },
-        },
-        axisLabel: {
-          color: '#666',
-        },
+        axisLine: { lineStyle: { color: '#9E8FBA' } },
+        axisLabel: { color: '#9E8FBA' },
       },
       yAxis: {
         type: 'value',
-        axisLine: {
-          lineStyle: {
-            color: '#888',
-          },
-        },
-        axisLabel: {
-          color: '#666',
-        },
-        splitLine: {
-          lineStyle: {
-            color: '#f0f0f0',
-          },
-        },
+        axisLine: { lineStyle: { color: '#9E8FBA' } },
+        axisLabel: { color: '#9E8FBA' },
+        splitLine: { lineStyle: { color: '#ECE8F6' } },
       },
       series: [
         {
@@ -106,20 +77,32 @@ const GrowthTrendChart: React.FC<GrowthTrendChartProps> = ({
           data: data.map((item) => item.value),
           lineStyle: {
             width: 3,
-            color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-              { offset: 0, color: '#7c3aed' },
-              { offset: 1, color: '#a78bfa' },
-            ]),
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 1,
+              y2: 0,
+              colorStops: [
+                { offset: 0, color: '#6D4AFF' },
+                { offset: 1, color: '#8E6BFF' },
+              ],
+            },
           },
           areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(124, 58, 237, 0.3)' },
-              { offset: 1, color: 'rgba(124, 58, 237, 0.05)' },
-            ]),
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: 'rgba(109, 74, 255, 0.3)' },
+                { offset: 1, color: 'rgba(142, 107, 255, 0.05)' },
+              ],
+            },
           },
-          itemStyle: {
-            color: '#7c3aed',
-          },
+          itemStyle: { color: '#6D4AFF' },
         },
       ],
     };
@@ -149,7 +132,7 @@ const GrowthTrendChart: React.FC<GrowthTrendChartProps> = ({
 
   return (
     <Card bordered={false}>
-      <ChartContainer ref={chartRef} />
+      <ChartContainer ref={chartRef} className="chart-container" />
     </Card>
   );
 };

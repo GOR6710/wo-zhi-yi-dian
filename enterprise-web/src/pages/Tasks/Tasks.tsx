@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Card, Table, Select, Input, Button, Space, Tag, Progress, message } from 'antd';
 import { SearchOutlined, ReloadOutlined } from '@ant-design/icons';
 import styled from 'styled-components';
@@ -8,32 +8,39 @@ const { Search } = Input;
 const { Option } = Select;
 
 const TasksContainer = styled.div`
-  .tasks-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-  }
-
   .filter-section {
     display: flex;
-    gap: 16px;
-    margin-bottom: 24px;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
     flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .search-input {
+    max-width: 360px;
+    width: 100%;
+  }
+
+  .filter-select {
+    max-width: 160px;
+    width: 100%;
   }
 
   .task-card {
-    margin-bottom: 16px;
+    margin-bottom: var(--space-4);
   }
 
-  .status-tag {
-    border-radius: 4px;
-    font-size: 12px;
-    padding: 2px 8px;
+  .task-title {
+    font-weight: 500;
+  }
+
+  .reward-amount {
+    color: var(--color-accent);
+    font-weight: 600;
   }
 
   .progress-bar {
-    margin-top: 8px;
+    margin-top: var(--space-2);
   }
 `;
 
@@ -46,11 +53,7 @@ const Tasks: React.FC = () => {
     search: '',
   });
 
-  useEffect(() => {
-    fetchTasks();
-  }, [filters]);
-
-  const fetchTasks = async () => {
+  const fetchTasks = useCallback(async () => {
     setLoading(true);
     try {
       const params: any = {};
@@ -67,7 +70,11 @@ const Tasks: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters]);
+
+  useEffect(() => {
+    fetchTasks();
+  }, [fetchTasks]);
 
   const handleSearch = (value: string) => {
     setFilters((prev) => ({ ...prev, search: value }));
@@ -88,7 +95,7 @@ const Tasks: React.FC = () => {
       dataIndex: 'title',
       key: 'title',
       width: '25%',
-      render: (text: string) => <span style={{ fontWeight: 500 }}>{text}</span>,
+      render: (text: string) => <span className="task-title">{text}</span>,
     },
     {
       title: '分类',
@@ -105,7 +112,7 @@ const Tasks: React.FC = () => {
           life: '生活任务',
           flash: '限时任务',
         };
-        return <Tag color="blue">{categoryMap[category] || category}</Tag>;
+        return <Tag className="category-tag">{categoryMap[category] || category}</Tag>;
       },
     },
     {
@@ -121,15 +128,15 @@ const Tasks: React.FC = () => {
       key: 'status',
       width: '12%',
       render: (status: string) => {
-        const statusMap: Record<string, { color: string; text: string }> = {
-          open: { color: 'green', text: '进行中' },
-          in_progress: { color: 'blue', text: '进行中' },
-          pending: { color: 'orange', text: '待认证' },
-          completed: { color: 'purple', text: '已完成' },
-          cancelled: { color: 'red', text: '已取消' },
+        const statusMap: Record<string, { className: string; text: string }> = {
+          open: { className: 'status-badge--default', text: '待认领' },
+          in_progress: { className: 'status-badge--info', text: '进行中' },
+          pending: { className: 'status-badge--warning', text: '待认证' },
+          completed: { className: 'status-badge--success', text: '已完成' },
+          cancelled: { className: 'status-badge--error', text: '已取消' },
         };
-        const { color, text } = statusMap[status] || { color: 'gray', text: '未知' };
-        return <Tag color={color} className="status-tag">{text}</Tag>;
+        const { className, text } = statusMap[status] || { className: 'status-badge--default', text: '未知' };
+        return <Tag className={`status-badge ${className}`}>{text}</Tag>;
       },
     },
     {
@@ -139,10 +146,15 @@ const Tasks: React.FC = () => {
       width: '15%',
       render: (progress: number) => (
         <Progress
+          className="progress-bar"
           percent={progress}
           size="small"
           strokeColor={
-            progress < 30 ? '#ef4444' : progress < 70 ? '#fbbf24' : '#10b981'
+            progress < 30
+              ? 'var(--color-error)'
+              : progress < 70
+              ? 'var(--color-warning)'
+              : 'var(--color-success)'
           }
         />
       ),
@@ -153,7 +165,7 @@ const Tasks: React.FC = () => {
       key: 'rewardAmount',
       width: '10%',
       render: (amount: number) => (
-        <span style={{ color: '#ff6b35', fontWeight: 600 }}>
+        <span className="reward-amount">
           ¥{amount.toLocaleString()}
         </span>
       ),
@@ -179,8 +191,8 @@ const Tasks: React.FC = () => {
 
   return (
     <TasksContainer>
-      <div className="tasks-header">
-        <h2 style={{ margin: 0 }}>任务管理</h2>
+      <div className="page-header">
+        <h2 className="page-title">任务管理</h2>
         <Button
           type="default"
           icon={<ReloadOutlined />}
@@ -198,14 +210,14 @@ const Tasks: React.FC = () => {
           enterButton={<SearchOutlined />}
           size="middle"
           onSearch={handleSearch}
-          style={{ width: 300 }}
+          className="search-input"
         />
         <Select
           placeholder="任务状态"
           size="middle"
           value={filters.status}
           onChange={handleStatusChange}
-          style={{ width: 150 }}
+          className="filter-select"
         >
           <Option value="all">全部状态</Option>
           <Option value="open">待认领</Option>
@@ -219,7 +231,7 @@ const Tasks: React.FC = () => {
           size="middle"
           value={filters.category}
           onChange={handleCategoryChange}
-          style={{ width: 150 }}
+          className="filter-select"
         >
           <Option value="all">全部分类</Option>
           <Option value="basic">基础任务</Option>
@@ -233,19 +245,21 @@ const Tasks: React.FC = () => {
       </div>
 
       <Card bordered={false} className="task-card">
-        <Table
-          columns={columns}
-          dataSource={tasks}
-          rowKey="id"
-          loading={loading}
-          pagination={{
-            pageSize: 10,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total, range) =>
-              `第 ${range[0]}-${range[1]} 条，共 ${total} 条`,
-          }}
-        />
+        <div className="table-responsive">
+          <Table
+            columns={columns}
+            dataSource={tasks}
+            rowKey="id"
+            loading={loading}
+            pagination={{
+              pageSize: 10,
+              showSizeChanger: true,
+              showQuickJumper: true,
+              showTotal: (total, range) =>
+                `第 ${range[0]}-${range[1]} 条，共 ${total} 条`,
+            }}
+          />
+        </div>
       </Card>
     </TasksContainer>
   );
