@@ -770,6 +770,10 @@ function handleTasks(data, db) {
         claimerId: null,
         claimerName: null,
         claimedAt: null,
+        // V1.1 任务5：认领名额（1=单人任务，保持 1.0 行为）
+        maxClaimants: Math.max(1, parseInt(data.maxClaimants) || 1),
+        claimers: [],
+        claimedCount: 0,
         currentSubmissionId: null,
         rejectedCount: 0,
         cancelledAt: null,
@@ -807,8 +811,10 @@ function handleTasks(data, db) {
     }
 
     case 'listClaimed': {
+      // V1.1 任务5：多人任务的认领者在 claimers 数组里，需一并命中
       const tasks = db.tasks
-        .filter(t => t.claimerId === currentUser._id)
+        .filter(t => t.claimerId === currentUser._id
+          || (Array.isArray(t.claimers) && t.claimers.some(c => c.userId === currentUser._id)))
         .map(t => formatTask(t, db))
       return { code: 0, data: tasks }
     }
@@ -829,22 +835,66 @@ function handleTasks(data, db) {
     case 'claim': {
       const task = db.tasks.find(t => t._id === data.taskId)
       if (!task) throw { code: -1, message: '任务不存在' }
-      if (task.status !== 'open') throw { code: -1, message: '任务已被认领' }
-      task.status = 'in_progress'
-      task.claimerId = currentUser._id
-      task.claimerName = currentUser.nickname
-      task.claimedAt = Date.now()
+
+      // V1.1 任务5：与云函数保持同样的双轨逻辑（单人走原路径，多人走 claimers 数组）
+      const maxClaimants = Math.max(1, parseInt(task.maxClaimants) || 1)
+      const claimers = Array.isArray(task.claimers) ? task.claimers : []
+      const already = task.claimerId === currentUser._id
+        || claimers.some(c => c.userId === currentUser._id)
+      if (already) throw { code: -1, message: '你已认领该任务' }
+
+      if (maxClaimants <= 1) {
+        if (task.status !== 'open') throw { code: -1, message: '任务已被认领' }
+        task.status = 'in_progress'
+        task.claimerId = currentUser._id
+        task.claimerName = currentUser.nickname
+        task.claimedAt = Date.now()
+        task.claimers = [{ userId: currentUser._id, name: currentUser.nickname, avatar: currentUser.avatar || '', claimedAt: Date.now() }]
+        task.claimedCount = 1
+      } else {
+        if (claimers.length >= maxClaimants) throw { code: -1, message: '认领名额已满' }
+        if (!['open', 'in_progress'].includes(task.status)) throw { code: -1, message: '任务当前状态不可认领' }
+        claimers.push({ userId: currentUser._id, name: currentUser.nickname, avatar: currentUser.avatar || '', claimedAt: Date.now() })
+        task.claimers = claimers
+        task.claimedCount = claimers.length
+        if (!task.claimerId) {
+          task.claimerId = currentUser._id
+          task.claimerName = currentUser.nickname
+          task.claimedAt = Date.now()
+        }
+        // 满员 → 关闭认领
+        task.status = claimers.length >= maxClaimants ? 'in_progress' : 'open'
+      }
       saveDB(db)
-      return { success: true }
+      const count = task.claimedCount || 1
+      return { success: true, maxClaimants, claimedCount: count, remainingSlots: Math.max(0, maxClaimants - count) }
     }
 
     case 'unclaim': {
       const task = db.tasks.find(t => t._id === data.taskId)
       if (!task) throw { code: -1, message: '任务不存在' }
-      task.status = 'open'
-      task.claimerId = null
-      task.claimerName = null
-      task.claimedAt = null
+
+      const maxClaimants = Math.max(1, parseInt(task.maxClaimants) || 1)
+      if (maxClaimants <= 1) {
+        task.status = 'open'
+        task.claimerId = null
+        task.claimerName = null
+        task.claimedAt = null
+        task.claimers = []
+        task.claimedCount = 0
+      } else {
+        // 多人任务：仅移除自己，名额释放后重新开放认领
+        const rest = (Array.isArray(task.claimers) ? task.claimers : [])
+          .filter(c => c.userId !== currentUser._id)
+        task.claimers = rest
+        task.claimedCount = rest.length
+        task.status = 'open'
+        if (task.claimerId === currentUser._id) {
+          task.claimerId = rest.length ? rest[0].userId : null
+          task.claimerName = rest.length ? rest[0].name : null
+          task.claimedAt = rest.length ? rest[0].claimedAt : null
+        }
+      }
       saveDB(db)
       return { success: true }
     }
@@ -881,7 +931,8 @@ function handleTasks(data, db) {
     case 'update': {
       const task = db.tasks.find(t => t._id === data.taskId)
       if (!task) throw { code: -1, message: '任务不存在' }
-      if (task.publisherId !== currentUser._id) throw { code: -1, message: '只能编辑自己发布的任务' }
+      const isApprover = ['leader', 'admin'].includes(currentUser.role)
+      if (!isApprover && task.publisherId !== currentUser._id) throw { code: -1, message: '只能编辑自己发布的任务' }
       if (task.status !== 'open') throw { code: -1, message: '只有未认领的任务可以编辑' }
 
       if (data.title !== undefined) task.title = data.title.trim()
@@ -896,7 +947,8 @@ function handleTasks(data, db) {
     case 'cancel': {
       const task = db.tasks.find(t => t._id === data.taskId)
       if (!task) throw { code: -1, message: '任务不存在' }
-      if (task.publisherId !== currentUser._id) throw { code: -1, message: '只能撤销自己发布的任务' }
+      const isApprover = ['leader', 'admin'].includes(currentUser.role)
+      if (!isApprover && task.publisherId !== currentUser._id) throw { code: -1, message: '只能撤销自己发布的任务' }
       if (!['open', 'in_progress', 'pending'].includes(task.status)) throw { code: -1, message: '任务当前状态不可撤销' }
 
       task.status = 'cancelled'
@@ -916,6 +968,22 @@ function handleTasks(data, db) {
         .filter(s => s.taskId === data.taskId)
         .sort((a, b) => (b.sequence || 0) - (a.sequence || 0))
         .map(formatSubmission)
+    }
+
+    // 打卡类 action：api.js 统一走 tasks 云函数路由，委托给 checkinRecords 处理器
+    case 'createCheckin':
+    case 'listCheckinRecordsByTask':
+    case 'listCheckinRecordsByUserAndTask':
+    case 'approveCheckin':
+    case 'rejectCheckin': {
+      const checkinActionMap = {
+        createCheckin: 'create',
+        listCheckinRecordsByTask: 'listByTask',
+        listCheckinRecordsByUserAndTask: 'listByUserAndTask',
+        approveCheckin: 'approve',
+        rejectCheckin: 'reject'
+      }
+      return handleCheckinRecords({ ...data, action: checkinActionMap[data.action] }, db)
     }
 
     default:
@@ -1200,6 +1268,15 @@ function formatTask(task, db) {
       .map(formatCheckinRecord)
   }
 
+  // V1.1 任务5：认领名额归一化（老 mock 数据无这些字段 → 按单人任务降级）
+  const mockMaxClaimants = Math.max(1, parseInt(task.maxClaimants) || 1)
+  const mockClaimers = (Array.isArray(task.claimers) && task.claimers.length > 0)
+    ? task.claimers
+    : (task.claimerId
+      ? [{ userId: task.claimerId, name: task.claimerName || '', avatar: '', claimedAt: task.claimedAt || null }]
+      : [])
+  const mockClaimedCount = typeof task.claimedCount === 'number' ? task.claimedCount : mockClaimers.length
+
   return {
     id: task._id,
     title: task.title,
@@ -1222,6 +1299,13 @@ function formatTask(task, db) {
     claimerId: task.claimerId,
     claimerName: task.claimerName,
     claimedAt: task.claimedAt,
+    // V1.1 任务5：认领名额（与云函数 formatTask 输出保持一致）
+    maxClaimants: mockMaxClaimants,
+    isMultiClaim: mockMaxClaimants > 1,
+    claimedCount: mockClaimedCount,
+    remainingSlots: Math.max(0, mockMaxClaimants - mockClaimedCount),
+    isFull: mockClaimedCount >= mockMaxClaimants,
+    claimers: mockClaimers,
     currentSubmissionId: task.currentSubmissionId || '',
     rejectedCount: task.rejectedCount || 0,
     cancelledAt: task.cancelledAt || null,
@@ -1244,6 +1328,8 @@ function formatCheckinRecord(record) {
     userAvatar: record.userAvatar,
     content: record.content,
     images: record.images || [],
+    location: record.location || null, // 定位打卡：{latitude, longitude, name, address}
+    files: record.files || [], // 文字记录打卡附件：[{name, fileID, size}]
     checkinDate: record.checkinDate,
     checkinTime: record.checkinTime,
     status: record.status || 'pending', // pending, approved, rejected
@@ -1264,8 +1350,32 @@ function handleCheckinRecords(data, db) {
 
   switch (data.action) {
     case 'create': {
-      // 创建打卡记录
-      const { taskId, content, images } = data
+      // 创建打卡记录（对齐后端 tasks.createCheckin：支持 location/files，按 checkinMethod 校验）
+      const { taskId, content, images, location, files } = data
+
+      const task = db.tasks.find(t => t._id === taskId)
+      if (!task) throw { code: -1, message: '任务不存在' }
+
+      const contentText = (content || '').trim()
+      const imgList = Array.isArray(images) ? images.filter(s => typeof s === 'string' && s).slice(0, 3) : []
+      let locationData = null
+      if (location && Number.isFinite(Number(location.latitude)) && Number.isFinite(Number(location.longitude))) {
+        locationData = {
+          latitude: Number(location.latitude),
+          longitude: Number(location.longitude),
+          name: String(location.name || ''),
+          address: String(location.address || '')
+        }
+      }
+      const fileList = (Array.isArray(files) ? files : [])
+        .filter(f => f && f.fileID)
+        .slice(0, 1)
+        .map(f => ({ name: String(f.name || ''), fileID: String(f.fileID), size: Number(f.size) || 0 }))
+
+      const checkinMethod = (task.checkinConfig || {}).checkinMethod || 'photo'
+      if (checkinMethod === 'photo' && imgList.length === 0) throw { code: -1, message: '请上传打卡照片' }
+      if (checkinMethod === 'location' && !locationData) throw { code: -1, message: '请获取打卡位置' }
+      if (checkinMethod === 'note' && !contentText && fileList.length === 0) throw { code: -1, message: '请填写打卡内容或上传文件' }
 
       // 检查是否已在今天打卡
       const today = getTodayStr()
@@ -1281,12 +1391,14 @@ function handleCheckinRecords(data, db) {
       const record = {
         _id: genId('c'),
         taskId: taskId,
-        taskTitle: (db.tasks.find(t => t._id === taskId) || {}).title || '',
+        taskTitle: task.title || '',
         userId: currentUser._id,
         userName: currentUser.nickname,
         userAvatar: currentUser.avatar || '',
-        content: content,
-        images: images || [],
+        content: contentText,
+        images: imgList,
+        location: locationData,
+        files: fileList,
         checkinDate: today,
         checkinTime: new Date().toTimeString().slice(0, 5),
         status: 'pending', // pending, approved, rejected
@@ -1298,7 +1410,7 @@ function handleCheckinRecords(data, db) {
       }
       db.checkinRecords.unshift(record)
       saveDB(db)
-      return { recordId: record._id, status: record.status }
+      return { recordId: record._id, ...formatCheckinRecord(record) }
     }
 
     case 'listByTask': {
@@ -2082,8 +2194,10 @@ function formatMockNote(note) {
   return {
     id: note._id,
     taskId: note.task_id || '',
+    taskTitle: note.task_title || '',
     content: note.content || '',
     images: note.images || [],
+    audio: note.audio || '',
     likes: note.likes || 0,
     comments: (note.comments || []).map(c => ({
       userId: c.user_id,
@@ -2125,6 +2239,7 @@ function handleNotes(data, db) {
         task_title: taskTitle,
         content: data.content.trim(),
         images,
+        audio: data.audio || '',
         likes: 0,
         liked_by: [],
         comments: [],
@@ -2469,6 +2584,107 @@ function handleShop(data, db) {
   }
 }
 
+// ========== Invite（V1.1.0 内测邀请码）==========
+// Mock 门禁默认「关闭」，避免开发调试时每次都要输码。
+// 需要联调门禁流程时把 MOCK_INVITE_GATE 改成 true，
+// 内置测试码：DEV123（永久可用）、BETA01 / BETA02（一码一人）
+const MOCK_INVITE_GATE = false
+const MOCK_INVITE_CODES = {
+  DEV123: { maxUses: 999, status: 'unused' },
+  BETA01: { maxUses: 1, status: 'unused' },
+  BETA02: { maxUses: 1, status: 'unused' }
+}
+
+function handleInvite(data, db) {
+  const { action } = data
+  if (!db.inviteState) {
+    db.inviteState = { verified: !MOCK_INVITE_GATE, usedCodes: {} }
+  }
+
+  switch (action) {
+    case 'checkStatus': {
+      return {
+        code: 0,
+        data: {
+          gateEnabled: MOCK_INVITE_GATE,
+          verified: !MOCK_INVITE_GATE || !!db.inviteState.verified,
+          reason: db.inviteState.verified ? 'verified' : 'need_invite'
+        }
+      }
+    }
+
+    case 'verify': {
+      const code = (data.code || '').toUpperCase().trim()
+      const def = MOCK_INVITE_CODES[code]
+      if (!def) throw { code: 4004, message: '邀请码不存在' }
+      const used = db.inviteState.usedCodes[code] || 0
+      if (used >= def.maxUses) throw { code: 4006, message: '该邀请码名额已用完' }
+
+      db.inviteState.usedCodes[code] = used + 1
+      db.inviteState.verified = true
+      saveDB(db)
+      return { code: 0, message: '激活成功', data: { verified: true, inviteCode: code, boundOrgId: '', boundOrgName: '' } }
+    }
+
+    case 'stats': {
+      const usedQuota = Object.values(db.inviteState.usedCodes).reduce((a, b) => a + b, 0)
+      return {
+        code: 0,
+        data: {
+          gateEnabled: MOCK_INVITE_GATE,
+          totalQuota: 20,
+          issuedQuota: 3,
+          usedQuota,
+          remainQuota: 17,
+          codeCount: Object.keys(MOCK_INVITE_CODES).length,
+          unusedCount: Object.keys(MOCK_INVITE_CODES).length - Object.keys(db.inviteState.usedCodes).length,
+          usedCount: Object.keys(db.inviteState.usedCodes).length,
+          disabledCount: 0,
+          verifiedUsers: usedQuota
+        }
+      }
+    }
+
+    case 'list': {
+      const list = Object.keys(MOCK_INVITE_CODES).map((code, i) => ({
+        id: `mock_code_${i}`,
+        code,
+        status: (db.inviteState.usedCodes[code] || 0) >= MOCK_INVITE_CODES[code].maxUses ? 'used' : 'unused',
+        maxUses: MOCK_INVITE_CODES[code].maxUses,
+        usedCount: db.inviteState.usedCodes[code] || 0,
+        usedBy: [],
+        batch: 'mock-batch',
+        note: 'Mock 数据',
+        orgName: '演示企业',
+        bindRole: '',
+        expireAt: null,
+        expired: false,
+        createdAt: new Date().toISOString()
+      }))
+      return { code: 0, data: { total: list.length, page: 1, pageSize: 50, list } }
+    }
+
+    case 'generate': {
+      const count = Math.min(data.count || 1, 20)
+      const list = []
+      for (let i = 0; i < count; i++) {
+        const code = 'MK' + Math.random().toString(36).slice(2, 6).toUpperCase()
+        MOCK_INVITE_CODES[code] = { maxUses: data.maxUses || 1, status: 'unused' }
+        list.push({ id: `mock_${code}`, code, maxUses: data.maxUses || 1, expireAt: null })
+      }
+      return { code: 0, message: `成功生成 ${count} 个邀请码`, data: { list } }
+    }
+
+    case 'disable':
+    case 'enable':
+    case 'revoke':
+      return { code: 0, message: 'Mock 操作成功', data: {} }
+
+    default:
+      throw { code: -1, message: `Unknown invite action: ${action}` }
+  }
+}
+
 // ========== Mock 路由入口 ==========
 function mockCall(name, data = {}) {
   return new Promise((resolve, reject) => {
@@ -2519,6 +2735,9 @@ function mockCall(name, data = {}) {
             break
           case 'shop':
             result = handleShop(data, db)
+            break
+          case 'invite':
+            result = handleInvite(data, db)
             break
           default:
             throw { code: -1, message: `Unknown function: ${name}` }

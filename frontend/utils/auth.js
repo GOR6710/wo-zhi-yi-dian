@@ -2,6 +2,49 @@
 const { call } = require('./cloud')
 
 /**
+ * V1.1.0 内测邀请码门禁检查
+ *
+ * 返回 { gateEnabled, verified, reason }
+ * 容错原则：任何异常（云函数未部署 / 网络失败）一律「放行」，
+ * 避免因门禁服务挂掉导致所有用户无法登录（向后兼容 1.0）。
+ */
+const checkInviteGate = async () => {
+  try {
+    const res = await call('invite', { action: 'checkStatus' }, { retry: 1 })
+    return {
+      gateEnabled: !!(res && res.gateEnabled),
+      verified: !res || res.verified !== false,
+      reason: (res && res.reason) || ''
+    }
+  } catch (err) {
+    console.warn('[auth] 邀请码门禁检查失败，降级放行:', err)
+    return { gateEnabled: false, verified: true, reason: 'check_failed' }
+  }
+}
+
+/**
+ * 门禁守卫：未通过邀请码校验则跳转门禁页
+ * 用于 App.onShow / 首页 onShow，防止用户通过分享卡片直达内页绕过门禁
+ * @returns {Promise<boolean>} true = 放行
+ */
+const guardInviteGate = async () => {
+  const app = getApp()
+  // 未登录不管（登录页自己会走门禁）
+  if (!app || !app.globalData || !app.globalData.isLogin) return true
+  // 本地已记录通过 → 不再重复请求云函数
+  if (app.globalData.inviteVerified) return true
+
+  const gate = await checkInviteGate()
+  if (gate.verified) {
+    app.globalData.inviteVerified = true
+    return true
+  }
+
+  wx.reLaunch({ url: '/pages/invite-gate/invite-gate?next=home' })
+  return false
+}
+
+/**
  * 微信登录流程
  * 1. 调用 wx.login 获取 code
  * 2. 调用 auth 云函数 login action，换取用户信息
@@ -151,4 +194,9 @@ const guardEnterprise = () => {
   return false
 }
 
-module.exports = { login, checkLogin, requireLogin, getCurrentUser, updateRole, register, searchOrgs, setProfile, logout, isEnterpriseRole, guardEnterprise }
+module.exports = {
+  login, checkLogin, requireLogin, getCurrentUser, updateRole, register, searchOrgs,
+  setProfile, logout, isEnterpriseRole, guardEnterprise,
+  // V1.1.0 内测邀请码门禁
+  checkInviteGate, guardInviteGate
+}

@@ -12,6 +12,23 @@ const authApi = {
   searchUsers: (keyword) => call('auth', { action: 'searchUsers', keyword })
 }
 
+// ========== Invite (V1.1.0 内测邀请码) ==========
+// 用户端：checkStatus / verify
+// 管理端：generate / list / disable / enable / revoke / stats（需 admin|leader）
+const inviteApi = {
+  // 登录后立即调用，判断是否需要拦截到邀请码页
+  checkStatus: () => call('invite', { action: 'checkStatus' }),
+  // 提交邀请码校验并核销
+  verify: (code) => call('invite', { action: 'verify', code }),
+  // ---- 管理端 ----
+  generate: (params = {}) => call('invite', { action: 'generate', ...params }),
+  list: (params = {}) => call('invite', { action: 'list', ...params }),
+  disable: (codeId) => call('invite', { action: 'disable', codeId }),
+  enable: (codeId) => call('invite', { action: 'enable', codeId }),
+  revoke: (params = {}) => call('invite', { action: 'revoke', ...params }),
+  stats: () => call('invite', { action: 'stats' })
+}
+
 // ========== Tasks ==========
 const taskApi = {
   create: (data) => call('tasks', { action: 'create', ...data }),
@@ -29,7 +46,15 @@ const taskApi = {
   listByCategory: (category, page = 1, pageSize = 20) => call('tasks', { action: 'listByCategory', category, page, pageSize }),
   resubmit: (data) => call('tasks', { action: 'resubmit', ...data }),
   // 打卡记录相关操作
-  createCheckin: (taskId, content, images) => call('tasks', { action: 'createCheckin', taskId, content, images }),
+  // createCheckin payload: { content, images[], location:{latitude,longitude,name,address} | null, files:[{name,fileID,size}] }
+  createCheckin: (taskId, payload = {}) => call('tasks', {
+    action: 'createCheckin',
+    taskId,
+    content: payload.content || '',
+    images: payload.images || [],
+    location: payload.location || null,
+    files: payload.files || []
+  }),
   listCheckinRecordsByTask: (taskId) => call('tasks', { action: 'listCheckinRecordsByTask', taskId }),
   listCheckinRecordsByUserAndTask: (taskId) => call('tasks', { action: 'listCheckinRecordsByUserAndTask', taskId }),
   approveCheckin: (recordId, comment) => call('tasks', { action: 'approveCheckin', recordId, comment }),
@@ -105,6 +130,10 @@ const notesApi = {
   create: (data) => call('notes', { action: 'create', ...data }),
   listMine: (page = 1, pageSize = 20) => call('notes', { action: 'listMine', page, pageSize }),
   listByTask: (taskId, page = 1, pageSize = 20) => call('notes', { action: 'listByTask', taskId, page, pageSize }),
+  // 【V1.1 值圈】动态流：scope = 'inner'(圈内) | 'outer'(圈外，灰度)
+  listCircle: (scope = 'inner', page = 1, pageSize = 10) => call('notes', { action: 'listCircle', scope, page, pageSize }),
+  // 【V1.1 值圈】修改可见范围：visibility = 'org'(值圈公开) | 'private'(仅自己)
+  setVisibility: (noteId, visibility) => call('notes', { action: 'setVisibility', noteId, visibility }),
   delete: (noteId) => call('notes', { action: 'delete', noteId }),
   like: (noteId) => call('notes', { action: 'like', noteId }),
   comment: (noteId, content) => call('notes', { action: 'comment', noteId, content })
@@ -145,4 +174,4 @@ const notificationApi = {
   markAllRead: () => call('notification', { action: 'markAllRead' })
 }
 
-module.exports = { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, pvpApi, enterpriseApi, notesApi, reportApi, medalApi, shopApi, notificationApi }
+module.exports = { authApi, inviteApi, taskApi, achievementApi, pointApi, expApi, catalogApi, pvpApi, enterpriseApi, notesApi, reportApi, medalApi, shopApi, notificationApi }

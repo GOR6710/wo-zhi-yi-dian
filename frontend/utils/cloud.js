@@ -79,8 +79,20 @@ const call = (name, data = {}, options = {}) => {
 
 /**
  * 上传文件到云存储（Mock 模式下返回本地路径）
+ *
+ * V1.1 加固（修复安卓/鸿蒙「发布无反应」）：
+ *  ① 强制超时 —— 部分安卓/鸿蒙机型下 wx.cloud.uploadFile 遇到弱网会
+ *     既不回调 success 也不回调 fail，导致 Promise 永久 pending，
+ *     上层的「提交中」状态锁死，用户再点按钮完全无反应。
+ *  ② 失败自动重试（默认 1 次），应对移动网络瞬断。
+ *  ③ 统一结构化错误对象 { code, message, errMsg, stage }，便于日志上报与分类提示。
+ *  ④ 可选 onProgress 回调，供 UI 展示上传进度。
+ *
+ * @param {string} cloudPath 云存储路径
+ * @param {string} filePath  本地临时文件路径
+ * @param {Object} options   { timeout=60000, retry=true, maxRetries=1, onProgress }
  */
-const uploadFile = (cloudPath, filePath) => {
+const uploadFile = (cloudPath, filePath, options = {}) => {
   const app = getApp()
 
   if (app && app.globalData && app.globalData.mockMode) {
@@ -88,14 +100,98 @@ const uploadFile = (cloudPath, filePath) => {
     return Promise.resolve({ fileID: filePath, statusCode: 200 })
   }
 
+  const { timeout = 60000, retry = true, maxRetries = 1, onProgress } = options
+
   return new Promise((resolve, reject) => {
-    wx.cloud.uploadFile({
-      cloudPath,
-      filePath,
-      success: (res) => resolve(res),
-      fail: (err) => reject(err)
-    })
+    let retryCount = 0
+    let settled = false
+    let timeoutTimer = null
+    let task = null
+
+    const finish = (fn, payload) => {
+      if (settled) return
+      settled = true
+      if (timeoutTimer) clearTimeout(timeoutTimer)
+      fn(payload)
+    }
+
+    const doUpload = () => {
+      if (timeoutTimer) clearTimeout(timeoutTimer)
+
+      // 超时看门狗：到点仍无回调则中断本次上传任务并重试/失败
+      timeoutTimer = setTimeout(() => {
+        console.error(`[cloud] uploadFile timeout: ${cloudPath}`)
+        try { task && task.abort() } catch (e) {}
+        if (retry && retryCount < maxRetries) {
+          retryCount++
+          console.log(`[cloud] uploadFile 超时重试第 ${retryCount} 次`)
+          doUpload()
+        } else {
+          finish(reject, {
+            code: 'UPLOAD_TIMEOUT',
+            message: '图片上传超时，请检查网络后重试',
+            errMsg: 'uploadFile:fail timeout',
+            stage: 'upload'
+          })
+        }
+      }, timeout)
+
+      task = wx.cloud.uploadFile({
+        cloudPath,
+        filePath,
+        success: (res) => {
+          // 云存储偶发返回非 200，视为失败以免写入坏 fileID
+          if (!res || !res.fileID) {
+            finish(reject, {
+              code: 'UPLOAD_NO_FILEID',
+              message: '图片上传失败（未返回文件标识）',
+              errMsg: JSON.stringify(res || {}),
+              stage: 'upload'
+            })
+            return
+          }
+          finish(resolve, res)
+        },
+        fail: (err) => {
+          if (timeoutTimer) clearTimeout(timeoutTimer)
+          console.error(`[cloud] uploadFile error: ${cloudPath}`, err)
+          if (retry && retryCount < maxRetries) {
+            retryCount++
+            setTimeout(doUpload, 800)
+          } else {
+            finish(reject, {
+              code: 'UPLOAD_FAIL',
+              message: mapUploadError(err),
+              errMsg: (err && err.errMsg) || String(err),
+              stage: 'upload'
+            })
+          }
+        }
+      })
+
+      // onProgressUpdate 在部分低版本基础库上不存在，需保护
+      if (task && typeof task.onProgressUpdate === 'function' && typeof onProgress === 'function') {
+        try {
+          task.onProgressUpdate((p) => onProgress(p.progress))
+        } catch (e) {}
+      }
+    }
+
+    doUpload()
   })
+}
+
+/**
+ * 上传错误 → 用户可读提示（安卓/鸿蒙的 errMsg 文案与 iOS 不同，统一归类）
+ */
+const mapUploadError = (err) => {
+  const msg = ((err && err.errMsg) || '').toLowerCase()
+  if (msg.indexOf('exceed') > -1 || msg.indexOf('size') > -1) return '图片过大，请换一张或重新拍摄'
+  if (msg.indexOf('timeout') > -1) return '上传超时，请检查网络后重试'
+  if (msg.indexOf('network') > -1 || msg.indexOf('fail') > -1) return '网络不稳定，图片上传失败'
+  if (msg.indexOf('permission') > -1 || msg.indexOf('denied') > -1) return '没有存储权限，请检查小程序权限设置'
+  if (msg.indexOf('abort') > -1) return '上传已中断，请重试'
+  return '图片上传失败，请重试'
 }
 
 /**
@@ -180,4 +276,4 @@ const requestSubscribeMessage = (tmplIds = []) => {
   })
 }
 
-module.exports = { call, uploadFile, batch, requestSubscribeMessage, isNotificationGranted, markNotificationGranted }
+module.exports = { call, uploadFile, mapUploadError, batch, requestSubscribeMessage, isNotificationGranted, markNotificationGranted }
