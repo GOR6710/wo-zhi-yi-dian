@@ -251,6 +251,33 @@
   box-sizing: border-box;
 }
 
+/* 领取状态筛选（全部 / 未领取 / 我领取的） */
+.claim-filter {
+  display: flex;
+  gap: 8rpx;
+  margin: 0 var(--space-8) var(--space-5);
+  background: var(--color-bg-card);
+  border: 1rpx solid var(--color-border);
+  border-radius: 36rpx;
+  padding: 8rpx;
+}
+
+.claim-filter-item {
+  flex: 1;
+  text-align: center;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  padding: 12rpx 0;
+  border-radius: 28rpx;
+}
+
+.claim-filter-item--active {
+  background: linear-gradient(135deg, #7A57FF, #6D4AFF);
+  color: #fff;
+  box-shadow: 0 8rpx 24rpx rgba(109, 74, 255, 0.3);
+}
+
 .filter-pill {
   display: inline-flex;
   align-items: center;

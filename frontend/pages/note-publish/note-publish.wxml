@@ -14,7 +14,18 @@
     </picker>
     <view class="form-tip">💡 只能关联已认领且审批通过的任务；关联任务的笔记可获得 8 成长值奖励</view>
 
+    <!-- 【V1.1 值圈】可见范围选择 -->
+    <view class="form-label">可见范围</view>
+    <view class="vis-seg">
+      <view class="vis-item {{visibility === 'org' ? 'vis-item--active' : ''}}" data-vis="org" bindtap="onVisibilityChange">值圈公开</view>
+      <view class="vis-item {{visibility === 'private' ? 'vis-item--active' : ''}}" data-vis="private" bindtap="onVisibilityChange">仅自己可见</view>
+    </view>
+    <view class="form-tip" wx:if="{{visibility === 'org'}}">📣 发布到「值圈」，同公司同事都能看到这条笔记</view>
+    <view class="form-tip" wx:if="{{visibility === 'private'}}">🔒 仅自己可见，不会出现在值圈动态流</view>
+
     <view class="form-label">笔记内容</view>
+    <!-- cursor-spacing 防止安卓/鸿蒙键盘遮挡输入区；show-confirm-bar=false 去掉安卓的"完成"横条，
+         避免它盖住下方发布按钮导致「点了没反应」 -->
     <textarea
       class="note-textarea"
       placeholder="记录今天的学习收获…"
@@ -22,6 +33,10 @@
       value="{{noteContent}}"
       bindinput="onNoteInput"
       auto-height
+      cursor-spacing="120"
+      show-confirm-bar="{{false}}"
+      adjust-position="{{true}}"
+      hold-keyboard="{{false}}"
     ></textarea>
 
     <view class="form-label">图片（最多 3 张，可选）</view>
@@ -36,20 +51,23 @@
     <view class="form-label">录音（可选）</view>
     <view class="note-audio-picker">
       <view class="note-audio-record" wx:if="{{!noteAudio}}">
-        <button
-          class="btn-record {{isRecording ? 'recording' : ''}}"
-          bindtouchstart="startRecording"
-          bindtouchend="stopRecording"
-          bindtouchcancel="stopRecording"
-        >
-          {{isRecording ? '松开停止' : '按住录音'}}
-        </button>
+        <view class="note-audio-btns">
+          <button
+            class="btn-record {{isRecording ? 'recording' : ''}}"
+            bindtouchstart="startRecording"
+            bindtouchend="stopRecording"
+            bindtouchcancel="stopRecording"
+          >
+            {{isRecording ? '松开停止' : '按住录音'}}
+          </button>
+          <button class="btn-audio-upload" bindtap="chooseAudioFile">＋</button>
+        </view>
         <view class="note-recording-time" wx:if="{{isRecording}}">{{recordingTime}}s</view>
       </view>
       <view class="note-audio-preview" wx:else>
         <view class="note-audio-info">
           <view class="note-audio-icon">🎵</view>
-          <view class="note-audio-duration">{{recordingTime}}秒录音</view>
+          <view class="note-audio-duration">{{recordingTime > 0 ? recordingTime + '秒录音' : '音频文件'}}</view>
         </view>
         <view class="note-audio-actions">
           <button class="btn-audio-action" bindtap="playRecording">播放</button>
@@ -58,8 +76,18 @@
       </view>
     </view>
 
-    <button class="btn-primary note-submit" bindtap="submitNote" disabled="{{submittingNote}}">
+    <!-- catchtap 阻止冒泡，避免父层手势拦截；hover-class 给出明确的按下反馈，
+         让用户在弱网等待时确信「已经点到了」 -->
+    <button
+      class="btn-primary note-submit"
+      catchtap="submitNote"
+      hover-class="btn-primary-hover"
+      hover-stay-time="120"
+      disabled="{{submittingNote}}"
+    >
       {{submittingNote ? '发布中…' : '发布笔记'}}
     </button>
   </view>
+  <!-- 底部安全留白：安卓/鸿蒙键盘顶起页面时保证按钮不被遮挡 -->
+  <view class="note-bottom-safe"></view>
 </view>

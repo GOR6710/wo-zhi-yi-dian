@@ -34,7 +34,11 @@ Component({
     v10BoxClass: '',
     v10DescText: '',
     v10BtnText: '',
-    v10BtnClass: ''
+    v10BtnClass: '',
+    // V1.1 任务5：认领名额展示
+    isMultiClaim: false,  // 是否多人任务
+    claimSlotText: '',    // 「3/5 人」或「1人已认领」
+    isFull: false         // 是否满员
   },
 
   observers: {
@@ -125,17 +129,32 @@ Component({
       }
       if (task.status === 'completed') v10BoxClass = 'v10-reward-box--muted'
 
-      // 描述行：奖励 ¥X · 截止 M/D · N积分
+      // ===== V1.1 任务5：认领名额（历史任务无字段 → 降级为单人任务） =====
+      const maxClaimants = task.maxClaimants || 1
+      const isMultiClaim = maxClaimants > 1
+      // claimedCount 优先取后端字段，兼容老数据用 claimerId 推断
+      const claimedCount = typeof task.claimedCount === 'number'
+        ? task.claimedCount
+        : (task.claimerId ? 1 : 0)
+      const isFull = claimedCount >= maxClaimants
+      // 多人任务展示「已认领 3/5 人」，单人任务沿用 1.0 的「N人已认领」
+      const claimSlotText = isMultiClaim
+        ? `已认领 ${claimedCount}/${maxClaimants} 人`
+        : (claimedCount > 0 ? `${claimedCount}人已认领` : '0人认领')
+
+      // 描述行：奖励 ¥X · 截止 M/D · N积分（多人任务追加名额，让广场一眼可见）
       const descParts = []
       if ((task.rewardAmount || 0) > 0) descParts.push(`奖励 ¥${task.rewardAmount}`)
       if (deadlineText) descParts.push(`截止 ${deadlineText}`)
       if (descParts.length === 0) descParts.push(`${task.pointsReward || 0} 积分奖励`)
+      if (isMultiClaim) descParts.push(`👥 ${claimedCount}/${maxClaimants}`)
 
       this.setData({
         stars, statusInfo, pointsText, deadlineText, timeText,
         categoryInfo, rewardAmountText, rewardExpText,
         v10RewardNum, v10RewardLabel, v10BoxClass,
-        v10DescText: descParts.join(' · ')
+        v10DescText: descParts.join(' · '),
+        isMultiClaim, claimSlotText, isFull
       })
       this.updateV10Button()
     },
@@ -144,8 +163,12 @@ Component({
       const task = this.data.task || {}
       let v10BtnText = '去看看'
       let v10BtnClass = 'v10-btn--plain'
-      if (this.data.canClaim) {
-        v10BtnText = '领任务'
+      // V1.1 任务5：多人任务满员 → 按钮置灰为「已满员」，优先级高于 canClaim
+      if (this.data.isMultiClaim && this.data.isFull && task.status !== 'completed') {
+        v10BtnText = '已满员'
+        v10BtnClass = 'v10-btn--muted'
+      } else if (this.data.canClaim) {
+        v10BtnText = this.data.isMultiClaim ? '一起做' : '领任务'
         v10BtnClass = 'v10-btn--accent'
       } else if (task.status === 'completed') {
         v10BtnText = '已完成'

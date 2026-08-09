@@ -27,6 +27,11 @@ Component({
     signingIn: {
       type: Boolean,
       value: false
+    },
+    // 主题：light / dark
+    theme: {
+      type: String,
+      value: 'light'
     }
   },
 

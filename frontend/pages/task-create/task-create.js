@@ -19,6 +19,9 @@ const REDEEM_OPTIONS = [
   { percent: 10, cost: 4000, costText: '4,000' }
 ]
 
+// 任务奖励成长值上限（与后端 growth-rules.js REWARD_EXP_CAP 保持一致，防止误填 3100 类脏数据）
+const REWARD_EXP_CAP = 500
+
 Page({
   data: {
     mode: 'create', // create / edit / resubmit
@@ -36,6 +39,7 @@ Page({
       rewardExp: 30,
       bountyTier: 0,       // 0=无悬赏 1/2/3=V10 悬赏星级
       bountyBonus: 0,      // 积分兑换提升百分比 0/5/10
+      maxClaimants: 1,     // V1.1 任务5：认领人数上限，1=单人任务（默认，保持 1.0 行为）
       deadline: '',
       // 时间打卡任务配置
       checkinConfig: {
@@ -62,6 +66,16 @@ Page({
     ],
     starLabels: ['简单', '较易', '普通', '困难', '挑战'],
     pointsOptions: [50, 100, 200, 300, 500],
+    // V1.1 任务5：认领人数快捷选项（1=单人，其余为多人协作），另支持自定义输入
+    claimantOptions: [
+      { value: 1, label: '单人' },
+      { value: 2, label: '2人' },
+      { value: 3, label: '3人' },
+      { value: 5, label: '5人' },
+      { value: 10, label: '10人' }
+    ],
+    maxClaimantsLimit: 50, // 与后端 MAX_CLAIMANTS_LIMIT 保持一致
+    showClaimantCustom: false, // 是否展开自定义人数输入
     today: '',
     loading: false,
     submitting: false
@@ -113,11 +127,15 @@ Page({
           rewardExp: task.rewardExp || 0,
           bountyTier: 0,
           bountyBonus: task.bountyBonusPercent || 0,
+          // V1.1 任务5：回填名额，历史任务无该字段时降级为 1（单人）
+          maxClaimants: task.maxClaimants || 1,
           deadline: this.formatDate(task.deadline)
         },
         milestones: (task.milestones && task.milestones.length > 0)
           ? task.milestones.map(m => m.title || '')
           : [''],
+        // 回填的名额不在快捷选项里时，自动展开自定义输入框
+        showClaimantCustom: !this.data.claimantOptions.some(o => o.value === (task.maxClaimants || 1)),
         loading: false
       })
       this.updateFinalReward()
@@ -175,6 +193,33 @@ Page({
 
   pickDate(e) {
     this.setData({ 'form.deadline': e.detail.value })
+  },
+
+  // ========== V1.1 任务5：认领人数上限 ==========
+
+  /** 点击快捷人数选项 */
+  pickMaxClaimants(e) {
+    const value = Number(e.currentTarget.dataset.value) || 1
+    this.setData({ 'form.maxClaimants': value, showClaimantCustom: false })
+  },
+
+  /** 展开/收起自定义人数输入 */
+  toggleClaimantCustom() {
+    const next = !this.data.showClaimantCustom
+    this.setData({ showClaimantCustom: next })
+  },
+
+  /** 自定义人数输入：实时收敛到 [1, maxClaimantsLimit] */
+  onMaxClaimantsInput(e) {
+    const limit = this.data.maxClaimantsLimit
+    let n = parseInt(e.detail.value)
+    if (isNaN(n)) n = 1
+    if (n < 1) n = 1
+    if (n > limit) {
+      n = limit
+      wx.showToast({ title: `最多 ${limit} 人`, icon: 'none' })
+    }
+    this.setData({ 'form.maxClaimants': n })
   },
 
   // ========== V10 悬赏区 ==========
@@ -235,13 +280,25 @@ Page({
   },
 
   async handleSubmit() {
-    const { title, description, requirement, category, starLevel, difficulty, pointsReward, rewardExp, bountyTier, bountyBonus, deadline } = this.data.form
+    const { title, description, requirement, category, starLevel, difficulty, pointsReward, rewardExp, bountyTier, bountyBonus, deadline, maxClaimants } = this.data.form
+
+    // 客户端前置校验：奖励成长值封顶（后端会二次规整，此处仅做友好提示）
+    let rewardExpVal = parseInt(rewardExp) || 0
+    if (rewardExpVal > REWARD_EXP_CAP) {
+      rewardExpVal = REWARD_EXP_CAP
+      wx.showToast({ title: `成长值奖励已封顶为 ${REWARD_EXP_CAP}`, icon: 'none' })
+    }
 
     if (!title.trim()) {
       return wx.showToast({ title: '请输入任务标题', icon: 'none' })
     }
     if (!description.trim()) {
       return wx.showToast({ title: '请输入任务描述', icon: 'none' })
+    }
+    // V1.1 任务5：名额前置校验（后端会二次校验，此处只做友好拦截）
+    const maxClaimantsVal = parseInt(maxClaimants) || 1
+    if (maxClaimantsVal < 1 || maxClaimantsVal > this.data.maxClaimantsLimit) {
+      return wx.showToast({ title: `认领人数需在 1-${this.data.maxClaimantsLimit} 之间`, icon: 'none' })
     }
 
     this.setData({ submitting: true })
@@ -272,7 +329,7 @@ Page({
           difficulty,
           pointsReward,
           rewardPoints: pointsReward,
-          rewardExp: parseInt(rewardExp) || 0,
+          rewardExp: rewardExpVal,
           rewardAmount,
           milestones,
           deadline: deadline || null
@@ -286,6 +343,7 @@ Page({
           requirement: requirement.trim() || undefined,
           starLevel,
           pointsReward,
+          maxClaimants: maxClaimantsVal, // V1.1 任务5：仅 open 状态可改，后端会校验不得小于已认领人数
           deadline: deadline || null
         })
         wx.showToast({ title: '保存成功', icon: 'success' })
@@ -318,9 +376,10 @@ Page({
           difficulty,
           pointsReward,
           rewardPoints: pointsReward,
-          rewardExp: parseInt(rewardExp) || 0,
+          rewardExp: rewardExpVal,
           rewardAmount,
           bountyBonusPercent: bountyBonus,
+          maxClaimants: maxClaimantsVal, // V1.1 任务5：1=单人任务（后端走 1.0 原逻辑）
           milestones,
           deadline: deadline || null
         })

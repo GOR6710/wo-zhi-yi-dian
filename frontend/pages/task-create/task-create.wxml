@@ -201,9 +201,42 @@
       </view>
       <view class="reward-exp-row">
         <text class="reward-exp-label">🌱 成长值</text>
-        <input class="input-field reward-exp-input" type="number" placeholder="建议 10-100" value="{{form.rewardExp}}" bindinput="onInput" data-field="rewardExp" />
+        <input class="input-field reward-exp-input" type="number" placeholder="建议 10-100，封顶 500" value="{{form.rewardExp}}" bindinput="onInput" data-field="rewardExp" />
       </view>
       <view class="input-hint">💎 积分 + 🌱 成长值在任务认证通过后发放</view>
+    </view>
+
+    <!-- V1.1 任务5：认领人数上限 -->
+    <view class="input-group">
+      <text class="input-label">认领人数</text>
+      <view class="claimant-picker">
+        <view
+          wx:for="{{claimantOptions}}"
+          wx:key="value"
+          class="claimant-option {{!showClaimantCustom && item.value === form.maxClaimants ? 'claimant-active' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="pickMaxClaimants"
+        >{{item.label}}</view>
+        <view
+          class="claimant-option claimant-custom {{showClaimantCustom ? 'claimant-active' : ''}}"
+          bindtap="toggleClaimantCustom"
+        >自定义</view>
+      </view>
+      <!-- 自定义人数输入：仅在展开时渲染 -->
+      <view wx:if="{{showClaimantCustom}}" class="claimant-custom-row">
+        <input
+          class="input-field claimant-custom-input"
+          type="number"
+          placeholder="输入人数（1-{{maxClaimantsLimit}}）"
+          value="{{form.maxClaimants}}"
+          bindinput="onMaxClaimantsInput"
+        />
+        <text class="claimant-custom-unit">人</text>
+      </view>
+      <view class="input-hint">
+        <block wx:if="{{form.maxClaimants > 1}}">👥 多人协作任务，最多 {{form.maxClaimants}} 人认领，满员后自动停止认领</block>
+        <block wx:else>👤 单人任务，被认领后立即关闭</block>
+      </view>
     </view>
 
     <!-- 时间设置 -->

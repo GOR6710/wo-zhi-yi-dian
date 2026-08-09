@@ -1,5 +1,5 @@
 <!-- components/search/search.wxml -->
-<view class="search-section">
+<view class="search-section search-section--{{theme}}">
   <!-- 搜索框和签到按钮容器 -->
   <view class="search-header">
     <!-- 搜索框 -->

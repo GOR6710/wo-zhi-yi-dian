@@ -4,28 +4,62 @@
 const { checkLogin } = require('../../utils/auth')
 const { taskApi, notesApi } = require('../../services/api')
 const { uploadFile } = require('../../utils/cloud')
+const logger = require('../../utils/logger')
+
+// ============ V1.1 发布相关可调参数 ============
+const PUBLISH_CONFIG = {
+  MAX_IMAGES: 3,
+  // 超过该体积才做二次压缩（微信 chooseMedia 的 compressed 已压过一轮）
+  COMPRESS_THRESHOLD: 1.5 * 1024 * 1024,
+  COMPRESS_QUALITY: 80,
+  // 单图体积硬上限，超过直接拒绝并提示（避免必然超时的无效上传）
+  MAX_IMAGE_SIZE: 10 * 1024 * 1024,
+  // 单张图片上传超时（毫秒）
+  UPLOAD_TIMEOUT: 60000,
+  // 整个发布流程的看门狗超时：兜底解锁按钮，杜绝「点了没反应」
+  PUBLISH_WATCHDOG: 120000,
+  // 允许的图片扩展名，其余一律按 jpg 处理
+  ALLOWED_EXT: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic']
+}
 
 Page({
   data: {
     noteContent: '',
     noteImages: [],
-    noteAudio: '',           // 录音文件
+    noteAudio: '',           // 录音/音频文件（本地临时路径）
+    noteAudioExt: 'mp3',     // 音频扩展名：录音固定 mp3，上传文件取原扩展名
     isRecording: false,      // 是否正在录音
-    recordingTime: 0,        // 录音时长
+    recordingTime: 0,        // 录音/音频时长（秒）
     noteTaskIndex: 0,        // 0 = 不关联（自由笔记）
     taskPickerList: [{ id: '', title: '不关联（记为自由笔记）' }],
     submittingNote: false,
-    presetTaskId: ''         // 快捷提交区带入的预选任务
+    presetTaskId: '',        // 快捷提交区带入的预选任务
+    // 【V1.1 值圈】可见范围：org=值圈公开（默认） | private=仅自己可见
+    visibility: 'private',
+    // 发布来源：circle=值圈 | task=任务关联 | growth=成长页（默认）
+    source: ''
   },
 
   onLoad(options) {
+    // 图片元信息（体积/扩展名）挂在实例上，不进 data，避免无谓的 setData 开销
+    this.imageMetaMap = {}
     if (!checkLogin()) {
       wx.redirectTo({ url: '/pages/login/login' })
       return
     }
-    const presetTaskId = (options && options.taskId) || ''
-    this.setData({ presetTaskId })
-    this.loadClaimedTasks(presetTaskId)
+    // 从值圈进入发布 → 默认公开到值圈；其余入口默认仅自己（保持原「我的笔记」私密行为）
+    const source = (options && options.source) || ''
+    this.setData({
+      source,
+      visibility: source === 'circle' ? 'org' : 'private',
+      presetTaskId: (options && options.taskId) || ''
+    })
+    this.loadClaimedTasks(this.data.presetTaskId)
+  },
+
+  // 【V1.1】切换可见范围（值圈公开 / 仅自己可见）
+  onVisibilityChange(e) {
+    this.setData({ visibility: e.currentTarget.dataset.vis })
   },
 
   // 加载我已认领的任务作为关联选项（过滤已取消）
@@ -77,26 +111,82 @@ Page({
     this.setData({ noteTaskIndex: Number(e.detail.value) })
   },
 
+  // 选择图片
+  // V1.1 修复：安卓/鸿蒙默认返回「原图」（单张常见 5-12MB），
+  // 3 张串行上传在移动网络下极易超时挂起 → 表现为「点发布没反应」。
+  // 这里强制 sizeType: ['compressed']，并记录体积/扩展名用于后续压缩与命名。
   chooseNoteImage() {
-    const remain = 3 - this.data.noteImages.length
+    const remain = PUBLISH_CONFIG.MAX_IMAGES - this.data.noteImages.length
     if (remain <= 0) {
-      wx.showToast({ title: '最多 3 张图片', icon: 'none' })
+      wx.showToast({ title: `最多 ${PUBLISH_CONFIG.MAX_IMAGES} 张图片`, icon: 'none' })
       return
     }
     wx.chooseMedia({
       count: remain,
       mediaType: ['image'],
+      sizeType: ['compressed'],          // 关键：让微信先压一轮，避免原图
+      sourceType: ['album', 'camera'],
       success: (res) => {
-        const paths = (res.tempFiles || []).map(f => f.tempFilePath)
-        this.setData({ noteImages: this.data.noteImages.concat(paths) })
+        const files = res.tempFiles || []
+        const accepted = []
+        let rejected = 0
+
+        files.forEach(f => {
+          const path = f.tempFilePath
+          if (!path) return
+          const size = f.size || 0
+          // 超大图直接拦下，与其上传 2 分钟后失败不如立刻告知
+          if (size > PUBLISH_CONFIG.MAX_IMAGE_SIZE) {
+            rejected++
+            return
+          }
+          this.imageMetaMap[path] = { size, ext: this.extractExt(path) }
+          accepted.push(path)
+        })
+
+        if (rejected > 0) {
+          wx.showToast({ title: `${rejected} 张图片超过 10MB 已跳过`, icon: 'none' })
+        }
+        if (accepted.length) {
+          this.setData({ noteImages: this.data.noteImages.concat(accepted) })
+        }
+      },
+      fail: (err) => {
+        // 用户取消不提示；权限被拒时给出可操作指引
+        const msg = (err && err.errMsg) || ''
+        if (msg.indexOf('cancel') > -1) return
+        console.error('[chooseNoteImage] error:', err)
+        if (msg.indexOf('auth') > -1 || msg.indexOf('permission') > -1) {
+          wx.showModal({
+            title: '需要相册权限',
+            content: '请在「设置 - 隐私」中允许访问相册后重试',
+            showCancel: false
+          })
+        } else {
+          wx.showToast({ title: '选择图片失败，请重试', icon: 'none' })
+        }
+        logger.reportError('note_publish', {
+          step: 'choose_image',
+          code: 'CHOOSE_MEDIA_FAIL',
+          message: '选择图片失败',
+          errMsg: msg
+        })
       }
     })
+  },
+
+  // 从本地临时路径提取扩展名（安卓可能是 png/webp，鸿蒙可能带 query）
+  extractExt(path) {
+    const clean = String(path || '').split('?')[0]
+    const ext = (clean.split('.').pop() || '').toLowerCase()
+    return PUBLISH_CONFIG.ALLOWED_EXT.indexOf(ext) > -1 ? ext : 'jpg'
   },
 
   removeNoteImage(e) {
     const { index } = e.currentTarget.dataset
     const noteImages = this.data.noteImages.slice()
-    noteImages.splice(index, 1)
+    const removed = noteImages.splice(index, 1)[0]
+    if (removed) delete this.imageMetaMap[removed]
     this.setData({ noteImages })
   },
 
@@ -176,6 +266,52 @@ Page({
     this.getRecorder().stop()
   },
 
+  // 上传音频文件（小程序无系统文件选择器，从微信聊天文件中选取）
+  chooseAudioFile() {
+    if (this.data.isRecording) {
+      wx.showToast({ title: '请先完成录音', icon: 'none' })
+      return
+    }
+    wx.chooseMessageFile({
+      count: 1,
+      type: 'file',
+      extension: ['mp3', 'm4a', 'aac', 'wav', 'amr'],
+      success: (res) => {
+        const file = (res.tempFiles && res.tempFiles[0]) || null
+        if (!file || !file.path) return
+        if ((file.size || 0) > 20 * 1024 * 1024) {
+          wx.showToast({ title: '音频不能超过 20MB', icon: 'none' })
+          return
+        }
+        const ext = ((file.name || '').split('.').pop() || 'mp3').toLowerCase()
+        this.setData({ noteAudio: file.path, noteAudioExt: ext, recordingTime: 0 })
+        this.readAudioDuration(file.path)
+      },
+      fail: (err) => {
+        // 用户主动取消不提示
+        if (err && err.errMsg && err.errMsg.indexOf('cancel') === -1) {
+          console.error('[chooseAudioFile] error:', err)
+          wx.showToast({ title: '选择文件失败', icon: 'none' })
+        }
+      }
+    })
+  },
+
+  // 读取上传音频的时长用于展示（读不到则显示“音频文件”）
+  readAudioDuration(filePath) {
+    const ctx = wx.createInnerAudioContext()
+    ctx.onCanplay(() => {
+      // 部分机型 canplay 时 duration 尚未就绪，延迟一点再读
+      setTimeout(() => {
+        const d = Math.round(ctx.duration || 0)
+        if (d > 0 && isFinite(d)) this.setData({ recordingTime: d })
+        ctx.destroy()
+      }, 200)
+    })
+    ctx.onError(() => ctx.destroy())
+    ctx.src = filePath
+  },
+
   // 播放录音
   playRecording() {
     if (!this.data.noteAudio) return
@@ -192,49 +328,201 @@ Page({
 
   // 删除录音
   removeRecording() {
-    this.setData({ noteAudio: '', recordingTime: 0 })
+    this.setData({ noteAudio: '', noteAudioExt: 'mp3', recordingTime: 0 })
   },
 
+  // ==================== 发布笔记（V1.1 重构）====================
+  // 修复要点（针对鸿蒙/安卓「点击发布无反应」）：
+  //  ① 全流程 wx.showLoading 遮罩 —— 原来只有按钮文字变化，安卓键盘遮挡下用户完全看不见反馈；
+  //  ② finally 必定解锁 submittingNote + 看门狗兜底 —— 原来上传挂起会让按钮永久 disabled，
+  //     用户后续每次点击都被首行的 `if (submittingNote) return` 直接吞掉，这就是「无反应」的真相；
+  //  ③ 提交前收起键盘 —— 安卓/鸿蒙首次点击常只用于失焦，需确保按钮真正可点；
+  //  ④ 图片压缩 + 并发上传 + 单张超时，大幅降低弱网挂起概率；
+  //  ⑤ 错误分级提示（Toast 短文案 + Modal 详情）与云端日志上报，线上可追溯。
   async submitNote() {
     if (this.data.submittingNote) return
+
+    // ③ 安卓/鸿蒙上 textarea 聚焦时的首次 tap 常被用于收起键盘，
+    //    主动收起可避免用户误以为「点了没反应」，同时确保拿到最新输入值。
+    try { wx.hideKeyboard && wx.hideKeyboard() } catch (e) {}
+
     const content = (this.data.noteContent || '').trim()
-    if (!content && !this.data.noteImages.length && !this.data.noteAudio) {
+    const imagePaths = this.data.noteImages || []
+    if (!content && !imagePaths.length && !this.data.noteAudio) {
       wx.showToast({ title: '请输入笔记内容或添加图片/录音', icon: 'none' })
+      return
+    }
+    if (content.length > 2000) {
+      wx.showToast({ title: '笔记内容不能超过 2000 字', icon: 'none' })
+      return
+    }
+
+    // 无网络时提前拦截，避免走完上传流程再失败
+    const networkType = await logger.getNetworkType()
+    if (networkType === 'none') {
+      wx.showToast({ title: '当前无网络连接，请检查后重试', icon: 'none' })
       return
     }
 
     this.setData({ submittingNote: true })
-    try {
-      // 上传图片
-      const images = []
-      for (const path of this.data.noteImages) {
-        const cloudPath = `notes/${Date.now()}_${Math.random().toString(36).substr(2, 6)}.jpg`
-        const res = await uploadFile(cloudPath, path)
-        images.push(res.fileID)
-      }
+    wx.showLoading({ title: '准备中…', mask: true })
 
-      // 上传音频
+    // ② 看门狗：无论中间发生什么，超时后强制解锁 UI，绝不留死锁状态
+    this.clearPublishWatchdog()
+    this.publishWatchdog = setTimeout(() => {
+      console.error('[submitNote] watchdog fired — 强制解锁')
+      wx.hideLoading()
+      this.setData({ submittingNote: false })
+      wx.showModal({
+        title: '发布超时',
+        content: '网络似乎不太稳定，笔记未能发布成功。请切换网络或减少图片后重试。',
+        showCancel: false
+      })
+      logger.reportError('note_publish', {
+        step: 'watchdog',
+        code: 'PUBLISH_WATCHDOG_TIMEOUT',
+        message: '发布流程整体超时',
+        extra: { imageCount: imagePaths.length, hasAudio: !!this.data.noteAudio, networkType }
+      })
+    }, PUBLISH_CONFIG.PUBLISH_WATCHDOG)
+
+    let step = 'init'
+    try {
+      // ---------- 1. 图片压缩 + 并发上传 ----------
+      step = 'upload_images'
+      const images = await this.uploadImages(imagePaths)
+
+      // ---------- 2. 上传音频 ----------
+      step = 'upload_audio'
       let audio = ''
       if (this.data.noteAudio) {
-        const cloudPath = `notes/${Date.now()}_${Math.random().toString(36).substr(2, 6)}.mp3`
-        const res = await uploadFile(cloudPath, this.data.noteAudio)
+        wx.showLoading({ title: '上传录音…', mask: true })
+        const ext = this.data.noteAudioExt || 'mp3'
+        const res = await uploadFile(this.buildCloudPath(ext), this.data.noteAudio, {
+          timeout: PUBLISH_CONFIG.UPLOAD_TIMEOUT
+        })
         audio = res.fileID
       }
 
+      // ---------- 3. 写入笔记 ----------
+      step = 'create_note'
+      wx.showLoading({ title: '发布中…', mask: true })
       const taskIndex = this.data.noteTaskIndex
       const taskId = taskIndex > 0 ? (this.data.taskPickerList[taskIndex] || {}).id : undefined
+      // 【V1.1 值圈】携带可见范围与来源：圈内公开 / 仅自己；来源 circle/task/growth
+      const visibility = this.data.visibility
+      const source = this.data.source === 'circle' ? 'circle' : (taskId ? 'task' : 'growth')
+      await notesApi.create({ taskId, content, images, audio, visibility, source })
 
-      await notesApi.create({ taskId, content, images, audio })
-
-      // 通知成长页强制刷新（其 onShow 有 30s 缓存节流）
+      // ---------- 4. 成功 ----------
+      step = 'done'
+      wx.hideLoading()
+      // 通知成长页 / 值圈强制刷新（其 onShow 有 30s 缓存节流）
       wx.setStorageSync('notesDirty', Date.now())
       wx.showToast({ title: taskId ? '笔记发布 +8 成长值' : '笔记发布成功', icon: 'none' })
       setTimeout(() => this.goBack(), 800)
     } catch (err) {
-      console.error('[submitNote] error:', err)
-      wx.showToast({ title: (err && err.message) || '发布失败，请重试', icon: 'none' })
-      this.setData({ submittingNote: false })
+      wx.hideLoading()
+      this.handlePublishError(err, step, { imageCount: imagePaths.length, networkType })
+    } finally {
+      // ② 关键：无论成功失败都解锁，杜绝按钮永久 disabled
+      this.clearPublishWatchdog()
+      if (step !== 'done') {
+        this.setData({ submittingNote: false })
+      }
     }
+  },
+
+  // 压缩并并发上传图片，返回 fileID 数组（顺序与输入一致）
+  async uploadImages(paths) {
+    if (!paths.length) return []
+
+    let finished = 0
+    const total = paths.length
+    const updateTip = () => {
+      wx.showLoading({ title: `上传图片 ${finished}/${total}`, mask: true })
+    }
+    updateTip()
+
+    const tasks = paths.map(async (path, index) => {
+      const meta = this.imageMetaMap[path] || { size: 0, ext: this.extractExt(path) }
+      // ④ 超过阈值的图片做二次压缩，显著缩短弱网上传耗时
+      const finalPath = await this.compressIfNeeded(path, meta.size)
+      const res = await uploadFile(this.buildCloudPath(meta.ext, index), finalPath, {
+        timeout: PUBLISH_CONFIG.UPLOAD_TIMEOUT
+      })
+      finished++
+      updateTip()
+      return res.fileID
+    })
+
+    // 并发上传（最多 3 张），任一失败则整体失败并带出具体原因
+    return Promise.all(tasks)
+  },
+
+  // 大图二次压缩；压缩不支持或失败时静默回退原图，绝不阻断发布
+  compressIfNeeded(path, size) {
+    if (!size || size <= PUBLISH_CONFIG.COMPRESS_THRESHOLD) return Promise.resolve(path)
+    if (typeof wx.compressImage !== 'function') return Promise.resolve(path)
+    return new Promise((resolve) => {
+      wx.compressImage({
+        src: path,
+        quality: PUBLISH_CONFIG.COMPRESS_QUALITY,
+        success: (res) => resolve((res && res.tempFilePath) || path),
+        fail: (err) => {
+          console.warn('[compressImage] 压缩失败，使用原图:', err && err.errMsg)
+          resolve(path)
+        }
+      })
+    })
+  },
+
+  // 生成云存储路径：时间戳 + 随机串 + 序号，杜绝同毫秒批量上传时的文件名碰撞
+  buildCloudPath(ext, index = 0) {
+    const rand = Math.random().toString(36).slice(2, 10)
+    return `notes/${Date.now()}_${index}_${rand}.${ext || 'jpg'}`
+  },
+
+  clearPublishWatchdog() {
+    if (this.publishWatchdog) {
+      clearTimeout(this.publishWatchdog)
+      this.publishWatchdog = null
+    }
+  },
+
+  // ⑤ 错误分级处理：短提示 + 可展开详情 + 云端上报
+  handlePublishError(err, step, extra = {}) {
+    console.error(`[submitNote] failed at step=${step}:`, err)
+
+    const code = (err && err.code) || 'UNKNOWN'
+    const rawMsg = (err && (err.message || err.errMsg)) || ''
+    // Toast 单行显示有限，长文案改用 Modal，保证用户看得到原因
+    const friendly = rawMsg || '发布失败，请重试'
+    const needModal = friendly.length > 12 || step === 'upload_images' || step === 'upload_audio'
+
+    if (needModal) {
+      wx.showModal({
+        title: step === 'create_note' ? '发布失败' : '上传失败',
+        content: `${friendly}\n\n如反复失败，可尝试：减少图片数量、切换 Wi-Fi、或稍后再试。`,
+        confirmText: '知道了',
+        showCancel: false
+      })
+    } else {
+      wx.showToast({ title: friendly, icon: 'none', duration: 2500 })
+    }
+
+    logger.reportError('note_publish', {
+      step,
+      code: String(code),
+      message: friendly,
+      errMsg: (err && err.errMsg) || JSON.stringify(err || {}).slice(0, 500),
+      extra: {
+        ...extra,
+        hasAudio: !!this.data.noteAudio,
+        contentLength: (this.data.noteContent || '').length,
+        taskLinked: this.data.noteTaskIndex > 0
+      }
+    })
   },
 
   // 返回来源页（成长页 onShow 会自动刷新）；无上级页面时回成长 tab
@@ -248,6 +536,7 @@ Page({
 
   onUnload() {
     this.clearRecordingTimer()
+    this.clearPublishWatchdog()
     // 页面退出时若还在录音，停掉并丢弃（onStop 回调里页面已销毁，setData 不会生效）
     if (this.data.isRecording && this.recorderManager) {
       this.recorderManager.stop()

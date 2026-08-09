@@ -112,8 +112,8 @@
     </view>
   </view>
 
-  <!-- 认领人信息 -->
-  <view class="card" wx:if="{{task.claimerName}}">
+  <!-- 认领人信息：单人任务保持 1.0 原样式 -->
+  <view class="card" wx:if="{{!isMultiClaim && task.claimerName}}">
     <view class="flex-row" style="gap:24rpx;">
       <view class="avatar avatar-sm">{{task.claimerName ? task.claimerName[0] : '认'}}</view>
       <view>
@@ -121,6 +121,35 @@
         <view class="text-secondary">认领人</view>
       </view>
     </view>
+  </view>
+
+  <!-- V1.1 任务5：多人任务名额进度 + 认领者列表 -->
+  <view class="card" wx:if="{{isMultiClaim}}">
+    <view class="claim-slot-head flex-between">
+      <view class="section-label" style="margin:0;">协作名额</view>
+      <view class="claim-slot-count {{isFull ? 'claim-slot-full' : ''}}">
+        {{claimedCount}}/{{maxClaimants}} 人{{isFull ? ' · 已满员' : ''}}
+      </view>
+    </view>
+    <!-- 名额进度条：满员变色，直观传达「还能不能领」 -->
+    <view class="claim-progress">
+      <view
+        class="claim-progress-bar {{isFull ? 'claim-progress-full' : ''}}"
+        style="width:{{maxClaimants > 0 ? (claimedCount * 100 / maxClaimants) : 0}}%;"
+      ></view>
+    </view>
+    <view class="claim-slot-tip">
+      <block wx:if="{{isFull}}">名额已满，不再开放认领</block>
+      <block wx:else>还剩 {{remainingSlots}} 个名额，欢迎一起完成</block>
+    </view>
+    <!-- 认领者头像组 -->
+    <view class="claimer-list" wx:if="{{task.claimers && task.claimers.length > 0}}">
+      <view class="claimer-item" wx:for="{{task.claimers}}" wx:key="userId">
+        <view class="avatar avatar-sm">{{item.name ? item.name[0] : '认'}}</view>
+        <text class="claimer-name">{{item.name || '匿名'}}</text>
+      </view>
+    </view>
+    <view class="claim-slot-tip" wx:else>还没有人认领，来当第一个吧</view>
   </view>
 
   <!-- 打卡记录（仅时间打卡任务显示） -->
@@ -147,6 +176,22 @@
             class="checkin-img"
           ></image>
         </view>
+        <!-- 定位打卡位置 -->
+        <view
+          class="checkin-location"
+          wx:if="{{item.locationText}}"
+          bindtap="viewCheckinLocation"
+          data-location="{{item.location}}"
+        >📍 {{item.locationText}}<text class="checkin-location-arrow"> ›</text></view>
+        <!-- 文字记录附件 -->
+        <view
+          class="checkin-file"
+          wx:for="{{item.files}}"
+          wx:for-item="file"
+          wx:key="fileID"
+          bindtap="openCheckinFile"
+          data-fileid="{{file.fileID}}"
+        >📎 {{file.name}}<text class="checkin-file-size" wx:if="{{file.sizeText}}">（{{file.sizeText}}）</text></view>
         <view class="checkin-review" wx:if="{{item.reviewComment}}">
           <text class="review-label">{{item.status === 'approved' ? '审核意见：' : '驳回原因：'}}</text>
           <text class="review-content">{{item.reviewComment}}</text>
@@ -160,30 +205,80 @@
       </view>
     </view>
 
-    <!-- 打卡表单（仅员工可见） -->
+    <!-- 打卡表单（仅员工可见，按打卡方式适配：拍照上传 / 定位打卡 / 文字记录） -->
     <view class="checkin-form" wx:if="{{canCheckin}}">
-      <button class="btn-primary" bindtap="toggleCheckinForm">{{showCheckinForm ? '收起打卡' : '添加打卡记录'}}</button>
-      <view class="form-content" wx:if="{{showCheckinForm}}">
-        <textarea
-          class="checkin-input"
-          placeholder="请输入打卡内容"
-          value="{{checkinContent}}"
-          bindinput="onCheckinContentInput"
-          maxlength="500"
-        ></textarea>
-        <view class="image-upload">
-          <button class="btn-upload" bindtap="chooseImage">选择图片</button>
-          <view class="preview-images">
-            <image
-              wx:for="{{checkinImages}}"
-              wx:for-item="img"
-              wx:key="*this"
-              src="{{img}}"
-              mode="aspectFill"
-              class="preview-img"
-            ></image>
+      <button class="btn-primary" bindtap="toggleCheckinForm" disabled="{{checkedInToday}}">
+        {{checkedInToday ? '今日已打卡 ✓' : (showCheckinForm ? '收起打卡' : checkinMethod === 'photo' ? '上传照片打卡' : checkinMethod === 'location' ? '上传定位打卡' : '上传文件打卡')}}
+      </button>
+      <view class="form-content" wx:if="{{showCheckinForm && !checkedInToday}}">
+
+        <!-- 拍照上传：图片必传 -->
+        <block wx:if="{{checkinMethod === 'photo'}}">
+          <view class="image-upload">
+            <button class="btn-upload" bindtap="chooseImage">📷 选择照片<text class="checkin-required">必传</text></button>
+            <view class="preview-images">
+              <image
+                wx:for="{{checkinImages}}"
+                wx:for-item="img"
+                wx:key="*this"
+                src="{{img}}"
+                mode="aspectFill"
+                class="preview-img"
+              ></image>
+            </view>
           </view>
-        </view>
+          <textarea
+            class="checkin-input"
+            placeholder="补充说明（可选）"
+            value="{{checkinContent}}"
+            bindinput="onCheckinContentInput"
+            maxlength="500"
+          ></textarea>
+        </block>
+
+        <!-- 定位打卡：位置必传 -->
+        <block wx:elif="{{checkinMethod === 'location'}}">
+          <view class="location-box" wx:if="{{checkinLocation}}">
+            <view class="location-icon">📍</view>
+            <view class="location-info">
+              <view class="location-name">{{checkinLocation.name || '已获取当前位置'}}</view>
+              <view class="location-address">{{checkinLocation.address}}</view>
+            </view>
+            <view class="location-clear" bindtap="clearCheckinLocation">✕</view>
+          </view>
+          <button class="btn-upload" bindtap="getCheckinLocation" loading="{{locating}}" disabled="{{locating}}">
+            {{locating ? '定位中...' : (checkinLocation ? '重新获取位置' : '📍 获取当前位置')}}
+          </button>
+          <view class="location-alt" bindtap="chooseCheckinLocation">定位不准？在地图上选择 ›</view>
+          <textarea
+            class="checkin-input"
+            placeholder="补充说明（可选）"
+            value="{{checkinContent}}"
+            bindinput="onCheckinContentInput"
+            maxlength="500"
+          ></textarea>
+        </block>
+
+        <!-- 文字记录：文字或文件至少一项 -->
+        <block wx:elif="{{checkinMethod === 'note'}}">
+          <textarea
+            class="checkin-input"
+            placeholder="请输入打卡内容"
+            value="{{checkinContent}}"
+            bindinput="onCheckinContentInput"
+            maxlength="500"
+          ></textarea>
+          <view class="file-box" wx:if="{{checkinFile}}">
+            <view class="file-icon">📎</view>
+            <view class="file-info">
+              <view class="file-name">{{checkinFile.name}}</view>
+              <view class="file-size">{{checkinFile.sizeText}}</view>
+            </view>
+            <view class="file-clear" bindtap="clearCheckinFile">✕</view>
+          </view>
+          <button class="btn-upload" wx:else bindtap="chooseCheckinFile">📎 上传文件（≤10MB）</button>
+        </block>
+
         <button class="btn-submit" bindtap="submitCheckin">提交打卡</button>
       </view>
     </view>
@@ -246,7 +341,10 @@
   <view class="page-padded safe-bottom" wx:if="{{showActions}}">
     <!-- 结果认证操作 -->
     <view wx:if="{{task.taskType !== 'checkin'}}">
-      <button class="btn-primary" wx:if="{{canClaim}}" bindtap="handleClaim">立即认领</button>
+      <!-- V1.1 任务5：多人任务在按钮上直接暴露剩余名额，制造稀缺感 -->
+      <button class="btn-primary" wx:if="{{canClaim}}" bindtap="handleClaim">
+        立即认领{{isMultiClaim ? '（剩 ' + remainingSlots + ' 个名额）' : ''}}
+      </button>
       <button class="btn-primary" wx:if="{{canSubmit}}" bindtap="goSubmit">提交完成凭证</button>
       <button class="btn-primary" wx:if="{{canResubmit}}" bindtap="goResubmit">补充材料并重新提交</button>
       <button class="btn-danger" wx:if="{{canUnclaim}}" bindtap="handleUnclaim" style="margin-top:24rpx;">取消认领</button>
@@ -257,11 +355,19 @@
 
     <!-- 打卡任务操作 -->
     <view wx:if="{{task.taskType === 'checkin'}}">
-      <button class="btn-primary" wx:if="{{canClaim}}" bindtap="handleClaim">立即认领</button>
+      <button class="btn-primary" wx:if="{{canClaim}}" bindtap="handleClaim">
+        立即认领{{isMultiClaim ? '（剩 ' + remainingSlots + ' 个名额）' : ''}}
+      </button>
       <button class="btn-primary" wx:if="{{canUnclaim}}" bindtap="handleUnclaim" style="margin-top:24rpx;">取消认领</button>
       <button class="btn-secondary" wx:if="{{canEdit}}" bindtap="goEdit" style="margin-top:24rpx;">编辑任务</button>
       <button class="btn-danger" wx:if="{{canCancel}}" bindtap="handleCancel" style="margin-top:24rpx;">撤销任务</button>
     </view>
+  </view>
+
+  <!-- V1.1 任务5：满员置灰提示（独立于 showActions，满员时所有操作按钮都不显示） -->
+  <view class="page-padded safe-bottom" wx:if="{{!isGuest && showFullTip}}">
+    <button class="btn-disabled" disabled>认领名额已满</button>
+    <view class="claim-full-hint">该任务已有 {{claimedCount}} 人认领，可关注其他开放任务</view>
   </view>
 
   <!-- 游客操作引导 -->

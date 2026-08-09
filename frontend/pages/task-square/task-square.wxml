@@ -66,8 +66,12 @@
     </view>
   </view>
 
-  <!-- 员工操作栏 -->
+  <!-- 员工操作栏（V1.1 任务5.5：补齐「发布任务」入口，与管理者一致；员工发布走企业审批） -->
   <view class="action-bar" wx:if="{{!isGuest && role === 'employee'}}">
+    <view class="action-card card-tap" bindtap="goCreateTask">
+      <view class="action-value action-value--primary">+</view>
+      <view class="action-label">发布任务</view>
+    </view>
     <view class="action-card card-tap" bindtap="goBrowseTasks">
       <view class="action-value action-value--primary">{{openCount || 0}}</view>
       <view class="action-label">开放任务</view>
@@ -135,6 +139,17 @@
     </view>
   </view>
 
+  <!-- 领取状态筛选：全部 / 未领取 / 我领取的（登录用户可见） -->
+  <view class="claim-filter" id="claimFilterAnchor" wx:if="{{!isGuest}}">
+    <view
+      wx:for="{{claimFilters}}"
+      wx:key="code"
+      class="claim-filter-item {{claimFilter === item.code ? 'claim-filter-item--active' : ''}}"
+      data-code="{{item.code}}"
+      bindtap="onClaimFilterTap"
+    >{{item.label}}</view>
+  </view>
+
   <!-- V0.1.0 分类筛选栏 -->
   <scroll-view class="filter-bar" scroll-x enhanced show-scrollbar="{{false}}">
     <view
@@ -183,8 +198,8 @@
   <empty-state
     wx:if="{{!loading && tasks.length === 0 && taskSections.length === 0}}"
     icon="任"
-    text="{{activeCategory !== 'all' ? '该分类下暂无任务' : '暂无开放任务'}}"
-    subText="{{isGuest ? '登录后可发布或认领任务' : (role === 'leader' ? '点击上方「发布任务」创建' : '请等待管理者发布新任务')}}"
+    text="{{claimFilter === 'mine' ? '你还没有领取任务' : (activeCategory !== 'all' ? '该分类下暂无任务' : '暂无开放任务')}}"
+    subText="{{claimFilter === 'mine' ? '切换到「未领取」查看可认领任务' : (isGuest ? '登录后可发布或认领任务' : (role === 'leader' ? '点击上方「发布任务」创建' : '请等待管理者发布新任务'))}}"
   ></empty-state>
 
   <!-- 加载骨架屏 -->

@@ -89,6 +89,8 @@ Page({
       wx.showLoading({ title: '提交中...' })
       await taskApi.submit(this.data.taskId, this.data.content, cloudImages)
       wx.hideLoading()
+      // 通知任务广场/成长中心强制刷新（任务状态已变为待认证）
+      wx.setStorageSync('tasksDirty', Date.now())
       wx.showToast({ title: '提交成功', icon: 'success' })
       setTimeout(() => wx.navigateBack(), 1500)
     } catch (err) {

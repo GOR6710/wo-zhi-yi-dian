@@ -155,3 +155,60 @@
   font-weight: 700;
   margin-top: 2rpx;
 }
+
+/* ========== 深色主题（成就页夜间模式） ========== */
+.search-section--dark {
+  background: transparent;
+  padding: 24rpx 32rpx;
+}
+
+.search-section--dark .search-box {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1rpx solid rgba(168, 85, 247, 0.25);
+}
+
+.search-section--dark .search-box:active {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.search-section--dark .search-icon {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.search-section--dark .search-input {
+  color: #f6f4fc;
+}
+
+.search-section--dark .search-input::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.search-section--dark .search-cancel {
+  color: #c4b5fd;
+}
+
+.search-section--dark .search-results {
+  background: rgba(26, 16, 51, 0.95);
+  border: 1rpx solid rgba(168, 85, 247, 0.25);
+  box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.35);
+}
+
+.search-section--dark .search-result-item {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.search-section--dark .search-result-item:active {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.search-section--dark .result-name {
+  color: #f6f4fc;
+}
+
+.search-section--dark .result-level {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.search-section--dark .result-arrow {
+  color: rgba(255, 255, 255, 0.3);
+}

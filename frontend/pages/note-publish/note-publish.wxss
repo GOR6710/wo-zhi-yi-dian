@@ -111,6 +111,38 @@ page {
   gap: 12rpx;
 }
 
+.note-audio-btns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20rpx;
+}
+
+/* 上传音频文件按钮：虚线方块 + 号，与图片添加按钮风格一致 */
+.btn-audio-upload {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 24rpx;
+  border: 2rpx dashed #d1d5db;
+  background: #f9fafb;
+  color: #9ca3af;
+  font-size: 44rpx;
+  line-height: 1;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-audio-upload::after {
+  border: none;
+}
+
+.btn-audio-upload:active {
+  background: #f3f4f6;
+}
+
 .btn-record {
   background: linear-gradient(135deg, #ef4444, #dc2626);
   color: #fff;
@@ -198,4 +230,41 @@ page {
 
 .note-submit[disabled] {
   opacity: 0.6;
+}
+
+/* V1.1：按下态反馈 —— 弱网等待时让用户确信已点中，避免重复点击 */
+.btn-primary-hover {
+  opacity: 0.75;
+  transform: scale(0.98);
+}
+
+/* V1.1：底部安全留白 + 安全区，防止安卓/鸿蒙键盘或手势条遮挡发布按钮 */
+.note-bottom-safe {
+  height: 40rpx;
+  padding-bottom: constant(safe-area-inset-bottom);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* 【V1.1 值圈】可见范围分段选择 */
+.vis-seg {
+  display: inline-flex;
+  background: #f3f0fa;
+  border-radius: 999rpx;
+  padding: 6rpx;
+  gap: 6rpx;
+}
+.vis-item {
+  min-width: 200rpx;
+  text-align: center;
+  font-size: 26rpx;
+  font-weight: 500;
+  color: #8e8a9e;
+  padding: 14rpx 28rpx;
+  border-radius: 999rpx;
+  transition: all 0.2s ease;
+}
+.vis-item--active {
+  background: #6D4AFF;
+  color: #fff;
+  font-weight: 600;
 }

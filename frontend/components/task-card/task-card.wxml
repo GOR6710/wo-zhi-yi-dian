@@ -8,8 +8,10 @@
   <view class="v10-info">
     <view class="v10-title">{{task.title}}</view>
     <view class="v10-desc">{{v10DescText}}</view>
-    <view class="v10-tags" wx:if="{{categoryInfo}}">
-      <text class="v10-tag">{{categoryInfo.emoji}} {{categoryInfo.label}}</text>
+    <view class="v10-tags" wx:if="{{categoryInfo || isMultiClaim}}">
+      <text class="v10-tag" wx:if="{{categoryInfo}}">{{categoryInfo.emoji}} {{categoryInfo.label}}</text>
+      <!-- V1.1 任务5：多人协作标签 -->
+      <text class="v10-tag v10-tag--team {{isFull ? 'v10-tag--full' : ''}}" wx:if="{{isMultiClaim}}">👥 {{claimSlotText}}</text>
     </view>
   </view>
   <view class="v10-btn {{v10BtnClass}}">{{v10BtnText}}</view>
@@ -38,11 +40,13 @@
   </view>
 
   <!-- 底行：日期 + 认领状态 -->
+  <!-- V1.1 任务5：多人任务展示「已认领 x/y 人」，满员标红；单人任务沿用 1.0 文案 -->
   <view class="flex-between" style="margin-top:20rpx;">
     <view class="task-deadline" wx:if="{{task.deadline}}">截止 {{deadlineText}}</view>
     <view wx:else></view>
-    <view class="tag tag-completed" wx:if="{{task.claimerCount > 0}}">{{task.claimerCount}}人已认领</view>
-    <view class="tag tag-open" wx:else>0人认领</view>
+    <view wx:if="{{isMultiClaim}}" class="tag {{isFull ? 'tag-full' : 'tag-progress'}}">{{claimSlotText}}</view>
+    <view wx:elif="{{claimSlotText === '0人认领'}}" class="tag tag-open">{{claimSlotText}}</view>
+    <view wx:else class="tag tag-completed">{{claimSlotText}}</view>
   </view>
 
   <!-- 底部信息（发布者/认领人 + 时间） -->

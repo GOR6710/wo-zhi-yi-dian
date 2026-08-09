@@ -50,6 +50,47 @@
   align-items: center;
 }
 
+/* ========== V1.1 任务5：认领人数选择 ========== */
+.claimant-picker {
+  display: flex;
+  gap: 16rpx;
+  flex-wrap: wrap;
+}
+
+.claimant-option {
+  padding: 18rpx 28rpx;
+  background: var(--color-input-bg);
+  border: 4rpx solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.claimant-active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-white);
+}
+
+.claimant-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+
+.claimant-custom-input {
+  flex: 1;
+}
+
+.claimant-custom-unit {
+  font-size: 26rpx;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
 /* V0.1.0 员工审批提示 */
 .approval-tip {
   background: linear-gradient(135deg, #e8f1ff, #dbeafe);

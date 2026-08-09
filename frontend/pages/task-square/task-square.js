@@ -43,6 +43,13 @@ Page({
     taskSections: [],        // V10 分类分组（全部分类下展示）
     categories: TASK_CATEGORIES,
     activeCategory: 'all',
+    // 领取状态筛选：全部 / 未领取 / 我领取的
+    claimFilter: 'all',
+    claimFilters: [
+      { code: 'all', label: '全部' },
+      { code: 'unclaimed', label: '未领取' },
+      { code: 'mine', label: '我领取的' }
+    ],
     loading: true,
     isGuest: true,
     role: '',
@@ -82,7 +89,10 @@ Page({
     }
     // 每次显示时重新判断登录状态（从登录页返回后可能是已登录状态）
     this.initForCurrentUser()
-    this.refreshData()
+    // 任务详情页完成认领/取消认领后回跳：强制刷新，让「我领取的」筛选立即生效
+    const tasksDirty = wx.getStorageSync('tasksDirty')
+    if (tasksDirty) wx.removeStorageSync('tasksDirty')
+    this.refreshData(!!tasksDirty)
   },
 
   /**
@@ -144,6 +154,52 @@ Page({
   },
 
   /**
+   * 领取状态筛选切换（全部 / 未领取 / 我领取的）
+   */
+  onClaimFilterTap(e) {
+    const code = e.currentTarget.dataset.code
+    if (!code || code === this.data.claimFilter) return
+    this.setData({ claimFilter: code })
+    this.applyFiltersAndRender()
+  },
+
+  /**
+   * 领取状态筛选 + 分类筛选 → 唯一渲染出口
+   * 数据源：_openTasks（当前分类下的开放任务）+ _claimedTasks（我认领的，未取消）
+   */
+  applyFiltersAndRender() {
+    const open = this._openTasks || []
+    const claimed = this._claimedTasks || []
+    const { claimFilter, activeCategory } = this.data
+
+    // 开放任务已按分类过滤（服务端/listByCategory），我认领的需客户端按分类过滤
+    const claimedInCategory = activeCategory === 'all'
+      ? claimed
+      : claimed.filter(t => (t.category || 'basic') === activeCategory)
+
+    // 合并且按 id 去重（开放任务优先）
+    let merged = open.concat(claimedInCategory.filter(c => !open.some(o => o.id === c.id)))
+
+    // 领取状态筛选
+    if (claimFilter === 'unclaimed') {
+      merged = merged.filter(t => t.status === 'open')
+    } else if (claimFilter === 'mine') {
+      merged = merged.filter(t => t.status !== 'open')
+    }
+
+    // 全部分类下按 V10 分组展示；单分类平铺
+    const taskSections = activeCategory === 'all' ? buildSections(merged) : []
+    this.setData({
+      tasks: activeCategory === 'all' ? [] : merged,
+      taskSections,
+      // 「可认领任务」统计口径不变：只统计开放任务
+      openCount: open.filter(t => t.status === 'open').length,
+      loadedAt: Date.now(),
+      loading: false
+    })
+  },
+
+  /**
    * 按当前分类取任务列表
    * 登录用户：'all' 用 listOpen（兼容旧行为），具体分类用 listByCategory
    * 游客：listOpen 后客户端筛选（游客调用失败时保持空态）
@@ -168,26 +224,27 @@ Page({
 
   /**
    * 加载公开任务列表（登录/未登录均可）
+   * 登录用户额外合并「我认领的」任务，支撑领取状态筛选
    */
   loadPublicTasks() {
     this.setData({ loading: true })
-    console.log('loadPublicTasks, activeCategory:', this.data.activeCategory)
     this.fetchTasksByCategory()
       .then(tasks => {
-        console.log('fetchTasksByCategory returned:', tasks)
-        tasks = tasks || []
-        // 全部分类下按 V10 分组展示；单分类平铺
-        const taskSections = this.data.activeCategory === 'all' ? buildSections(tasks) : []
-        console.log('taskSections:', taskSections)
-        console.log('准备设置 data.tasks，数量:', tasks.length)
-        console.log('tasks 数组内容:', tasks)
-        this.setData({
-          tasks: this.data.activeCategory === 'all' ? [] : tasks,
-          taskSections,
-          openCount: tasks.filter(t => t.status === 'open').length,
-          loadedAt: Date.now(),
-          loading: false
-        })
+        this._openTasks = tasks || []
+        if (this.data.isGuest) {
+          this._claimedTasks = []
+          this.applyFiltersAndRender()
+          return null
+        }
+        return taskApi.listClaimed()
+          .catch(err => {
+            console.warn('[loadPublicTasks] listClaimed skip:', err.message || err)
+            return []
+          })
+          .then(claimed => {
+            this._claimedTasks = (claimed || []).filter(t => t && t.status !== 'cancelled')
+            this.applyFiltersAndRender()
+          })
       })
       .catch(err => {
         console.error('[loadPublicTasks] error:', err)
@@ -213,10 +270,10 @@ Page({
       })
   },
 
-  refreshData() {
+  refreshData(force = false) {
     const now = Date.now()
-    const stale = !this.data.loadedAt || now - this.data.loadedAt > 30000
-    const empty = this.data.tasks.length === 0 && this.data.taskSections.length === 0
+    const stale = force || !this.data.loadedAt || now - this.data.loadedAt > 30000
+    const empty = (this._openTasks || []).length === 0 && this.data.taskSections.length === 0
 
     // 游客模式只刷新公开任务
     if (this.data.isGuest) {
@@ -247,19 +304,14 @@ Page({
 
     Promise.all([mainPromise, pendingPromise, minePromise, claimedPromise])
       .then(([tasks, pending, mine, claimed]) => {
-        tasks = tasks || []
-        const taskSections = this.data.activeCategory === 'all' ? buildSections(tasks) : []
-        const update = {
-          tasks: this.data.activeCategory === 'all' ? [] : tasks,
-          taskSections,
-          loadedAt: now,
-          loading: false
-        }
+        this._openTasks = tasks || []
+        this._claimedTasks = (claimed || []).filter(t => t && t.status !== 'cancelled')
+        const update = {}
         if (pending !== null && Array.isArray(pending)) update.pendingCount = pending.length
         update.myPublishedCount = (mine || []).length
-        update.myClaimedCount = (claimed || []).length
-        update.openCount = tasks.filter(t => t.status === 'open').length
+        update.myClaimedCount = this._claimedTasks.length
         this.setData(update)
+        this.applyFiltersAndRender()
       })
       .catch(err => {
         console.error('[refreshData] fail:', err)
@@ -337,7 +389,10 @@ Page({
 
   goClaimedTasks() {
     if (!requireLogin()) return
-    wx.navigateTo({ url: '/pages/profile/profile' })
+    // 直接切换到「我领取的」筛选并滚动到任务列表
+    this.setData({ claimFilter: 'mine' })
+    this.applyFiltersAndRender()
+    wx.pageScrollTo({ selector: '#claimFilterAnchor', duration: 300 })
   },
 
   /**
