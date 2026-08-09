@@ -1,0 +1,44 @@
+<!-- pages/invite-gate/invite-gate.wxml - 内测邀请码门禁 -->
+<view class="gate-page">
+  <view class="gate-badge">内测中</view>
+
+  <view class="gate-icon">🎟️</view>
+  <view class="gate-title">输入邀请码</view>
+  <view class="gate-desc">「我值一点」正在小范围内测\n请输入邀请码解锁完整体验</view>
+
+  <!-- 6 位分格输入 -->
+  <view class="code-box" bindtap="focusInput" bindlongpress="onPasteFromClipboard">
+    <view
+      wx:for="{{codeChars}}"
+      wx:key="index"
+      class="code-cell {{item ? 'filled' : ''}} {{code.length === index ? 'active' : ''}} {{errorMsg ? 'error' : ''}}"
+    >{{item}}</view>
+    <!-- 隐形真实输入框 -->
+    <input
+      class="code-input"
+      type="text"
+      value="{{code}}"
+      focus="{{focus}}"
+      maxlength="6"
+      bindinput="onInput"
+      confirm-type="done"
+      bindconfirm="handleVerify"
+    />
+  </view>
+
+  <view class="error-tip" wx:if="{{errorMsg}}">{{errorMsg}}</view>
+  <view class="hint-tip" wx:else>长按输入框可从剪贴板粘贴</view>
+
+  <button
+    class="gate-btn {{code.length === 6 ? '' : 'disabled'}}"
+    loading="{{loading}}"
+    disabled="{{loading || code.length !== 6}}"
+    bindtap="handleVerify"
+  >{{loading ? '校验中...' : '激活并进入'}}</button>
+
+  <view class="gate-links">
+    <text class="link" bindtap="onNoCode">没有邀请码？</text>
+    <text class="split">|</text>
+    <text class="link" bindtap="onExit">退出登录</text>
+  </view>
+</view>

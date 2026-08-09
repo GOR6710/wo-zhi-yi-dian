@@ -1,4 +1,4 @@
-const { login } = require('../../utils/auth')
+const { login, checkInviteGate } = require('../../utils/auth')
 const { requestSubscribeMessage, isNotificationGranted } = require('../../utils/cloud')
 const { TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_REJECTED, TEMPLATE_CERTIFIED, TEMPLATE_DEADLINE } = require('../../config/notification')
 
@@ -60,9 +60,10 @@ Page({
       const app = getApp()
       let userInfo = await login()
 
-      // 调试：强制走新用户流程，便于在开发者工具中反复测试首次登录/引导页
-      if (app.globalData.debug && app.globalData.debug.forceNewUser) {
-        console.log('[login] debug.forceNewUser 已开启，强制视为新用户')
+      // 调试：仅当点过「重置为首次登录」按钮（或 forceNewUser 常开）时才强制走新用户流程。
+      // 正常登录不会进这个分支，orgId 得以保留 → 登录态可跨冷启动保持 7 天。
+      if (typeof app.consumeForceNewUser === 'function' && app.consumeForceNewUser()) {
+        console.log('[login] 检测到「重置为首次登录」标记，本次强制视为新用户')
         userInfo.isNewUser = true
         // 同时清除 orgId，确保一定会进入 onboarding 引导页
         if (userInfo.orgId) {
@@ -70,6 +71,21 @@ Page({
           app.setLogin(userInfo)
         }
       }
+
+      // ===== V1.1.0 内测邀请码门禁 =====
+      // 登录成功 ≠ 可进入系统，必须先通过邀请码校验。
+      // checkInviteGate 内部已做容错：云函数未部署/网络异常时自动放行，不阻断 1.0 用户。
+      const gate = await checkInviteGate()
+      if (!gate.verified) {
+        this.setData({ loading: false })
+        // redirectTo：销毁登录页，用户无法用返回键绕过门禁
+        wx.redirectTo({
+          url: `/pages/invite-gate/invite-gate?next=${userInfo.isNewUser ? 'onboarding' : 'home'}`
+        })
+        return
+      }
+      // 通过后打标记，App.onShow 的守卫不再重复请求
+      app.globalData.inviteVerified = true
 
       if (userInfo.isNewUser) {
         // 新用户：先进入小值欢迎与功能引导流程，再设置企业与身份

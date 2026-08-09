@@ -21,9 +21,9 @@
     <view class="tab-label">成长</view>
   </view>
 
-  <!-- 中央 FAB：发布任务 -->
-  <view class="tab-fab" bindtap="onFabTap">
-    <image class="fab-icon" src="/assets/icons/fab-plus.png" mode="aspectFit"></image>
+  <!-- 中央 FAB：值圈入口（V1.1 由「发布任务」改为「值圈」）-->
+  <view class="tab-fab {{circleActive ? 'tab-fab--active' : ''}}" bindtap="onFabTap">
+    <text class="fab-label">值圈</text>
   </view>
 
   <view

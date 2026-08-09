@@ -1,0 +1,73 @@
+<!-- components/note-card/note-card.wxml · 值圈笔记卡片 -->
+<view class="note-card">
+  <!-- 作者信息 -->
+  <view class="nc-header">
+    <image class="nc-avatar" src="{{note.avatar || '/assets/icons/default-avatar.png'}}" mode="aspectFill"></image>
+    <view class="nc-author">
+      <view class="nc-nickname">
+        {{note.nickname || '匿名'}}
+        <text class="nc-badge nc-badge--mine" wx:if="{{note.isMine}}">我</text>
+        <text class="nc-badge nc-badge--private" wx:if="{{note.visibility === 'private'}}">仅自己可见</text>
+      </view>
+      <view class="nc-time">{{note.timeText || note.createdAt}}</view>
+    </view>
+    <view class="nc-more" wx:if="{{showActions && note.isMine}}" catchtap="onDelete">删除</view>
+  </view>
+
+  <!-- 关联任务标签 -->
+  <view class="nc-task" wx:if="{{note.taskTitle}}" catchtap="onTaskTap">
+    <text class="nc-task-icon">🎯</text>
+    <text class="nc-task-title">{{note.taskTitle}}</text>
+  </view>
+
+  <!-- 正文（长文折叠） -->
+  <view class="nc-content {{needFold && !expanded ? 'nc-content--fold' : ''}}" wx:if="{{note.content}}">
+    {{note.content}}
+  </view>
+  <view class="nc-fold-btn" wx:if="{{needFold}}" catchtap="toggleFold">
+    {{expanded ? '收起' : '展开全文'}}
+  </view>
+
+  <!-- 图片九宫格：1 张大图，多张等分 -->
+  <view class="nc-images nc-images--{{note.images.length > 1 ? 'grid' : 'single'}}" wx:if="{{note.images.length}}">
+    <image
+      wx:for="{{note.images}}"
+      wx:key="*this"
+      class="nc-image"
+      src="{{item}}"
+      mode="aspectFill"
+      lazy-load
+      data-index="{{index}}"
+      catchtap="previewImage"
+    ></image>
+  </view>
+
+  <!-- 音频 -->
+  <view class="nc-audio" wx:if="{{note.audio}}">
+    <text class="nc-audio-icon">🎵</text>
+    <text class="nc-audio-text">语音笔记</text>
+  </view>
+
+  <!-- 互动栏 -->
+  <view class="nc-actions">
+    <view class="nc-action {{note.liked ? 'nc-action--active' : ''}}" catchtap="onLike">
+      <text class="nc-action-icon">{{note.liked ? '❤️' : '🤍'}}</text>
+      <text class="nc-action-text">{{note.likes || 0}}</text>
+    </view>
+    <view class="nc-action" catchtap="onComment">
+      <text class="nc-action-icon">💬</text>
+      <text class="nc-action-text">{{note.commentCount || 0}}</text>
+    </view>
+  </view>
+
+  <!-- 评论预览：最多 2 条 -->
+  <view class="nc-comments" wx:if="{{note.comments.length}}">
+    <view class="nc-comment" wx:for="{{note.comments}}" wx:key="index" wx:if="{{index < 2}}">
+      <text class="nc-comment-name">{{item.nickname}}：</text>
+      <text class="nc-comment-text">{{item.content}}</text>
+    </view>
+    <view class="nc-comment-more" wx:if="{{note.comments.length > 2}}" catchtap="onComment">
+      查看全部 {{note.comments.length}} 条评论
+    </view>
+  </view>
+</view>

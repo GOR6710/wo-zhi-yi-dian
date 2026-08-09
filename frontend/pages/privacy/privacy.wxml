@@ -42,6 +42,10 @@
             <text class="info-label">6. 订阅消息授权（授权后）</text>
             <text class="info-desc">当您同意开启任务提醒时，我们会向您发送任务状态变更、截止提醒等订阅消息。您可随时在设置中取消订阅。</text>
           </view>
+          <view class="info-item">
+            <text class="info-label">7. 页面访问行为统计</text>
+            <text class="info-desc">为改进产品体验，我们会统计页面访问、停留时长等使用行为数据（不含页面具体内容），仅用于产品功能的汇总分析与优化。</text>
+          </view>
         </view>
       </view>
     </view>

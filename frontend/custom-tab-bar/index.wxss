@@ -64,30 +64,39 @@
   font-weight: 600;
 }
 
-/* 中央 FAB：橙红渐变圆形，白色描边制造“缺口”感，上移骑跨底栏上沿 */
+/* 中央 FAB：紫蓝渐变圆形（值圈），白色描边制造“缺口”感，上移骑跨底栏上沿 */
 .tab-fab {
   flex: 0 0 96rpx;
   width: 96rpx;
   height: 96rpx;
   box-sizing: border-box;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ff6b35 0%, #ff4757 60%, #ef4444 100%);
+  background: linear-gradient(135deg, #7C3AED 0%, #6D4AFF 60%, #5B21B6 100%);
   border: 6rpx solid #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 20rpx;
   margin-top: -60rpx;
-  box-shadow: 0 8rpx 20rpx rgba(239, 68, 68, 0.35);
+  box-shadow: 0 8rpx 20rpx rgba(109, 74, 255, 0.35);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* 值圈页内高亮态 */
+.tab-fab--active {
+  box-shadow: 0 8rpx 20rpx rgba(109, 74, 255, 0.5);
+  transform: scale(1.04);
 }
 
 .tab-fab:active {
   transform: scale(0.92);
-  box-shadow: 0 4rpx 12rpx rgba(239, 68, 68, 0.3);
+  box-shadow: 0 4rpx 12rpx rgba(109, 74, 255, 0.3);
 }
 
-.fab-icon {
-  width: 44rpx;
-  height: 44rpx;
+/* FAB 文字标签（替代原 plus 图标）*/
+.fab-label {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 1rpx;
 }

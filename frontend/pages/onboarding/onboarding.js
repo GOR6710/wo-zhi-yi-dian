@@ -107,11 +107,26 @@ Page({
     }
 
     try {
-      await register(payload)
-      wx.showToast({ title: '设置成功', icon: 'success' })
-      setTimeout(() => {
-        wx.reLaunch({ url: '/pages/task-square/task-square' })
-      }, 600)
+      const res = await register(payload)
+      // 成为企业管理员（创始人 / 首个管理员）时，后端会自动开通企业后台网页登录账号。
+      // 在此把初始账号密码告诉用户，否则他无法登录企业端网页版。
+      if (res && res.adminAccount && !res.adminAccount.alreadyProvisioned) {
+        const acc = res.adminAccount
+        wx.showModal({
+          title: '企业后台账号已创建',
+          content: `登录账号：${acc.username}\n初始密码：${acc.initialPassword}\n（首次登录网页后台后请修改密码）`,
+          confirmText: '我知道了',
+          showCancel: false,
+          success: () => {
+            wx.reLaunch({ url: '/pages/task-square/task-square' })
+          }
+        })
+      } else {
+        wx.showToast({ title: '设置成功', icon: 'success' })
+        setTimeout(() => {
+          wx.reLaunch({ url: '/pages/task-square/task-square' })
+        }, 600)
+      }
     } catch (err) {
       this.setData({ submitting: false })
       // 企业重名：引导切换到加入模式

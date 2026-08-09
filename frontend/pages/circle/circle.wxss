@@ -1,0 +1,158 @@
+/* pages/circle/circle.wxss · 值圈社交板块 */
+.circle-page {
+  min-height: 100vh;
+  background: #F6F4FC;
+  box-sizing: border-box;
+  padding-bottom: 160rpx; /* 给底部 tabBar 留位 */
+}
+
+/* 顶部切换区 */
+.circle-header {
+  padding: 24rpx 32rpx 16rpx;
+  background: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.seg {
+  display: inline-flex;
+  background: #F1EEF8;
+  border-radius: 999rpx;
+  padding: 6rpx;
+}
+.seg-item {
+  min-width: 140rpx;
+  text-align: center;
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #8e8a9e;
+  padding: 12rpx 28rpx;
+  border-radius: 999rpx;
+  transition: all 0.2s ease;
+}
+.seg-item--active {
+  background: #6D4AFF;
+  color: #fff;
+  font-weight: 600;
+}
+.circle-sub {
+  margin-top: 14rpx;
+  font-size: 22rpx;
+  color: #a39db5;
+}
+
+/* 动态流 */
+.circle-feed {
+  height: calc(100vh - 200rpx);
+  padding: 16rpx 24rpx 0;
+  box-sizing: border-box;
+}
+.circle-feed-bottom {
+  height: 40rpx;
+}
+
+.circle-tip {
+  text-align: center;
+  font-size: 24rpx;
+  color: #a39db5;
+  padding: 24rpx 0;
+}
+.circle-tip--end {
+  color: #c7c1d6;
+}
+
+.circle-empty {
+  margin-top: 200rpx;
+  text-align: center;
+}
+.circle-empty-emoji {
+  font-size: 96rpx;
+}
+.circle-empty-text {
+  margin-top: 20rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #4b4760;
+}
+.circle-empty-sub {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: #a39db5;
+}
+
+/* 圈外灰度占位 */
+.circle-outer {
+  margin-top: 220rpx;
+  text-align: center;
+}
+.circle-outer-emoji {
+  font-size: 100rpx;
+}
+.circle-outer-title {
+  margin-top: 20rpx;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #4b4760;
+}
+.circle-outer-sub {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #a39db5;
+  padding: 0 80rpx;
+}
+
+/* 游客态 */
+.circle-guest {
+  margin-top: 240rpx;
+  text-align: center;
+}
+.circle-guest-emoji { font-size: 100rpx; }
+.circle-guest-title {
+  margin-top: 20rpx;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #4b4760;
+}
+.circle-guest-sub {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #a39db5;
+}
+.circle-guest-btn {
+  margin-top: 40rpx;
+  width: 320rpx;
+}
+
+/* 右下角悬浮发布按钮（仅值圈页）*/
+.circle-fab {
+  position: fixed;
+  right: 36rpx;
+  bottom: 180rpx;
+  height: 96rpx;
+  padding: 0 32rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #7C3AED 0%, #6D4AFF 100%);
+  box-shadow: 0 10rpx 24rpx rgba(109, 74, 255, 0.4);
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  z-index: 60;
+}
+.circle-fab:active {
+  transform: scale(0.95);
+}
+.circle-fab-icon { font-size: 36rpx; }
+.circle-fab-text {
+  color: #fff;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+/* 底部嵌入的自定义 tabBar 固定定位 */
+.circle-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+}

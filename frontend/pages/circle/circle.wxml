@@ -1,0 +1,65 @@
+<!-- pages/circle/circle.wxml · 值圈社交板块（V1.1） -->
+<view class="circle-page">
+
+  <!-- 游客态：先登录才能看圈 -->
+  <view wx:if="{{isGuest}}" class="circle-guest">
+    <view class="circle-guest-emoji">🔒</view>
+    <view class="circle-guest-title">登录后查看值圈</view>
+    <view class="circle-guest-sub">和同公司同事一起分享成长笔记</view>
+    <button class="btn-primary circle-guest-btn" bindtap="onPublishTap">去登录</button>
+  </view>
+
+  <!-- 已登录：圈内/圈外 + 动态流 -->
+  <block wx:else>
+    <!-- 顶部切换：圈内 / 圈外 -->
+    <view class="circle-header">
+      <view class="seg">
+        <view class="seg-item {{scope === 'inner' ? 'seg-item--active' : ''}}" data-scope="inner" bindtap="onScopeChange">圈内</view>
+        <view class="seg-item {{scope === 'outer' ? 'seg-item--active' : ''}}" data-scope="outer" bindtap="onScopeChange">圈外</view>
+      </view>
+      <view class="circle-sub">{{scope === 'inner' ? orgName + ' · 同事的公开笔记' : '全网公开流（灰度中）'}}</view>
+    </view>
+
+    <!-- 圈内：动态流 -->
+    <scroll-view wx:if="{{scope === 'inner'}}" scroll-y class="circle-feed" enhanced show-scrollbar="{{false}}">
+      <view wx:if="{{loading && list.length === 0}}" class="circle-tip">加载中…</view>
+
+      <view wx:elif="{{list.length === 0 && !loading}}" class="circle-empty">
+        <view class="circle-empty-emoji">📝</view>
+        <view class="circle-empty-text">圈内还没有公开笔记</view>
+        <view class="circle-empty-sub">点右下角「写笔记」，分享你的第一条成长</view>
+      </view>
+
+      <note-card
+        wx:for="{{list}}"
+        wx:key="id"
+        note="{{item}}"
+        showActions="{{true}}"
+        bind:like="onNoteLike"
+        bind:comment="onNoteComment"
+        bind:delete="onNoteDelete"
+      />
+
+      <view wx:if="{{loadingMore}}" class="circle-tip">加载更多…</view>
+      <view wx:elif="{{!hasMore && list.length > 0}}" class="circle-tip circle-tip--end">— 没有更多了 —</view>
+      <!-- 底部留白，避免最后一条被 tabBar 遮挡 -->
+      <view class="circle-feed-bottom"></view>
+    </scroll-view>
+
+    <!-- 圈外（灰度占位）-->
+    <view wx:if="{{scope === 'outer'}}" class="circle-outer">
+      <view class="circle-outer-emoji">🚧</view>
+      <view class="circle-outer-title">圈外功能敬请期待</view>
+      <view class="circle-outer-sub">全网公开流正在灰度，开放后这里能看到跨公司的精彩笔记</view>
+    </view>
+  </block>
+
+  <!-- 右下角悬浮发布按钮（仅值圈页显示）-->
+  <view wx:if="{{!isGuest}}" class="circle-fab" catchtap="onPublishTap">
+    <text class="circle-fab-icon">✏️</text>
+    <text class="circle-fab-text">写笔记</text>
+  </view>
+
+  <!-- 底部 tabBar（手动嵌入，便于在值圈内切回主板块）-->
+  <custom-tab-bar id="appTabBar" class="circle-tabbar" />
+</view>

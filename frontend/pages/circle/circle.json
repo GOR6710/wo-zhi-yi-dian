@@ -1,0 +1,9 @@
+{
+  "usingComponents": {
+    "note-card": "/components/note-card/note-card",
+    "custom-tab-bar": "/custom-tab-bar/index"
+  },
+  "navigationBarTitleText": "值圈",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
+}
