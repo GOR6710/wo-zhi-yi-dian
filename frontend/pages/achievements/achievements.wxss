@@ -1,117 +1,230 @@
-/* pages/achievements/achievements.wxss */
-/* stats-row / stat-card / loading-tip 已在 app.wxss 全局统一定义 */
+/* pages/achievements/achievements.wxss · 夜间版成就页 */
 
-.page-content {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 160rpx);
-  min-height: 100vh;
-  overflow-y: auto;
-  position: relative;
+page {
+  background: #0a0518;
+  color: #f6f4fc;
 }
 
-/* ========== 右上角签到按钮 ========== */
-.btn-signin-corner {
-  position: absolute;
-  top: 140rpx;
-  right: 32rpx;
-  width: 80rpx;
-  height: 80rpx;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #12B76A, #039855);
-  color: #fff;
+.page-content {
+  min-height: 100vh;
+  position: relative;
+  overflow-y: auto;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 160rpx);
+  box-sizing: border-box;
+}
+
+.night-glow {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 750rpx;
+  height: 420rpx;
+  background: radial-gradient(ellipse at 50% 0%, rgba(124, 58, 237, 0.18) 0%, transparent 70%),
+              radial-gradient(ellipse at 80% 20%, rgba(249, 115, 22, 0.08) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ========== 通用卡片材质 ========== */
+.night-card {
+  background: rgba(26, 16, 51, 0.85);
+  border: 1rpx solid rgba(168, 85, 247, 0.22);
+  border-radius: 32rpx;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1rpx solid rgba(168, 85, 247, 0.22);
+  border-radius: 32rpx;
+}
+
+.gold-border-card {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.08), rgba(245, 158, 11, 0.05));
+  border: 1rpx solid rgba(251, 191, 36, 0.25);
+  border-radius: 32rpx;
+}
+
+.dashed-purple-card {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.12), rgba(124, 58, 237, 0.06));
+  border: 1rpx dashed rgba(168, 85, 247, 0.4);
+  border-radius: 32rpx;
+}
+
+/* ========== 游客引导 ========== */
+.guest-login-card--night {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8rpx 24rpx rgba(16, 185, 129, 0.4);
-  transition: transform 0.2s;
-  z-index: 100;
+  padding: 120rpx 64rpx 80rpx;
+  text-align: center;
 }
 
-.btn-signin-corner:active {
-  transform: scale(0.95);
+.guest-login-card--night .guest-login-title {
+  color: #f6f4fc;
 }
 
-.btn-signin-corner.signed {
-  background: linear-gradient(135deg, #12B76A, #12B76A);
-  box-shadow: 0 8rpx 24rpx rgba(52, 211, 153, 0.35);
+.guest-login-card--night .guest-login-desc {
+  color: rgba(255, 255, 255, 0.6);
 }
 
-.btn-signin-corner.signing {
-  opacity: 0.7;
+/* ========== 成就摘要卡 ========== */
+.summary-card {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  padding: 32rpx;
+  margin: 24rpx 32rpx 24rpx;
+  position: relative;
+  z-index: 1;
 }
 
-.btn-signin-corner .check {
-  font-size: 36rpx;
+.medal-circle {
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 6rpx rgba(251, 191, 36, 0.3), 0 0 32rpx rgba(251, 191, 36, 0.4);
+  position: relative;
+  flex-shrink: 0;
+}
+
+.medal-circle-icon {
+  font-size: 56rpx;
   line-height: 1;
 }
 
-.btn-signin-corner .main-text {
-  font-size: 16rpx;
+.medal-badge {
+  position: absolute;
+  top: -8rpx;
+  right: -8rpx;
+  min-width: 36rpx;
+  height: 36rpx;
+  padding: 0 8rpx;
+  background: #f04438;
+  border-radius: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20rpx;
   font-weight: 700;
-  margin-top: 2rpx;
+  color: #fff;
+  border: 4rpx solid #0a0518;
+  box-sizing: border-box;
 }
 
-.ranking-link {
-  float: right;
-  font-size: 26rpx;
-  color: var(--color-primary);
-  font-weight: 500;
+.summary-body {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
 }
 
-.section-header--sub {
-  font-size: 32rpx;
-  padding-top: var(--space-4);
+.summary-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  color: #f6f4fc;
 }
 
-/* ========== V10 成就树 ========== */
+.gold-badge {
+  font-size: 22rpx;
+  padding: 4rpx 12rpx;
+  background: rgba(251, 191, 36, 0.2);
+  color: #fbbf24;
+  border-radius: 12rpx;
+  font-weight: 600;
+}
+
+.summary-sub {
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.5);
+  margin-top: 6rpx;
+}
+
+.points-pill {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #7c2d12;
+  padding: 12rpx 20rpx;
+  border-radius: 28rpx;
+  font-size: 22rpx;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  transition: filter 0.15s;
+  flex-shrink: 0;
+}
+
+.points-pill:active {
+  filter: brightness(1.05);
+}
+
+.points-pill-icon {
+  font-size: 18rpx;
+  transition: transform 0.3s;
+}
+
+.points-pill--expanded .points-pill-icon {
+  transform: rotate(180deg);
+}
+
+/* ========== 成就树 ========== */
 .tree-section {
-  margin: 0 var(--space-8) var(--space-8);
+  margin: 0 32rpx 24rpx;
   background: linear-gradient(180deg, #0f0524 0%, #1a0f2e 50%, #2a1f4e 100%);
-  border-radius: var(--radius-xl);
+  border-radius: 32rpx;
   overflow: hidden;
+  position: relative;
+  z-index: 1;
+  transition: max-height 0.4s ease, opacity 0.3s ease;
+  max-height: 0;
+  opacity: 0;
+}
+
+.tree-section--open {
+  max-height: 1800rpx;
+  opacity: 1;
 }
 
 .tree-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 24rpx 28rpx;
+  text-align: center;
+  padding: 48rpx 36rpx 28rpx;
+  position: relative;
 }
 
 .tree-title {
-  font-size: 28rpx;
+  font-size: 36rpx;
   font-weight: 700;
-  color: #fff;
+  background: linear-gradient(90deg, #c4b5fd, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
-.tree-count {
+.tree-sub {
   font-size: 22rpx;
-  color: #fbbf24;
-  font-weight: 600;
-  margin-left: 8rpx;
-}
-
-.tree-toggle {
-  font-size: 22rpx;
-  color: #a78bfa;
-  padding: 8rpx 16rpx;
-  background: rgba(176, 149, 255, 0.1);
-  border-radius: 12rpx;
+  color: rgba(255, 255, 255, 0.5);
+  margin-top: 8rpx;
 }
 
 .tree-wrap {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.4s ease-out;
-}
-
-.tree-wrap--open {
-  max-height: 1000rpx;
+  padding: 0 24rpx;
 }
 
 .tree-canvas {
   width: 100%;
-  height: 760rpx;
+  height: 660rpx;
   display: block;
 }
 
@@ -119,272 +232,398 @@
   text-align: center;
   font-size: 22rpx;
   color: rgba(255, 255, 255, 0.5);
-  padding: 0 32rpx 28rpx;
+  padding: 0 32rpx 24rpx;
 }
 
-
-/* ========== V0.1.0 勋章墙 ========== */
-.medal-section {
-  margin: 0 var(--space-8) var(--space-8);
-  padding: var(--space-8);
-  background: var(--color-bg-card);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-card);
+.tree-share-btn {
+  text-align: center;
+  font-size: 24rpx;
+  color: #fbbf24;
+  font-weight: 600;
+  padding: 0 32rpx 32rpx;
 }
 
-.medal-section-header {
+/* ========== 统计卡 ========== */
+.stats-card {
+  margin: 24rpx;
+  padding: 32rpx;
+}
+
+.stats-header {
+  font-size: 24rpx;
+  color: #c4b5fd;
   margin-bottom: 24rpx;
-}
-
-.medal-section-title {
-  font-size: 30rpx;
-  font-weight: 700;
-  color: var(--color-text);
-}
-
-.medal-count {
-  color: #f59e0b;
-  font-size: 26rpx;
-  margin-left: 8rpx;
-}
-
-.medal-progress {
   display: flex;
   align-items: center;
-  gap: 16rpx;
-  margin-top: 16rpx;
+  gap: 8rpx;
 }
 
-.medal-progress-bar {
-  flex: 1;
-  height: 12rpx;
-  background: var(--color-border);
-  border-radius: 6rpx;
-  overflow: hidden;
+.stats-header-icon {
+  font-size: 24rpx;
 }
 
-.medal-progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #a78bfa, #fbbf24);
-  border-radius: 6rpx;
-  transition: width 0.4s;
-}
-
-.medal-progress-text {
-  font-size: 22rpx;
-  font-weight: 700;
-  color: #f59e0b;
-}
-
-.medal-grid {
+.stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16rpx;
-}
-
-.medal-cell {
-  background: #f9fafb;
-  border: 1rpx solid #D9D2EA;
-  border-radius: 20rpx;
-  padding: 20rpx 12rpx;
+  gap: 24rpx;
   text-align: center;
 }
 
-.medal-cell--unlocked {
-  background: linear-gradient(135deg, #fefce8, #fef3c7);
-  border-color: #fde68a;
+.stat-value {
+  font-size: 36rpx;
+  font-weight: 800;
+  line-height: 1.2;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
-.medal-cell--locked {
-  opacity: 0.55;
+.stat-value-gold {
+  background-image: linear-gradient(135deg, #fbbf24, #ff6b35);
 }
 
-.medal-icon {
-  width: 72rpx;
-  height: 72rpx;
-  margin: 0 auto 12rpx;
+.stat-value-purple {
+  background-image: linear-gradient(135deg, #a78bfa, #7c3aed);
+}
+
+.stat-value-green {
+  background-image: linear-gradient(135deg, #32d583, #039855);
+}
+
+.stat-label {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.6);
+  margin-top: 6rpx;
+}
+
+/* ========== 区域卡片 ========== */
+.section-card {
+  margin: 0 32rpx 24rpx;
+  padding: 32rpx;
+  position: relative;
+  z-index: 1;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28rpx;
+}
+
+.section-header--merch {
+  align-items: flex-start;
+}
+
+.section-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  color: #f6f4fc;
+}
+
+.section-title-icon {
+  font-size: 32rpx;
+  line-height: 1;
+}
+
+.section-count {
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+.section-link {
+  font-size: 22rpx;
+  color: #c4b5fd;
+  padding: 8rpx 16rpx;
+  border-radius: 12rpx;
+  background: rgba(167, 139, 250, 0.1);
+  display: inline-flex;
+  align-items: center;
+  transition: filter 0.15s;
+}
+
+.section-link:active {
+  filter: brightness(1.15);
+}
+
+.section-header--records {
+  margin: 0 32rpx 16rpx;
+  padding: 32rpx 0 16rpx;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #f6f4fc;
+  display: block;
+}
+
+/* ========== 勋章网格 ========== */
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20rpx;
+}
+
+.badge-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  position: relative;
+  transition: filter 0.15s;
+}
+
+.badge-cell:active {
+  filter: brightness(1.08);
+}
+
+.badge-cell--locked {
+  opacity: 0.45;
+  filter: grayscale(0.7);
+}
+
+.badge-cell--locked:active {
+  filter: grayscale(0.7);
+}
+
+.badge-pinned-badge {
+  position: absolute;
+  top: -8rpx;
+  right: 16rpx;
+  font-size: 24rpx;
+  z-index: 1;
+}
+
+.badge-icon {
+  width: 80rpx;
+  height: 80rpx;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 32rpx;
-  font-weight: 800;
-  color: #fff;
-  background: linear-gradient(135deg, #d1d5db, #9ca3af);
-}
-
-.medal-icon--orange { background: linear-gradient(135deg, #fbbf24, #d97706); }
-.medal-icon--gold { background: linear-gradient(135deg, #fde68a, #f59e0b); }
-.medal-icon--gray { background: linear-gradient(135deg, #e5e7eb, #9ca3af); }
-.medal-icon--blue { background: linear-gradient(135deg, #93c5fd, #3b82f6); }
-.medal-icon--green { background: linear-gradient(135deg, #6ee7b7, #12B76A); }
-.medal-icon--purple { background: linear-gradient(135deg, #B095FF, #6D4AFF); }
-.medal-icon--red { background: linear-gradient(135deg, #fca5a5, #ef4444); }
-.medal-icon--pink { background: linear-gradient(135deg, #f9a8d4, #ec4899); }
-
-.medal-name {
-  font-size: 22rpx;
+  font-size: 28rpx;
   font-weight: 700;
-  color: var(--color-text);
+  color: #fff;
+  flex-shrink: 0;
+  position: relative;
 }
 
-.medal-status {
+.badge-icon-lock {
+  font-size: 28rpx;
+}
+
+.badge-icon--orange { background: linear-gradient(135deg, #fbbf24, #d97706); }
+.badge-icon--gold { background: linear-gradient(135deg, #fde68a, #f59e0b); color: #7c2d12 !important; }
+.badge-icon--gray { background: linear-gradient(135deg, #e5e7eb, #9ca3af); }
+.badge-icon--blue { background: linear-gradient(135deg, #93c5fd, #3b82f6); }
+.badge-icon--green { background: linear-gradient(135deg, #6ee7b7, #12b76a); }
+.badge-icon--purple { background: linear-gradient(135deg, #b095ff, #6d4aff); }
+.badge-icon--red { background: linear-gradient(135deg, #fca5a5, #ef4444); }
+.badge-icon--pink { background: linear-gradient(135deg, #f9a8d4, #ec4899); }
+
+.badge-name {
+  font-size: 22rpx;
+  color: #f6f4fc;
+  text-align: center;
+}
+
+.badge-cell--locked .badge-name {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.badge-status {
   font-size: 18rpx;
-  margin-top: 6rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: 500;
 }
 
-.medal-status--unlocked {
-  color: #039855;
+.badge-status--unlocked {
+  color: #32d583;
 }
 
-.medal-status--locked {
-  color: #9ca3af;
+.badge-status--locked {
+  color: #f97066;
 }
 
-/* ========== V0.1.0 实体奖牌兑换区 ========== */
-.material-section {
-  margin: 0 var(--space-8) var(--space-8);
-  padding: var(--space-8);
-  background: linear-gradient(135deg, #fffbeb, #fef3c7);
-  border: 1rpx solid #fde68a;
-  border-radius: var(--radius-xl);
+/* ========== 勋章进度 ========== */
+.progress-wrap {
+  margin-top: 28rpx;
+  padding-top: 28rpx;
+  border-top: 1rpx dashed rgba(167, 139, 250, 0.2);
 }
 
-.material-header {
+.progress-meta {
   display: flex;
   align-items: center;
-  gap: 12rpx;
+  justify-content: space-between;
+  margin-bottom: 10rpx;
 }
 
-.material-title {
-  font-size: 30rpx;
+.progress-label {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.progress-value {
+  font-size: 20rpx;
+  color: #fbbf24;
   font-weight: 700;
-  color: #92400e;
 }
 
+.progress-track {
+  height: 10rpx;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 5rpx;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #a78bfa, #fbbf24);
+  border-radius: 5rpx;
+  box-shadow: 0 0 16rpx rgba(251, 191, 36, 0.4);
+  transition: width 0.4s;
+}
+
+.progress-hint {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.4);
+  margin-top: 10rpx;
+  text-align: center;
+}
+
+.progress-hint .highlight {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+/* ========== 实体奖牌兑换 ========== */
 .material-tag {
   font-size: 18rpx;
   padding: 4rpx 12rpx;
-  background: rgba(251, 191, 36, 0.2);
-  color: #b45309;
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
   border-radius: 12rpx;
+  flex-shrink: 0;
 }
 
 .material-sub {
   font-size: 22rpx;
-  color: #b45309;
-  opacity: 0.8;
-  margin: 8rpx 0 20rpx;
+  color: rgba(255, 255, 255, 0.5);
+  margin: -8rpx 0 24rpx;
 }
 
-.material-grid {
+.merch-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16rpx;
+  gap: 20rpx;
 }
 
-.material-cell {
-  background: rgba(255, 255, 255, 0.7);
-  border-radius: 20rpx;
-  padding: 20rpx 12rpx;
-  text-align: center;
+.merch-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
 }
 
-.material-cell--locked {
+.merch-cell--locked {
   opacity: 0.55;
 }
 
-.material-icon {
+.merch-icon {
   width: 80rpx;
   height: 80rpx;
-  margin: 0 auto 12rpx;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 36rpx;
+  font-size: 28rpx;
+  font-weight: 700;
   color: #fff;
 }
 
-.material-icon--bronze { background: linear-gradient(135deg, #fed7aa, #c2620a); }
-.material-icon--silver { background: linear-gradient(135deg, #e5e7eb, #9ca3af); }
-.material-icon--gold { background: linear-gradient(135deg, #fde68a, #d97706); }
+.merch-icon--bronze { background: linear-gradient(135deg, #fed7aa, #c2620a); }
+.merch-icon--silver { background: linear-gradient(135deg, #e5e7eb, #9ca3af); }
+.merch-icon--gold { background: linear-gradient(135deg, #fde68a, #d97706); }
 
-.material-name {
+.merch-name {
   font-size: 22rpx;
+  color: #f6f4fc;
+  text-align: center;
+}
+
+.merch-price {
+  font-size: 24rpx;
   font-weight: 700;
-  color: #78350f;
+  color: #fbbf24;
 }
 
-.material-price {
-  font-size: 32rpx;
-  font-weight: 800;
-  color: #d97706;
-  margin: 6rpx 0 12rpx;
-}
-
-.material-btn {
+.merch-btn {
+  width: 100%;
   padding: 10rpx 0;
   border-radius: 24rpx;
-  font-size: 22rpx;
-  font-weight: 700;
-  color: #9ca3af;
-  background: #f3f4f6;
+  border: none;
+  font-size: 20rpx;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.6);
+  transition: filter 0.15s;
 }
 
-.material-btn--ready {
+.merch-btn--ready {
   background: linear-gradient(135deg, #fbbf24, #f59e0b);
   color: #7c2d12;
+  box-shadow: 0 4rpx 16rpx rgba(249, 115, 22, 0.35);
 }
 
-/* ========== V0.1.0 成就点商城入口 ========== */
-.shop-entry {
-  margin: 0 var(--space-8) var(--space-8);
-  padding: var(--space-8);
-  background: linear-gradient(135deg, #f5f3ff, #ede9fe);
-  border: 2rpx dashed #B095FF;
-  border-radius: var(--radius-xl);
+.merch-btn--ready:active {
+  filter: brightness(0.96);
+}
+
+/* ========== 成就点商城入口 ========== */
+.points-shop {
+  margin: 0 32rpx 24rpx;
+  padding: 32rpx;
   display: flex;
   align-items: center;
-  gap: 20rpx;
+  gap: 24rpx;
+  position: relative;
+  z-index: 1;
 }
 
-.shop-entry-icon {
+.points-shop-icon {
   width: 80rpx;
   height: 80rpx;
-  background: linear-gradient(135deg, #a78bfa, #6D4AFF);
-  border-radius: 20rpx;
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  border-radius: 24rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 36rpx;
   flex-shrink: 0;
+  box-shadow: 0 8rpx 24rpx rgba(124, 58, 237, 0.35);
+  font-size: 40rpx;
 }
 
-.shop-entry-info {
+.points-shop-body {
   flex: 1;
   min-width: 0;
 }
 
-.shop-entry-title {
-  font-size: 28rpx;
+.points-shop-title {
+  font-size: 30rpx;
   font-weight: 700;
-  color: #3A218F;
+  color: #f6f4fc;
 }
 
-.shop-entry-sub {
-  font-size: 22rpx;
-  color: #6D4AFF;
-  opacity: 0.8;
+.points-shop-sub {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.5);
   margin-top: 4rpx;
 }
 
-.shop-entry-arrow {
+.points-shop-arrow {
   font-size: 40rpx;
-  color: #a78bfa;
+  color: rgba(255, 255, 255, 0.4);
 }
 
 /* ========== 成就树分享弹窗 ========== */
@@ -403,8 +642,9 @@
 }
 
 .share-panel {
-  background: #fff;
-  border-radius: 24rpx;
+  background: #1a0f2e;
+  border: 1rpx solid rgba(168, 85, 247, 0.25);
+  border-radius: 32rpx;
   padding: 40rpx;
   max-width: 600rpx;
   width: 100%;
@@ -414,7 +654,7 @@
 .share-title {
   font-size: 32rpx;
   font-weight: 800;
-  color: var(--color-text);
+  color: #f6f4fc;
   text-align: center;
   margin-bottom: 24rpx;
 }
@@ -427,7 +667,7 @@
 
 .share-desc {
   font-size: 26rpx;
-  color: #9ca3af;
+  color: rgba(255, 255, 255, 0.5);
   text-align: center;
   margin-bottom: 32rpx;
 }
@@ -440,36 +680,36 @@
 .share-btn {
   flex: 1;
   padding: 20rpx 0;
-  border-radius: 16rpx;
+  border-radius: 24rpx;
   font-size: 28rpx;
   font-weight: 700;
   border: none;
 }
 
 .share-btn--primary {
-  background: var(--color-primary);
+  background: linear-gradient(135deg, #f97316, #fb923c);
   color: #fff;
 }
 
 .share-btn--ghost {
-  background: #f3f4f6;
-  color: var(--color-text);
-  border: 1rpx solid #e5e7eb;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f6f4fc;
+  border: 1rpx solid rgba(255, 255, 255, 0.15);
 }
 
 .share-close {
   position: absolute;
   top: 20rpx;
   right: 20rpx;
-  width: 60rpx;
-  height: 60rpx;
+  width: 56rpx;
+  height: 56rpx;
   border-radius: 50%;
-  background: #f3f4f6;
+  background: rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 32rpx;
-  color: #9ca3af;
+  color: rgba(255, 255, 255, 0.5);
 }
 
 /* ========== 拖动勋章跟随效果 ========== */

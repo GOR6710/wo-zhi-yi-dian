@@ -1,5 +1,5 @@
 <!-- components/achievement-card/achievement-card.wxml · 严格对齐设计稿 -->
-<view class="card card-tap" bindtap="onTap">
+<view class="card card-tap ach-card--{{theme}}" bindtap="onTap">
 
   <!-- 图标 + 内容 -->
   <view class="flex-row" style="gap:28rpx;">

@@ -8,6 +8,42 @@ const {
   RADAR_DIMENSIONS, MEDALS, withUnlockState
 } = require('../../config/growth')
 
+// 我的任务卡片视图模型：按任务类型（结果认证/时间打卡）与打卡方式生成主按钮
+function mapMyTask(t) {
+  const base = {
+    id: t.id,
+    title: t.title,
+    starsText: '★'.repeat(t.starLevel || 1),
+    rewardExp: t.rewardExp || 0,
+    rewardPoints: t.rewardPoints || t.pointsReward || 0,
+    status: t.status,
+    primaryText: '',
+    primaryAction: '',     // 'submit'（提交成果）| 'checkin'（去打卡）
+    primaryResubmit: false,
+    primaryDisabled: true
+  }
+  if (t.status === 'completed') {
+    base.primaryText = '已完成'
+    return base
+  }
+  if (t.status === 'pending') {
+    base.primaryText = '待认证'
+    return base
+  }
+  // in_progress：进行中
+  if (t.taskType === 'checkin') {
+    const method = (t.checkinConfig && t.checkinConfig.checkinMethod) || 'photo'
+    base.primaryText = method === 'photo' ? '上传照片' : method === 'location' ? '上传定位' : '上传文件'
+    base.primaryAction = 'checkin'
+  } else {
+    base.primaryResubmit = (t.rejectedCount || 0) > 0
+    base.primaryText = base.primaryResubmit ? '重新提交成果' : '提交节点成果'
+    base.primaryAction = 'submit'
+  }
+  base.primaryDisabled = false
+  return base
+}
+
 Page({
   data: {
     isGuest: true,
@@ -22,8 +58,9 @@ Page({
     // 本周值分柱状图
     weekExp: [],
     weekExpTotal: 0,
-    // 快捷提交区（已认领且进行中的任务）
-    claimedTasks: [],
+    // 我的任务（我认领的：进行中/待认证 + 已完成）
+    myTasksActive: [],
+    myTasksDone: [],
     // 学习笔记
     notes: [],
     noteTotal: 0,
@@ -55,16 +92,18 @@ Page({
     const wasGuest = this.data.isGuest
     this.setData({ isGuest: !loggedIn })
     if (loggedIn) {
-      // 笔记发布页回跳时强制刷新（发布成功后设置 notesDirty 标记）
+      // 笔记发布页回跳（notesDirty）或任务认领/提交后回跳（tasksDirty）时强制刷新
       const notesDirty = wx.getStorageSync('notesDirty')
-      if (notesDirty) {
-        wx.removeStorageSync('notesDirty')
+      const tasksDirty = wx.getStorageSync('tasksDirty')
+      if (notesDirty) wx.removeStorageSync('notesDirty')
+      if (tasksDirty) wx.removeStorageSync('tasksDirty')
+      if (notesDirty || tasksDirty) {
         this.refreshData(true)
       } else {
         this.refreshData()
       }
     } else if (!loggedIn && !wasGuest) {
-      this.setData({ notes: [], claimedTasks: [], weekExp: [], totalExp: 0 })
+      this.setData({ notes: [], myTasksActive: [], myTasksDone: [], weekExp: [], totalExp: 0 })
     }
   },
 
@@ -126,16 +165,14 @@ Page({
         commentCount: (n.comments || []).length
       }))
 
-      // 快捷提交区仅展示进行中（已认领待完成）的任务
-      update.claimedTasks = tasks
-        .filter(t => t && t.status === 'in_progress')
-        .map(t => ({
-          id: t.id,
-          title: t.title,
-          starsText: '★'.repeat(t.starLevel || 1),
-          rewardExp: t.rewardExp || 0,
-          rewardPoints: t.rewardPoints || t.pointsReward || 0
-        }))
+      // 我的任务：未完成（进行中/待认证）+ 已完成（暗淡展示）
+      const myTasks = tasks.filter(t => t && t.status && t.status !== 'cancelled')
+      update.myTasksActive = myTasks
+        .filter(t => ['in_progress', 'pending'].includes(t.status))
+        .map(mapMyTask)
+      update.myTasksDone = myTasks
+        .filter(t => t.status === 'completed')
+        .map(mapMyTask)
       const noteTotal = (notesRes && notesRes.total) || 0
       update.notes = notes
       update.noteTotal = noteTotal
@@ -320,8 +357,27 @@ Page({
       })
   },
 
-  // ========== 快捷提交区 ==========
-  onQuickSubmitTap(e) {
+  // ========== 我的任务 ==========
+  // 整卡点击 → 任务详情
+  onMyTaskCardTap(e) {
+    const { id } = e.currentTarget.dataset
+    if (!id) return
+    wx.navigateTo({ url: `/pages/task-detail/task-detail?id=${id}` })
+  },
+
+  // 主按钮：提交节点成果 / 上传照片 / 上传定位 / 上传文件
+  onMyTaskPrimary(e) {
+    const { id, action, disabled, resubmit } = e.currentTarget.dataset
+    if (!id || disabled) return
+    if (action === 'submit') {
+      wx.navigateTo({ url: `/pages/task-submit/task-submit?id=${id}${resubmit ? '&resubmit=1' : ''}` })
+    } else if (action === 'checkin') {
+      wx.navigateTo({ url: `/pages/task-detail/task-detail?id=${id}&action=checkin` })
+    }
+  },
+
+  // 记笔记 → 写笔记页（预选该任务，每个任务可写多条）
+  onMyTaskNote(e) {
     const { id } = e.currentTarget.dataset
     if (!id) return
     wx.navigateTo({ url: `/pages/note-publish/note-publish?taskId=${id}` })

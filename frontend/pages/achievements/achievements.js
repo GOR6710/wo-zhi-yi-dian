@@ -48,7 +48,10 @@ Page({
     loadedAt: 0,
     // 签到状态
     signedToday: false,
-    signingIn: false
+    signingIn: false,
+    // UI 展示字段
+    rankText: '—',
+    lastAchievementName: ''
   },
 
   onLoad(options) {
@@ -117,13 +120,15 @@ Page({
         medalApi.listMedals(this.data.userId)
       ])
         .then(async ([achievements, medalRes]) => {
+          const list = achievements || []
           const update = {
-            achievements: achievements || [],
+            achievements: list,
             points: 0,
             claimedCount: 0,
             completionRate: 0,
             loadedAt: now,
             loading: false,
+            lastAchievementName: (list[0] && (list[0].taskTitle || list[0].name)) || '',
             // 目标用户的勋章数据
             medals: medalRes.medals || [],
             medalUnlocked: medalRes.unlocked || 0,
@@ -154,13 +159,15 @@ Page({
             ? Math.round((achievements || []).length / claimedCount * 100)
             : 0
 
+          const list = achievements || []
           const update = {
-            achievements,
+            achievements: list,
             points: pointsData.points || 0,
             claimedCount,
             completionRate,
             loadedAt: now,
-            loading: false
+            loading: false,
+            lastAchievementName: (list[0] && (list[0].taskTitle || list[0].name)) || ''
           }
 
           // 用户统计（勋章解锁条件用）
@@ -637,6 +644,10 @@ Page({
 
   goShop() {
     wx.navigateTo({ url: '/pages/shop/shop' })
+  },
+
+  goAchievementCatalog() {
+    wx.navigateTo({ url: '/pages/achievement-catalog/achievement-catalog' })
   },
 
   onAchievementTap(e) {

@@ -3,6 +3,10 @@ Component({
     achievement: {
       type: Object,
       value: {}
+    },
+    theme: {
+      type: String,
+      value: 'light'
     }
   },
 

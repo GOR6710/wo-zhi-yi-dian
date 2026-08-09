@@ -354,6 +354,118 @@ page {
   color: #B095FF;
 }
 
+/* ========== 我的任务（深色区，字面值不依赖 page 变量） ========== */
+.mytask-card {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1rpx solid rgba(255, 255, 255, 0.1);
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.mytask-card--dim {
+  opacity: 0.45;
+}
+
+.mytask-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16rpx;
+}
+
+.mytask-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mytask-stars {
+  font-size: 20rpx;
+  color: #fbbf24;
+  flex-shrink: 0;
+}
+
+.mytask-meta {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 12rpx;
+}
+
+.mytask-reward {
+  font-size: 22rpx;
+  color: #a78bfa;
+  font-weight: 600;
+}
+
+.mytask-status {
+  font-size: 20rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+}
+
+.mytask-status--in_progress {
+  background: rgba(247, 144, 9, 0.2);
+  color: #fdba74;
+}
+
+.mytask-status--pending {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+.mytask-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 20rpx;
+}
+
+.mytask-btn {
+  flex: 1;
+  text-align: center;
+  font-size: 26rpx;
+  font-weight: 600;
+  padding: 16rpx 0;
+  border-radius: 16rpx;
+}
+
+.mytask-btn--primary {
+  background: linear-gradient(135deg, #F97316, #FB923C);
+  color: #fff;
+}
+
+.mytask-btn--primary:active {
+  opacity: 0.85;
+}
+
+.mytask-btn--ghost {
+  background: transparent;
+  border: 1rpx solid rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
+
+.mytask-btn--ghost:active {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mytask-btn--disabled {
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.mytask-group-title {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #B095FF;
+  margin: 28rpx 0 20rpx;
+}
+
 /* ========== 白色区 ========== */
 .light-section {
   background: #fff;
@@ -547,4 +659,17 @@ page {
   background: #f9fafb;
   border: 1rpx solid #D9D2EA;
   border-radius: 24rpx;
+}
+
+/* 【V1.1 值圈】成长页笔记「仅自己可见」徽章（与值圈卡片一致） */
+.note-badge-private {
+  display: inline-block;
+  margin-left: 10rpx;
+  padding: 2rpx 12rpx;
+  font-size: 20rpx;
+  font-weight: 500;
+  color: #8b7fb0;
+  background: #f1eefa;
+  border-radius: 999rpx;
+  vertical-align: middle;
 }

@@ -65,28 +65,64 @@
     </view>
   </view>
 
-  <!-- 已认领任务 · 快捷提交区 -->
-  <view class="dark-section-title">🚀 快捷提交 · 已认领任务</view>
+  <!-- 我的任务：未完成（进行中/待认证）+ 已完成（暗淡） -->
+  <view class="dark-section-title">📋 我的任务</view>
   <view class="dark-section-body">
+    <!-- 未完成：进行中 / 待认证 -->
     <view
-      class="learn-card card-tap"
-      wx:for="{{claimedTasks}}"
+      class="mytask-card"
+      wx:for="{{myTasksActive}}"
       wx:key="id"
       data-id="{{item.id}}"
-      bindtap="onQuickSubmitTap"
+      bindtap="onMyTaskCardTap"
     >
-      <view class="learn-reward-box">
-        <view class="learn-reward-num">+{{item.rewardExp || item.rewardPoints}}</view>
-        <view class="learn-reward-label">成长值</view>
+      <view class="mytask-title-row">
+        <view class="mytask-title">{{item.title}}</view>
+        <view class="mytask-stars">{{item.starsText}}</view>
       </view>
-      <view class="learn-info">
-        <view class="learn-title">{{item.title}}</view>
-        <view class="learn-desc">点击提交学习笔记 ›</view>
+      <view class="mytask-meta">
+        <text class="mytask-reward">+{{item.rewardExp || item.rewardPoints}} 成长值</text>
+        <text class="mytask-status mytask-status--{{item.status}}">{{item.status === 'pending' ? '待认证' : '进行中'}}</text>
       </view>
-      <view class="learn-stars">{{item.starsText}}</view>
+      <view class="mytask-actions">
+        <view
+          class="mytask-btn {{item.primaryDisabled ? 'mytask-btn--disabled' : 'mytask-btn--primary'}}"
+          data-id="{{item.id}}"
+          data-action="{{item.primaryAction}}"
+          data-disabled="{{item.primaryDisabled}}"
+          data-resubmit="{{item.primaryResubmit}}"
+          catchtap="onMyTaskPrimary"
+        >{{item.primaryText}}</view>
+        <view class="mytask-btn mytask-btn--ghost" data-id="{{item.id}}" catchtap="onMyTaskNote">记笔记</view>
+      </view>
     </view>
-    <view class="dark-empty quick-empty" wx:if="{{!loading && claimedTasks.length === 0}}" bindtap="goTaskSquare">
-      还没有进行中的任务，去任务广场认领 ›
+
+    <!-- 已完成：整条暗淡 + 灰色按钮 -->
+    <block wx:if="{{myTasksDone.length > 0}}">
+      <view class="mytask-group-title">✅ 已完成（{{myTasksDone.length}}）</view>
+      <view
+        class="mytask-card mytask-card--dim"
+        wx:for="{{myTasksDone}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onMyTaskCardTap"
+      >
+        <view class="mytask-title-row">
+          <view class="mytask-title">{{item.title}}</view>
+          <view class="mytask-stars">{{item.starsText}}</view>
+        </view>
+        <view class="mytask-meta">
+          <text class="mytask-reward">+{{item.rewardExp || item.rewardPoints}} 成长值</text>
+        </view>
+        <view class="mytask-actions">
+          <view class="mytask-btn mytask-btn--disabled" data-id="{{item.id}}" data-disabled="{{true}}" catchtap="onMyTaskPrimary">已完成</view>
+          <view class="mytask-btn mytask-btn--ghost" data-id="{{item.id}}" catchtap="onMyTaskNote">记笔记</view>
+        </view>
+      </view>
+    </block>
+
+    <view class="dark-empty quick-empty" wx:if="{{!loading && myTasksActive.length === 0 && myTasksDone.length === 0}}" bindtap="goTaskSquare">
+      还没有认领任务，去任务广场认领 ›
     </view>
   </view>
 
@@ -102,6 +138,7 @@
         <view class="note-top">
           <text class="note-task" wx:if="{{item.taskTitle || noteTaskTitleMap[item.taskId]}}">📖 {{item.taskTitle || noteTaskTitleMap[item.taskId]}}</text>
           <text class="note-task note-task--free" wx:else>✏️ 自由笔记</text>
+          <text class="note-badge-private" wx:if="{{item.visibility === 'private'}}">仅自己可见</text>
           <text class="note-time">{{item.timeText}}</text>
         </view>
         <view class="note-content">{{item.content}}</view>
