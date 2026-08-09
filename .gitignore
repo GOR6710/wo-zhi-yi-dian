@@ -4,8 +4,15 @@ node_modules/
 
 # 构建产物
 dist/
+**/dist/
 build/
 miniprogram_npm/
+
+# TypeScript / Vite 构建缓存
+*.tsbuildinfo
+**/*.tsbuildinfo
+vite.config.d.ts
+**/vite.config.d.ts
 
 # IDE
 .idea/
