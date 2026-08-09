@@ -2,6 +2,7 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
+const growth = require('./growth-rules') // 成长值计算规则（可配置，见 growth-rules.js）
 
 /**
  * achievements 云函数 - 成就认证与评分
@@ -180,8 +181,8 @@ async function certifyTask(user, event) {
       }
     })
 
-    // 6. V0.0.3: 增加经验值（任务星级 × 20）
-    const expAmount = (task.star_level || 1) * 20
+    // 6. V0.0.3: 增加经验值（优先用任务自设 reward_exp，否则星级 × 系数，见 growth-rules.js）
+    const expAmount = growth.calcTaskCertifyExp(task)
     try {
       await cloud.callFunction({
         name: 'exp',

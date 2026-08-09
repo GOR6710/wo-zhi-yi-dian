@@ -34,10 +34,11 @@ function getStageByScore(score) {
 
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
+  const openid = OPENID || event.openid || '' // 联调钩子：MCP 直调无登录态时回退到 event.openid；生产环境 OPENID 必有值
   const { action } = event
 
   try {
-    const user = await getUserByOpenid(OPENID)
+    const user = await getUserByOpenid(openid)
     if (!user) {
       return { code: -1, message: '用户不存在，请先登录' }
     }
@@ -71,9 +72,17 @@ function dateStrOf(d) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
+// 东八区（中国标准时间）当前时间：屏蔽云函数 UTC 环境与本地时区差异，
+// 否则 new Date().getDay()/getDate() 在跨日时区偏移下会算错周期与「/天数」
+function nowCST() {
+  const local = new Date()
+  const utcMs = local.getTime() + local.getTimezoneOffset() * 60000
+  return new Date(utcMs + 8 * 3600000)
+}
+
 // 周期起止（week：本周一至今；month：本月 1 号至今）
 function getPeriodRange(period) {
-  const now = new Date()
+  const now = nowCST()
   const start = new Date(now)
   if (period === 'month') {
     start.setDate(1)
@@ -107,9 +116,15 @@ async function generateReport(user, event) {
     db.collection('sign_in_records')
       .where({ user_id: user._id, sign_in_date: _.gte(dateStrOf(start)) })
       .count().catch(() => ({ total: 0 })),
-    // 进行中任务数
+    // 进行中任务数（V1.1 任务5：多人任务认领者在 claimers 数组，需 or 命中避免漏计）
     db.collection('tasks')
-      .where({ claimer_id: user._id, status: _.in(['in_progress', 'pending']) })
+      .where(_.and([
+        _.or([
+          { claimer_id: user._id },
+          { 'claimers.user_id': user._id }
+        ]),
+        { status: _.in(['in_progress', 'pending']) }
+      ]))
       .count().catch(() => ({ total: 0 })),
     // 组织用户（算排名）
     db.collection('users')
@@ -127,8 +142,8 @@ async function generateReport(user, event) {
   const periodPoints = inPeriodAch.reduce((s, a) => s + (Number(a.points_reward) || 0), 0)
 
   const totalDaysInPeriod = period === 'week'
-    ? (new Date().getDay() === 0 ? 7 : new Date().getDay())
-    : new Date().getDate()
+    ? (nowCST().getDay() === 0 ? 7 : nowCST().getDay())
+    : nowCST().getDate()
   const activeDays = Math.min(signInRes.total || 0, totalDaysInPeriod)
 
   // 周期积分超越百分比（按周期内积分增量排名）

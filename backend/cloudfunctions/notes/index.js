@@ -2,29 +2,53 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
+const growth = require('./growth-rules') // 成长值计算规则（可配置，见 growth-rules.js）
 
 /**
  * notes 云函数 - 学习笔记（V0.1.0）
  *
  * actions:
- *   - create:      创建学习笔记（关联任务，可选图文）
- *   - listMine:    获取我的笔记列表
- *   - listByTask:  获取某任务下的笔记列表
- *   - delete:      删除我的笔记（仅本人）
- *   - like:        点赞/取消点赞
- *   - comment:     发表评论
+ *   - create:        创建学习笔记（关联任务，可选图文）
+ *   - listMine:      获取我的笔记列表
+ *   - listByTask:    获取某任务下的笔记列表
+ *   - listCircle:    【V1.1 新增】值圈动态流（本公司公开笔记）
+ *   - setVisibility: 【V1.1 新增】修改笔记可见范围（公开 / 仅自己）
+ *   - delete:        删除我的笔记（仅本人）
+ *   - like:          点赞/取消点赞
+ *   - comment:       发表评论
  *
  * notes 集合结构：
  * {
  *   user_id, task_id, content, images: [],
  *   likes: Number, liked_by: [user_id],
  *   comments: [{ user_id, nickname, content, created_at }],
- *   org_id, created_at
+ *   org_id, created_at,
+ *   // ===== V1.1 新增 =====
+ *   visibility: 'org' | 'private' | 'public',
+ *      org     - 圈内公开：同公司成员可在「值圈」看到（默认）
+ *      private - 仅自己可见：只在成长页「我的笔记」出现
+ *      public  - 全网公开：为「圈外」板块预留，V1.1 暂不启用
+ *   source: 'circle' | 'task' | 'growth'   发布来源，用于运营分析与差异化展示
  * }
+ *
+ * 向后兼容：存量笔记无 visibility 字段，一律按 'org'（圈内公开）处理，
+ *           查询时用 visibility != 'private' 而非 == 'org' 来命中存量数据。
  */
 
+// ============ V1.1 可见范围常量 ============
+const VISIBILITY = {
+  ORG: 'org',
+  PRIVATE: 'private',
+  PUBLIC: 'public'
+}
+const VALID_VISIBILITY = [VISIBILITY.ORG, VISIBILITY.PRIVATE, VISIBILITY.PUBLIC]
+// 「圈外」板块开关：V1.1 灰度中，前端点击提示「敬请期待」，后端接口先行预留
+const OUTER_CIRCLE_ENABLED = false
+
 exports.main = async (event, context) => {
-  const { OPENID } = cloud.getWXContext()
+  const wxContext = cloud.getWXContext()
+  // 生产环境以微信鉴权的 OPENID 为准；仅当为空时（MCP/直接调用联调）才回退到 event.openid
+  const OPENID = wxContext.OPENID || (event && event.openid) || ''
   const { action } = event
 
   try {
@@ -40,6 +64,10 @@ exports.main = async (event, context) => {
         return await listMine(user, event)
       case 'listByTask':
         return await listByTask(user, event)
+      case 'listCircle':
+        return await listCircle(user, event)
+      case 'setVisibility':
+        return await setVisibility(user, event)
       case 'delete':
         return await deleteNote(user, event)
       case 'like':
@@ -71,6 +99,9 @@ function formatNote(note) {
     content: note.content || '',
     images: note.images || [],
     audio: note.audio || '',
+    // V1.1：可见范围与来源，成长页据此展示「仅自己可见」标记
+    visibility: note.visibility || VISIBILITY.ORG,
+    source: note.source || 'growth',
     likes: note.likes || 0,
     comments: (note.comments || []).map(c => ({
       userId: c.user_id,
@@ -85,14 +116,19 @@ function formatNote(note) {
 // ========== 创建笔记 ==========
 
 async function createNote(user, event) {
-  const { taskId, content, images = [], audio = '' } = event
+  const { taskId, images = [], audio = '' } = event
+  // V1.1 健壮性：content 可能为 undefined/null/数字，统一归一化为字符串，
+  // 否则下方 content.trim() 会抛 TypeError，客户端只会看到一句晦涩的报错
+  const content = typeof event.content === 'string' ? event.content : String(event.content || '')
 
-  if (!content || !content.trim()) {
-    if (images.length === 0 && !audio) {
-      return { code: -1, message: '笔记内容不能为空' }
+  if (!content.trim()) {
+    if (!Array.isArray(images) || images.length === 0) {
+      if (!audio) {
+        return { code: -1, message: '笔记内容不能为空' }
+      }
     }
   }
-  if (content && content.trim().length > 2000) {
+  if (content.trim().length > 2000) {
     return { code: -1, message: '笔记内容不能超过 2000 字' }
   }
   if (!Array.isArray(images) || images.length > 9) {
@@ -119,6 +155,18 @@ async function createNote(user, event) {
     taskTitle = task.title || ''
   }
 
+  // V1.1：可见范围与来源
+  // 默认 org（圈内公开）—— 与「值圈是公共社交区」的产品定位一致；
+  // 前端从成长页/任务页发布时可显式传 private 保持私密。
+  const visibility = VALID_VISIBILITY.indexOf(event.visibility) > -1
+    ? event.visibility
+    : VISIBILITY.ORG
+  // public 属于「圈外」，灰度未开放时降级为 org，避免提前泄露到公域
+  const finalVisibility = (visibility === VISIBILITY.PUBLIC && !OUTER_CIRCLE_ENABLED)
+    ? VISIBILITY.ORG
+    : visibility
+  const source = ['circle', 'task', 'growth'].indexOf(event.source) > -1 ? event.source : 'growth'
+
   const noteData = {
     user_id: user._id,
     nickname: user.nickname || '匿名',
@@ -132,6 +180,8 @@ async function createNote(user, event) {
     likes: 0,
     liked_by: [],
     comments: [],
+    visibility: finalVisibility,
+    source,
     created_at: db.serverDate()
   }
 
@@ -142,7 +192,7 @@ async function createNote(user, event) {
     try {
       await cloud.callFunction({
         name: 'exp',
-        data: { action: 'addExp', amount: 8, type: 'note', remark: `上传学习笔记《${taskTitle}》` }
+        data: { action: 'addExp', amount: growth.NOTE_PUBLISH_EXP, type: 'note', remark: `上传学习笔记《${taskTitle}》` }
       })
     } catch (err) {
       console.error('[createNote] addExp error:', err)
@@ -217,6 +267,114 @@ async function listByTask(user, event) {
   }
 }
 
+// ========== 【V1.1】值圈动态流 ==========
+// 圈内：本公司全部「非私密」笔记（含自己的），按时间倒序
+// 圈外：预留，OUTER_CIRCLE_ENABLED 打开后走 public 可见范围的全网流
+async function listCircle(user, event) {
+  const { scope = 'inner', page = 1, pageSize = 10 } = event
+  const size = Math.min(Number(pageSize) || 10, 30)
+  const current = Math.max(Number(page) || 1, 1)
+
+  // ---- 圈外（灰度中）----
+  if (scope === 'outer') {
+    if (!OUTER_CIRCLE_ENABLED) {
+      // 明确的功能未开放语义，前端据此展示「敬请期待」占位
+      return {
+        code: 0,
+        message: '圈外功能敬请期待',
+        data: { list: [], total: 0, hasMore: false, scope: 'outer', enabled: false }
+      }
+    }
+    // 扩展位：开放后按 visibility=public 查询全网流（届时补充推荐/热度排序）
+  }
+
+  // ---- 圈内 ----
+  if (!user.org_id) {
+    return {
+      code: 0,
+      message: '尚未加入企业',
+      data: { list: [], total: 0, hasMore: false, scope: 'inner', enabled: true, noOrg: true }
+    }
+  }
+
+  // 关键：用 neq('private') 而非 eq('org')，让无 visibility 字段的存量笔记也能进圈
+  const where = {
+    org_id: user.org_id,
+    visibility: _.neq(VISIBILITY.PRIVATE)
+  }
+
+  const col = db.collection('notes')
+  const { total } = await col.where(where).count()
+  const { data: notes } = await col.where(where)
+    .orderBy('created_at', 'desc')
+    .skip((current - 1) * size)
+    .limit(size)
+    .get()
+
+  return {
+    code: 0,
+    data: {
+      scope: 'inner',
+      enabled: true,
+      total,
+      page: current,
+      pageSize: size,
+      hasMore: current * size < total,
+      list: notes.map(n => ({
+        ...formatNote(n),
+        userId: n.user_id,
+        nickname: n.nickname || '匿名',
+        avatar: n.avatar || '',
+        visibility: n.visibility || VISIBILITY.ORG,
+        source: n.source || 'growth',
+        // 前端据此渲染点赞态与「删除」按钮
+        liked: (n.liked_by || []).indexOf(user._id) > -1,
+        isMine: n.user_id === user._id,
+        commentCount: (n.comments || []).length
+      }))
+    }
+  }
+}
+
+// ========== 【V1.1】修改笔记可见范围（仅本人）==========
+async function setVisibility(user, event) {
+  const { noteId, visibility } = event
+  if (!noteId) return { code: -1, message: '缺少 noteId' }
+  if (VALID_VISIBILITY.indexOf(visibility) === -1) {
+    return { code: -1, message: '可见范围参数不合法' }
+  }
+  if (visibility === VISIBILITY.PUBLIC && !OUTER_CIRCLE_ENABLED) {
+    return { code: -1, message: '圈外发布敬请期待' }
+  }
+
+  const { data: note } = await db.collection('notes').doc(noteId).get().catch(() => ({ data: null }))
+  if (!note) return { code: -1, message: '笔记不存在' }
+  if (note.user_id !== user._id) return { code: -2, message: '只能修改自己的笔记' }
+
+  await db.collection('notes').doc(noteId).update({
+    data: { visibility, updated_at: db.serverDate() }
+  })
+
+  return { code: 0, message: '已更新可见范围', data: { noteId, visibility } }
+}
+
+// ========== 【V1.1】互动权限校验 ==========
+// 值圈开放后，点赞/评论接口会被更多用户触达，必须校验：
+//  ① 同公司（不能跨组织互动）；② 目标笔记非私密（私密笔记只有作者自己可见）
+function canInteract(user, note) {
+  if (!note) return { ok: false, res: { code: -1, message: '笔记不存在' } }
+  const isOwner = note.user_id === user._id
+  if (isOwner) return { ok: true }
+  if ((note.visibility || VISIBILITY.ORG) === VISIBILITY.PRIVATE) {
+    return { ok: false, res: { code: -2, message: '该笔记不可见' } }
+  }
+  // note.org_id 为空属存量数据，放行以保持向后兼容
+  if (note.org_id && user.org_id && note.org_id !== user.org_id) {
+    return { ok: false, res: { code: -2, message: '无法与其他企业的笔记互动' } }
+  }
+  return { ok: true }
+}
+
 // ========== 删除笔记（仅本人）==========
 
 async function deleteNote(user, event) {
@@ -247,9 +405,9 @@ async function toggleLike(user, event) {
   }
 
   const { data: note } = await db.collection('notes').doc(noteId).get().catch(() => ({ data: null }))
-  if (!note) {
-    return { code: -1, message: '笔记不存在' }
-  }
+  // V1.1：值圈开放后需校验同组织 + 非私密，防止跨企业越权互动
+  const perm = canInteract(user, note)
+  if (!perm.ok) return perm.res
 
   const likedBy = note.liked_by || []
   const alreadyLiked = likedBy.includes(user._id)
@@ -284,9 +442,9 @@ async function addComment(user, event) {
   }
 
   const { data: note } = await db.collection('notes').doc(noteId).get().catch(() => ({ data: null }))
-  if (!note) {
-    return { code: -1, message: '笔记不存在' }
-  }
+  // V1.1：同 toggleLike，校验组织归属与可见性
+  const perm = canInteract(user, note)
+  if (!perm.ok) return perm.res
 
   const comment = {
     user_id: user._id,

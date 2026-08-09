@@ -56,6 +56,30 @@ const collections = [
       { name: 'idx_created_at', keys: { created_at: -1 } }
     ]
   },
+  // ===== V1.1.0 新增：内测邀请码 =====
+  {
+    name: 'invite_codes',
+    indexes: [
+      // code 唯一索引：并发生成 / 校验的正确性依赖它
+      { name: 'idx_code', keys: { code: 1 }, unique: true },
+      { name: 'idx_status', keys: { status: 1 } },
+      { name: 'idx_batch', keys: { batch: 1 } },
+      { name: 'idx_created_at', keys: { created_at: -1 } }
+    ]
+  },
+  // ===== V1.1.0 新增：客户端错误日志（排查鸿蒙/安卓端故障） =====
+  {
+    name: 'client_logs',
+    indexes: [
+      // 按场景 + 时间倒序查询（最常用：看某功能最近报错）
+      { name: 'idx_scene_created', keys: { scene: 1, created_at: -1 } },
+      // 按平台聚合（对比 ios / android / ohos 失败率）
+      { name: 'idx_platform_created', keys: { platform: 1, created_at: -1 } },
+      { name: 'idx_openid_scene', keys: { openid: 1, scene: 1 } },
+      // 清理任务按时间扫描
+      { name: 'idx_created_at', keys: { created_at: -1 } }
+    ]
+  },
   // ===== V0.0.3 新增集合 =====
   {
     name: 'exp_logs',

@@ -2,6 +2,7 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
+const growth = require('./growth-rules') // 成长值计算规则（可配置，见 growth-rules.js）
 
 /**
  * tasks 云函数 - 任务管理
@@ -29,6 +30,72 @@ const TASK_STATUS = {
 
 // 悬赏「积分兑换提升」成本表（与前端 REDEEM_OPTIONS 对齐）：+5% 扣 2000 积分，+10% 扣 4000 积分
 const BOUNTY_REDEEM_COST = { 5: 2000, 10: 4000 }
+
+// ========== V1.1 任务5：认领人数限制 ==========
+// 设计原则（向后兼容 1.0）：
+//   max_claimants = 1（默认/历史数据缺省）→ 单人任务，认领链路完全走 1.0 原逻辑，不引入任何行为差异
+//   max_claimants > 1                     → 多人任务，用 claimers 数组 + claimed_count 管理名额
+//   未满员时 status 保持 open（广场可见、可继续认领），满员自动切 in_progress（广场自动下架 = 满员关闭）
+const MAX_CLAIMANTS_LIMIT = 50 // 单个任务认领上限硬顶，防止误填导致名额失控
+
+/**
+ * 读取任务的认领上限（历史数据无该字段时按单人任务处理）
+ * @returns {number} >=1 的整数
+ */
+function getMaxClaimants(task) {
+  const n = parseInt(task && task.max_claimants)
+  if (isNaN(n) || n < 1) return 1
+  return Math.min(n, MAX_CLAIMANTS_LIMIT)
+}
+
+/**
+ * 归一化任务的认领者列表
+ * 兼容历史数据：老任务只有 claimer_id，没有 claimers 数组 → 用 claimer_id 合成一条
+ * @returns {Array<{user_id, name, avatar, claimed_at}>}
+ */
+function normalizeClaimers(task) {
+  if (Array.isArray(task.claimers) && task.claimers.length > 0) {
+    return task.claimers
+  }
+  if (task.claimer_id) {
+    return [{
+      user_id: task.claimer_id,
+      name: task.claimer_name || '',
+      avatar: task.claimer_avatar || '',
+      claimed_at: task.claimed_at || null
+    }]
+  }
+  return []
+}
+
+/**
+ * 判断用户是否为该任务的认领者之一（单人 / 多人任务通用）
+ * 下游的提交、打卡、放弃等权限校验统一走这里，避免多人任务只有首位能提交
+ */
+function isTaskClaimer(task, userId) {
+  if (!task || !userId) return false
+  if (task.claimer_id && task.claimer_id === userId) return true
+  return normalizeClaimers(task).some(c => c.user_id === userId)
+}
+
+/**
+ * 校验并规整前端传入的认领上限
+ * @returns {{ ok: boolean, value?: number, message?: string }}
+ */
+function sanitizeMaxClaimants(raw) {
+  // 未传 → 默认单人任务，保持 1.0 行为
+  if (raw === undefined || raw === null || raw === '') {
+    return { ok: true, value: 1 }
+  }
+  const n = parseInt(raw)
+  if (isNaN(n) || n < 1) {
+    return { ok: false, message: '认领人数上限必须是不小于 1 的整数' }
+  }
+  if (n > MAX_CLAIMANTS_LIMIT) {
+    return { ok: false, message: `认领人数上限不能超过 ${MAX_CLAIMANTS_LIMIT} 人` }
+  }
+  return { ok: true, value: n }
+}
 
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
@@ -109,7 +176,7 @@ async function getUserByOpenid(openid) {
 async function createTask(user, event) {
   const isApprover = ['leader', 'admin'].includes(user.role)
 
-  const { title, description, requirement, starLevel, stars, difficulty, category, rewardAmount, rewardPoints, rewardExp, bountyBonusPercent, publisherDept, milestones, deadline, pointsReward, taskType, checkinConfig } = event
+  const { title, description, requirement, starLevel, stars, difficulty, category, rewardAmount, rewardPoints, rewardExp, bountyBonusPercent, publisherDept, milestones, deadline, pointsReward, taskType, checkinConfig, maxClaimants } = event
 
   // 参数校验
   if (!title || !title.trim()) {
@@ -126,6 +193,12 @@ async function createTask(user, event) {
   if (isNaN(reward) || reward <= 0) {
     return { code: -1, message: '积分奖励必须大于0' }
   }
+  // V1.1 任务5：认领人数上限校验（不传 = 1，保持 1.0 单人任务行为）
+  const maxClaimCheck = sanitizeMaxClaimants(maxClaimants)
+  if (!maxClaimCheck.ok) {
+    return { code: -1, message: maxClaimCheck.message }
+  }
+  const maxClaimantsValue = maxClaimCheck.value
 
   // 任务发布限制：每人最多同时发布10个3星及以下任务
   if (star <= 3) {
@@ -160,7 +233,8 @@ async function createTask(user, event) {
     checkin_config: checkinConfig || null, // 时间打卡配置
     reward_amount: Number(rewardAmount) || 0,
     reward_points: Number(rewardPoints) || reward,
-    reward_exp: Number(rewardExp) || 0,
+    // 校验并规整奖励成长值：未填按星级默认，超限封顶，杜绝 3100 类脏数据
+    reward_exp: growth.sanitizeRewardExp(rewardExp, star),
     bounty_bonus_percent: Number(bountyBonusPercent) || 0,
     publisher_dept: (publisherDept || '').trim(),
     milestones: Array.isArray(milestones) ? milestones : [],
@@ -173,6 +247,10 @@ async function createTask(user, event) {
     claimer_id: '',
     claimer_name: '',
     claimer_avatar: '',
+    // V1.1 任务5：认领名额。max_claimants=1 时下游完全走单人任务原逻辑
+    max_claimants: maxClaimantsValue,
+    claimers: [],      // [{ user_id, name, avatar, claimed_at }]
+    claimed_count: 0,  // 冗余计数，用于原子防超卖 + 列表展示，避免每次算数组长度
     org_id: user.org_id || '',
     org_name: user.org_name || '',
     approval_status: approvalStatus,
@@ -273,9 +351,15 @@ async function listMyTasks(user, event) {
 // ========== 获取我认领的任务 ==========
 
 async function listClaimedTasks(user, event) {
+  // V1.1 任务5：多人任务的认领者记录在 claimers 数组里，claimer_id 只保留首位
+  // 用 or 同时命中「单人任务的 claimer_id」和「多人任务的 claimers 数组元素」
   const { data: tasks } = await db.collection('tasks')
-    .where({ claimer_id: user._id })
+    .where(_.or([
+      { claimer_id: user._id },
+      { 'claimers.user_id': user._id } // 数组内对象字段匹配，命中任一元素即算
+    ]))
     .orderBy('created_at', 'desc')
+    .limit(1000) // 云函数服务端 get() 默认上限 100 条，认领历史多的用户会被截断
     .get()
 
   return {
@@ -354,6 +438,10 @@ async function claimTask(user, event) {
   }
 
   if (task.status !== TASK_STATUS.OPEN) {
+    // 多人任务满员后 status 已切 in_progress，这里给出更精确的提示
+    if (getMaxClaimants(task) > 1 && task.status === TASK_STATUS.IN_PROGRESS) {
+      return { code: -1, message: '认领名额已满' }
+    }
     return { code: -1, message: '任务当前状态不可认领' }
   }
 
@@ -362,20 +450,85 @@ async function claimTask(user, event) {
   const isPublisher = task.publisher_id === user._id
 
   // 只有审批通过的任务才能被认领（包括自己发布的）
-  if (!isApprover && isPublisher && task.approval_status !== 'approved') {
+  // 历史任务无 approval_status 字段，与 formatTask 一致视为已通过
+  const taskApprovalStatus = task.approval_status || 'approved'
+  if (!isApprover && isPublisher && taskApprovalStatus !== 'approved') {
     return { code: -1, message: '任务未审批通过，无法认领' }
   }
 
-  await db.collection('tasks').doc(taskId).update({
-    data: {
-      status: TASK_STATUS.IN_PROGRESS,
-      claimer_id: user._id,
-      claimer_name: user.nickname || '员工',
-      claimer_avatar: user.avatar || '',
-      claimed_at: db.serverDate(),
+  const maxClaimants = getMaxClaimants(task)
+  const claimerEntry = {
+    user_id: user._id,
+    name: user.nickname || '员工',
+    avatar: user.avatar || '',
+    claimed_at: new Date() // 数组元素内不能用 serverDate，用服务端 Date 代替
+  }
+
+  // 防重复认领（单人 / 多人通用）
+  if (isTaskClaimer(task, user._id)) {
+    return { code: -1, message: '你已认领该任务' }
+  }
+
+  if (maxClaimants <= 1) {
+    // ===== 单人任务：完全保持 1.0 原逻辑，仅附带写入 claimers/claimed_count 便于统一展示 =====
+    // 用 where 条件更新替代 doc().update()，顺带消除「两人同时认领」的竞态
+    const { stats } = await db.collection('tasks')
+      .where({ _id: taskId, status: TASK_STATUS.OPEN })
+      .update({
+        data: {
+          status: TASK_STATUS.IN_PROGRESS,
+          claimer_id: user._id,
+          claimer_name: claimerEntry.name,
+          claimer_avatar: claimerEntry.avatar,
+          claimers: [claimerEntry],
+          claimed_count: 1,
+          claimed_at: db.serverDate(),
+          updated_at: db.serverDate()
+        }
+      })
+    if (!stats || stats.updated === 0) {
+      return { code: -1, message: '手慢了，该任务已被他人认领' }
+    }
+  } else {
+    // ===== 多人任务：原子 push + 计数自增，claimed_count < max 作为防超卖闸门 =====
+    const patch = {
+      claimers: _.push(claimerEntry),
+      claimed_count: _.inc(1),
       updated_at: db.serverDate()
     }
-  })
+    // 首位认领者同步写入 claimer_id，保证 1.0 遗留的单认领者下游读取不为空
+    if (!task.claimer_id) {
+      patch.claimer_id = user._id
+      patch.claimer_name = claimerEntry.name
+      patch.claimer_avatar = claimerEntry.avatar
+      patch.claimed_at = db.serverDate()
+    }
+
+    const { stats } = await db.collection('tasks')
+      .where({
+        _id: taskId,
+        status: TASK_STATUS.OPEN,
+        claimed_count: _.lt(maxClaimants) // 名额闸门：并发下只有未满时才写得进去
+      })
+      .update({ data: patch })
+
+    if (!stats || stats.updated === 0) {
+      return { code: -1, message: '认领名额已满' }
+    }
+
+    // 二次读取判断是否已满员 → 满员则关闭认领（切 in_progress，广场自动下架）
+    const { data: latest } = await db.collection('tasks').doc(taskId).get()
+      .catch(() => ({ data: null }))
+    const currentCount = latest ? (latest.claimed_count || 0) : 0
+    if (latest && currentCount >= maxClaimants && latest.status === TASK_STATUS.OPEN) {
+      await db.collection('tasks').doc(taskId).update({
+        data: {
+          status: TASK_STATUS.IN_PROGRESS, // 满员 → 进行中
+          updated_at: db.serverDate()
+        }
+      })
+    }
+  }
 
   // 异步通知发布者（不阻塞主流程）
   sendNotificationAsync('task_claimed', task, task.publisher_id, {
@@ -384,12 +537,18 @@ async function claimTask(user, event) {
     time3: formatTime(new Date())
   })
 
-  // V0.0.3: 给发布者加经验值（任务被认领 +5）
-  addExpAsync(task.publisher_id, 5, 'task_claimed', `任务「${task.title}」被认领`)
+  // V0.0.3: 给发布者加经验值（任务被认领，规则见 growth-rules.js）
+  addExpAsync(task.publisher_id, growth.TASK_CLAIM_EXP, 'task_claimed', `任务「${task.title}」被认领`)
 
+  const claimedCountAfter = maxClaimants <= 1 ? 1 : (task.claimed_count || 0) + 1
   return {
     code: 0,
-    message: '认领成功'
+    message: '认领成功',
+    data: {
+      maxClaimants,
+      claimedCount: claimedCountAfter,
+      remainingSlots: Math.max(0, maxClaimants - claimedCountAfter)
+    }
   }
 }
 
@@ -408,28 +567,68 @@ async function unclaimTask(user, event) {
     return { code: -1, message: '任务不存在' }
   }
 
-  if (task.claimer_id !== user._id) {
+  // V1.1 任务5：多人任务下非首位认领者也要能放弃，故改用 isTaskClaimer 判定
+  if (!isTaskClaimer(task, user._id)) {
     return { code: -1, message: '只能取消自己认领的任务' }
   }
 
-  if (task.status !== TASK_STATUS.IN_PROGRESS) {
+  const maxClaimants = getMaxClaimants(task)
+
+  if (maxClaimants <= 1) {
+    // ===== 单人任务：保持 1.0 原逻辑 =====
+    if (task.status !== TASK_STATUS.IN_PROGRESS) {
+      return { code: -1, message: '任务当前状态不可取消认领' }
+    }
+
+    await db.collection('tasks').doc(taskId).update({
+      data: {
+        status: TASK_STATUS.OPEN,
+        claimer_id: '',
+        claimer_name: '',
+        claimer_avatar: '',
+        claimers: [],
+        claimed_count: 0,
+        claimed_at: null,
+        updated_at: db.serverDate()
+      }
+    })
+
+    return { code: 0, message: '已取消认领' }
+  }
+
+  // ===== 多人任务：未满员(open) / 已满员(in_progress) 都允许放弃并释放名额 =====
+  if (![TASK_STATUS.OPEN, TASK_STATUS.IN_PROGRESS].includes(task.status)) {
     return { code: -1, message: '任务当前状态不可取消认领' }
   }
 
-  await db.collection('tasks').doc(taskId).update({
-    data: {
-      status: TASK_STATUS.OPEN,
-      claimer_id: '',
-      claimer_name: '',
-      claimer_avatar: '',
-      claimed_at: null,
-      updated_at: db.serverDate()
-    }
-  })
+  const restClaimers = normalizeClaimers(task).filter(c => c.user_id !== user._id)
+  const patch = {
+    claimers: restClaimers,
+    claimed_count: restClaimers.length,
+    // 名额释放 → 重新开放认领（这是「放弃后名额回收」的关键）
+    status: TASK_STATUS.OPEN,
+    updated_at: db.serverDate()
+  }
+
+  // 放弃者恰好是 claimer_id 时，把兼容字段顺延给剩余首位，避免下游读到已退出的人
+  if (task.claimer_id === user._id) {
+    const next = restClaimers[0]
+    patch.claimer_id = next ? next.user_id : ''
+    patch.claimer_name = next ? (next.name || '') : ''
+    patch.claimer_avatar = next ? (next.avatar || '') : ''
+    patch.claimed_at = next ? (next.claimed_at || null) : null
+  }
+
+  await db.collection('tasks').doc(taskId).update({ data: patch })
 
   return {
     code: 0,
-    message: '已取消认领'
+    message: '已取消认领',
+    data: {
+      maxClaimants,
+      claimedCount: restClaimers.length,
+      remainingSlots: Math.max(0, maxClaimants - restClaimers.length)
+    }
   }
 }
 
@@ -451,12 +650,17 @@ async function submitTask(user, event) {
     return { code: -1, message: '任务不存在' }
   }
 
-  if (task.claimer_id !== user._id) {
+  // V1.1 任务5：多人任务下每位认领者都可提交，故用 isTaskClaimer 替代单一 claimer_id 比对
+  if (!isTaskClaimer(task, user._id)) {
     return { code: -1, message: '只能提交自己认领的任务' }
   }
 
   // V0.0.2：进行中 或 待认证（被驳回后重新提交）均可追加提交
-  if (![TASK_STATUS.IN_PROGRESS, TASK_STATUS.PENDING].includes(task.status)) {
+  // V1.1：多人任务未满员时 status 仍为 open，此时认领者也应能提交，故放行 open
+  const submittableStatus = getMaxClaimants(task) > 1
+    ? [TASK_STATUS.OPEN, TASK_STATUS.IN_PROGRESS, TASK_STATUS.PENDING]
+    : [TASK_STATUS.IN_PROGRESS, TASK_STATUS.PENDING]
+  if (!submittableStatus.includes(task.status)) {
     return { code: -1, message: '任务当前状态不可提交' }
   }
 
@@ -505,8 +709,8 @@ async function submitTask(user, event) {
     time3: formatTime(new Date())
   })
 
-  // V0.0.3: 给认领者加经验值（任务提交 +5）
-  addExpAsync(user._id, 5, 'task_submit', `提交任务「${task.title}」凭证`)
+  // V0.0.3: 给认领者加经验值（任务提交，规则见 growth-rules.js）
+  addExpAsync(user._id, growth.TASK_SUBMIT_EXP, 'task_submit', `提交任务「${task.title}」凭证`)
 
   return {
     code: 0,
@@ -539,11 +743,7 @@ async function listPendingTasks(user, event) {
 // ========== 编辑任务（仅 open 状态）==========
 
 async function updateTask(user, event) {
-  if (user.role !== 'leader') {
-    return { code: -1, message: '只有管理者可以编辑任务' }
-  }
-
-  const { taskId, title, description, requirement, starLevel, deadline, pointsReward } = event
+  const { taskId, title, description, requirement, starLevel, deadline, pointsReward, maxClaimants } = event
   if (!taskId) {
     return { code: -1, message: '缺少 taskId' }
   }
@@ -555,7 +755,9 @@ async function updateTask(user, event) {
     return { code: -1, message: '任务不存在' }
   }
 
-  if (task.publisher_id !== user._id) {
+  // 员工只能编辑自己发布的任务，管理者（leader/admin）可以编辑任意任务
+  const isApprover = ['leader', 'admin'].includes(user.role)
+  if (!isApprover && task.publisher_id !== user._id) {
     return { code: -1, message: '只能编辑自己发布的任务' }
   }
 
@@ -581,6 +783,21 @@ async function updateTask(user, event) {
       return { code: -1, message: '积分奖励必须大于0' }
     }
     updateData.points_reward = reward
+  }
+  // V1.1 任务5：调整认领名额（仅 open 状态可改，上方已拦截非 open）
+  if (maxClaimants !== undefined) {
+    const check = sanitizeMaxClaimants(maxClaimants)
+    if (!check.ok) {
+      return { code: -1, message: check.message }
+    }
+    const alreadyClaimed = normalizeClaimers(task).length
+    if (check.value < alreadyClaimed) {
+      return { code: -1, message: `已有 ${alreadyClaimed} 人认领，名额不能小于该人数` }
+    }
+    updateData.max_claimants = check.value
+    // 老任务可能没有 claimers/claimed_count，改成多人任务时一并补齐，避免名额闸门失效
+    updateData.claimers = normalizeClaimers(task)
+    updateData.claimed_count = alreadyClaimed
   }
 
   if (Object.keys(updateData).length === 0) {
@@ -649,7 +866,11 @@ async function resubmitTask(user, event) {
   if (category !== undefined) updateData.category = (category || 'basic').trim()
   if (rewardAmount !== undefined) updateData.reward_amount = Number(rewardAmount) || 0
   if (rewardPoints !== undefined) updateData.reward_points = Number(rewardPoints) || 0
-  if (rewardExp !== undefined) updateData.reward_exp = Number(rewardExp) || 0
+  if (rewardExp !== undefined) {
+    // 星级兜底：仅当本次提交携带 starLevel 时用新值，否则沿用任务现有星级
+    const baseStar = (starLevel !== undefined) ? parseInt(starLevel) : (task.star_level || 1)
+    updateData.reward_exp = growth.sanitizeRewardExp(rewardExp, baseStar)
+  }
   if (difficulty !== undefined) updateData.difficulty = parseInt(difficulty) || 1
   if (milestones !== undefined) updateData.milestones = Array.isArray(milestones) ? milestones : []
 
@@ -685,10 +906,6 @@ async function resubmitTask(user, event) {
 // ========== 撤销任务 ==========
 
 async function cancelTask(user, event) {
-  if (user.role !== 'leader') {
-    return { code: -1, message: '只有管理者可以撤销任务' }
-  }
-
   const { taskId, reason } = event
   if (!taskId) {
     return { code: -1, message: '缺少 taskId' }
@@ -701,7 +918,9 @@ async function cancelTask(user, event) {
     return { code: -1, message: '任务不存在' }
   }
 
-  if (task.publisher_id !== user._id) {
+  // 员工只能撤销自己发布的任务，管理者（leader/admin）可以撤销任意任务
+  const isApprover = ['leader', 'admin'].includes(user.role)
+  if (!isApprover && task.publisher_id !== user._id) {
     return { code: -1, message: '只能撤销自己发布的任务' }
   }
 
@@ -740,8 +959,8 @@ async function getSubmissionHistory(user, event) {
     return { code: -1, message: '任务不存在' }
   }
 
-  // 仅任务相关方可查看
-  if (task.publisher_id !== user._id && task.claimer_id !== user._id) {
+  // 仅任务相关方可查看（V1.1：多人任务下所有认领者均视为相关方）
+  if (task.publisher_id !== user._id && !isTaskClaimer(task, user._id)) {
     return { code: -1, message: '无权查看该任务的提交历史' }
   }
 
@@ -884,6 +1103,13 @@ async function upsertApprovalRecord(taskId, status, approverId, reason) {
 // ========== 格式化任务 ==========
 
 function formatTask(task) {
+  // V1.1 任务5：认领名额相关派生字段（历史数据自动降级为单人任务）
+  const maxClaimants = getMaxClaimants(task)
+  const claimerList = normalizeClaimers(task)
+  const claimedCount = typeof task.claimed_count === 'number'
+    ? task.claimed_count
+    : claimerList.length // 老数据无 claimed_count，用归一化后的数组长度兜底
+
   return {
     id: task._id,
     title: task.title,
@@ -911,6 +1137,18 @@ function formatTask(task) {
     claimerId: task.claimer_id,
     claimerName: task.claimer_name,
     claimerAvatar: task.claimer_avatar,
+    // V1.1 任务5：认领名额
+    maxClaimants,                                   // 认领上限，1=单人任务
+    isMultiClaim: maxClaimants > 1,                 // 前端用它决定是否展示「x/y 人」
+    claimedCount,                                   // 已认领人数
+    remainingSlots: Math.max(0, maxClaimants - claimedCount), // 剩余名额
+    isFull: claimedCount >= maxClaimants,           // 是否满员（满员=停止认领）
+    claimers: claimerList.map(c => ({               // 认领者列表（前端头像组）
+      userId: c.user_id,
+      name: c.name || '',
+      avatar: c.avatar || '',
+      claimedAt: c.claimed_at || null
+    })),
     orgId: task.org_id,
     orgName: task.org_name,
     currentSubmissionId: task.current_submission_id || '',
@@ -952,6 +1190,8 @@ function formatCheckinRecord(record) {
     userAvatar: record.user_avatar,
     content: record.content,
     images: record.images || [],
+    location: record.location || null, // 定位打卡：{latitude, longitude, name, address}
+    files: record.files || [], // 文字记录打卡附件：[{name, fileID, size}]
     checkinDate: record.checkin_date,
     checkinTime: record.checkin_time,
     status: record.status || 'pending',
@@ -964,7 +1204,7 @@ function formatCheckinRecord(record) {
 
 // ========== 创建打卡记录 ==========
 async function createCheckinRecord(user, event) {
-  const { taskId, content, images } = event
+  const { taskId, content, images, location, files } = event
 
   // 检查任务是否存在且是时间打卡任务
   const { data: task } = await db.collection('tasks').doc(taskId).get().catch(() => ({ data: null }))
@@ -975,8 +1215,39 @@ async function createCheckinRecord(user, event) {
     return { code: -1, message: '该任务不是时间打卡任务' }
   }
 
-  // 检查是否已在今天打卡
-  const today = new Date().toISOString().split('T')[0]
+  // 清洗入参
+  const contentText = (content || '').trim()
+  const imgList = Array.isArray(images) ? images.filter(s => typeof s === 'string' && s).slice(0, 3) : []
+  let locationData = null
+  if (location && Number.isFinite(Number(location.latitude)) && Number.isFinite(Number(location.longitude))
+    && Math.abs(Number(location.latitude)) <= 90 && Math.abs(Number(location.longitude)) <= 180) {
+    locationData = {
+      latitude: Number(location.latitude),
+      longitude: Number(location.longitude),
+      name: String(location.name || '').slice(0, 100),
+      address: String(location.address || '').slice(0, 100)
+    }
+  }
+  const fileList = (Array.isArray(files) ? files : [])
+    .filter(f => f && f.fileID)
+    .slice(0, 1)
+    .map(f => ({ name: String(f.name || '').slice(0, 100), fileID: String(f.fileID), size: Number(f.size) || 0 }))
+
+  // 按任务配置的打卡方式做服务端校验
+  const checkinMethod = (task.checkin_config || {}).checkinMethod || 'photo'
+  if (checkinMethod === 'photo' && imgList.length === 0) {
+    return { code: -1, message: '请上传打卡照片' }
+  }
+  if (checkinMethod === 'location' && !locationData) {
+    return { code: -1, message: '请获取打卡位置' }
+  }
+  if (checkinMethod === 'note' && !contentText && fileList.length === 0) {
+    return { code: -1, message: '请填写打卡内容或上传文件' }
+  }
+
+  // 检查是否已在今天打卡（日期/时间统一按北京时间 UTC+8 口径，SCF 容器可能为 UTC）
+  const beijingNow = new Date(Date.now() + 8 * 3600 * 1000)
+  const today = beijingNow.toISOString().split('T')[0]
   const { data: existing } = await db.collection('checkin_records')
     .where({
       task_id: taskId,
@@ -995,10 +1266,12 @@ async function createCheckinRecord(user, event) {
     user_id: user._id,
     user_name: user.nickname || '用户',
     user_avatar: user.avatar || '',
-    content: content,
-    images: Array.isArray(images) ? images.slice(0, 3) : [],
+    content: contentText,
+    images: imgList,
+    location: locationData,
+    files: fileList,
     checkin_date: today,
-    checkin_time: new Date().toTimeString().slice(0, 5),
+    checkin_time: beijingNow.toISOString().slice(11, 16),
     status: 'pending',
     review_comment: '',
     reviewed_at: null,

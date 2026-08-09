@@ -2,6 +2,7 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
+const growth = require('./growth-rules') // 成长值计算规则（可配置，见 growth-rules.js）
 
 /**
  * exp 云函数 - 等级/经验值/签到/热力图
@@ -63,8 +64,8 @@ function getTitleByLevel(level) {
 // ========== 签到奖励配置 ==========
 
 function getSignInReward(consecutiveDays) {
-  // 基础经验 = 10 + 连续天数 × 2
-  const exp = 10 + consecutiveDays * 2
+  // 基础经验（规则见 growth-rules.js，保持单一真相源）
+  const exp = growth.calcSignInExp(consecutiveDays)
   // 基础积分
   let points = 5
   if (consecutiveDays >= 30) points = 100
