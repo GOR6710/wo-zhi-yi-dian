@@ -1,4 +1,12 @@
 const cloud = require('wx-server-sdk')
+const {
+  issueToken,
+  verifyToken,
+  hashPassword,
+  verifyPassword,
+  validatePasswordStrength
+} = require('./lib/auth')
+
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
@@ -15,185 +23,428 @@ const TASK_STATUS = {
 // 企业端允许的角色
 const ENTERPRISE_ROLES = ['leader', 'admin']
 
+// 统一响应码
+const CODE = {
+  OK: 0,
+  ERROR: -1,
+  UNAUTHORIZED: 401, // 未登录 / 登录态失效 —— 前端应清除本地 token 并跳转登录页
+  FORBIDDEN: 403 // 已登录但无企业端权限
+}
+
+// 无需登录即可访问的 action
+const PUBLIC_ACTIONS = ['login']
+
+// 登录失败锁定策略
+const MAX_LOGIN_FAILS = 5
+const LOCK_DURATION_MS = 15 * 60 * 1000
+
+// ============================================================
+// 入口
+// ============================================================
+
 exports.main = async (event, context) => {
-  // 判断是否为 HTTP 请求
-  const isHttp = event.httpMethod
+  const isHttp = !!event.httpMethod
 
-  if (isHttp) {
-    // 处理 HTTP 请求
-    let body = event.body || '{}'
-    try {
-      body = JSON.parse(body)
-    } catch (e) {
-      return {
-        isBase64Encoded: false,
-        statusCode: 400,
-        headers: {
-          'content-type': 'application/json',
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'POST,OPTIONS',
-          'Access-Control-Allow-Headers': 'content-type'
-        },
-        body: JSON.stringify({ code: -1, message: '请求体格式错误' })
-      }
+  if (!isHttp) {
+    // 小程序 / 云函数互调：直接返回 JSON
+    return await dispatch(event)
+  }
+
+  // HTTP 触发器：处理 CORS 预检 + 包装 HTTP 响应
+  const origin = pickAllowedOrigin(event)
+
+  if (String(event.httpMethod).toUpperCase() === 'OPTIONS') {
+    return httpResponse(204, '', origin)
+  }
+
+  let body
+  try {
+    body = typeof event.body === 'string' ? JSON.parse(event.body || '{}') : (event.body || {})
+  } catch (e) {
+    return httpResponse(400, { code: CODE.ERROR, message: '请求体格式错误' }, origin)
+  }
+
+  // Authorization: Bearer xxx 也可作为 token 来源
+  const headers = event.headers || {}
+  const authHeader = headers.authorization || headers.Authorization || ''
+  if (!body.token && authHeader.startsWith('Bearer ')) {
+    body.token = authHeader.slice(7).trim()
+  }
+
+  const result = await dispatch(body)
+  const statusCode = result.code === CODE.UNAUTHORIZED ? 401
+    : result.code === CODE.FORBIDDEN ? 403
+      : result.code === CODE.OK ? 200 : 400
+  return httpResponse(statusCode, result, origin)
+}
+
+/**
+ * CORS 白名单。
+ * 通过环境变量 ALLOWED_ORIGINS 配置，逗号分隔，例如：
+ *   https://cloud1-xxx.tcloudbaseapp.com,https://admin.yourdomain.com
+ * 未配置时不下发 CORS 头（网页端走 CloudBase SDK callFunction，不依赖 HTTP 触发器，
+ * 因此默认收紧不会影响正常使用）。改造前这里是 '*'，任意站点都能构造请求。
+ */
+function pickAllowedOrigin (event) {
+  const raw = process.env.ALLOWED_ORIGINS || ''
+  const list = raw.split(',').map(s => s.trim()).filter(Boolean)
+  if (list.length === 0) return ''
+  const headers = event.headers || {}
+  const origin = headers.origin || headers.Origin || ''
+  return list.includes(origin) ? origin : ''
+}
+
+function httpResponse (statusCode, payload, origin) {
+  const headers = {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff'
+  }
+  if (origin) {
+    headers['Access-Control-Allow-Origin'] = origin
+    headers['Access-Control-Allow-Methods'] = 'POST,OPTIONS'
+    headers['Access-Control-Allow-Headers'] = 'content-type,authorization'
+    headers['Access-Control-Max-Age'] = '86400'
+    headers.Vary = 'Origin'
+  }
+  return {
+    isBase64Encoded: false,
+    statusCode,
+    headers,
+    body: typeof payload === 'string' ? payload : JSON.stringify(payload)
+  }
+}
+
+/** 业务分发：鉴权 + 路由 */
+async function dispatch (input) {
+  const { action } = input || {}
+  if (!action) return { code: CODE.ERROR, message: '缺少 action 参数' }
+
+  try {
+    if (PUBLIC_ACTIONS.includes(action)) {
+      if (action === 'login') return await login(input)
     }
 
-    const { OPENID } = cloud.getWXContext()
-    // 网页端（匿名登录）调用时 OPENID 为匿名会话 UUID，非空，会覆盖 body.openid。
-    // 开发模式下网页端显式透传管理员 openid，故优先使用 body.openid，再回退到 OPENID。
-    const openid = body.openid || OPENID || ''
-    const { action } = body
+    const auth = await resolveUser(input)
+    if (auth.error) return auth.error
+    const user = auth.user
 
-    try {
-      const user = await getUserByOpenid(openid)
-      if (!user) {
-        return {
-          isBase64Encoded: false,
-          statusCode: 401,
-          headers: {
-            'content-type': 'application/json',
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'POST,OPTIONS',
-            'Access-Control-Allow-Headers': 'content-type'
-          },
-          body: JSON.stringify({ code: -1, message: '用户不存在，请先登录' })
-        }
-      }
-      if (!ENTERPRISE_ROLES.includes(user.role)) {
-        return {
-          isBase64Encoded: false,
-          statusCode: 403,
-          headers: {
-            'content-type': 'application/json',
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'POST,OPTIONS',
-            'Access-Control-Allow-Headers': 'content-type'
-          },
-          body: JSON.stringify({ code: -2, message: '无企业端访问权限' })
-        }
-      }
-
-      let result
-      switch (action) {
-        case 'dashboardStats':
-          result = await dashboardStats(user, body)
-          break
-        case 'getTaskList':
-          result = await getTaskList(user, body)
-          break
-        case 'getApprovalList':
-          result = await getApprovalList(user, body)
-          break
-        case 'approveTask':
-          result = await approveTask(user, body)
-          break
-        case 'rejectTask':
-          result = await rejectTask(user, body)
-          break
-        case 'getRanking':
-          result = await getRanking(user, body)
-          break
-        case 'getAIAdvice':
-          result = await getAIAdvice(user, body)
-          break
-        case 'exportReport':
-          result = await exportReport(user, body)
-          break
-        default:
-          return {
-            isBase64Encoded: false,
-            statusCode: 400,
-            headers: {
-              'content-type': 'application/json',
-              'Access-Control-Allow-Origin': '*',
-              'Access-Control-Allow-Methods': 'POST,OPTIONS',
-              'Access-Control-Allow-Headers': 'content-type'
-            },
-            body: JSON.stringify({ code: -1, message: `未知 action: ${action}` })
-          }
-      }
-
-      // 返回 HTTP 响应
-      return {
-        isBase64Encoded: false,
-        statusCode: 200,
-        headers: {
-          'content-type': 'application/json',
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'POST,OPTIONS',
-          'Access-Control-Allow-Headers': 'content-type'
-        },
-        body: JSON.stringify(result)
-      }
-    } catch (err) {
-      console.error('[enterprise] error:', err)
-      return {
-        isBase64Encoded: false,
-        statusCode: 500,
-        headers: {
-          'content-type': 'application/json',
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'POST,OPTIONS',
-          'Access-Control-Allow-Headers': 'content-type'
-        },
-        body: JSON.stringify({ code: -1, message: err.message || '服务器错误' })
-      }
+    switch (action) {
+      case 'getProfile':
+        return await getProfile(user, input)
+      case 'changePassword':
+        return await changePassword(user, input)
+      case 'getCategories':
+        return await getCategories(user, input)
+      case 'dashboardStats':
+        return await dashboardStats(user, input)
+      case 'getTaskList':
+        return await getTaskList(user, input)
+      case 'getTaskDetail':
+        return await getTaskDetail(user, input)
+      case 'getApprovalList':
+        return await getApprovalList(user, input)
+      case 'approveTask':
+        return await approveTask(user, input)
+      case 'rejectTask':
+        return await rejectTask(user, input)
+      case 'getRanking':
+        return await getRanking(user, input)
+      case 'getAIAdvice':
+        return await getAIAdvice(user, input)
+      case 'exportReport':
+        return await exportReport(user, input)
+      default:
+        return { code: CODE.ERROR, message: `未知 action: ${action}` }
     }
+  } catch (err) {
+    console.error('[enterprise] error:', action, err)
+    return { code: CODE.ERROR, message: err.message || '服务器错误' }
+  }
+}
+
+// ============================================================
+// 身份解析
+// ============================================================
+
+/**
+ * 解析调用者身份，支持两条链路：
+ *
+ * 1. 网页端（企业后台）：必须携带服务端签发的 token。token 无法被前端伪造。
+ * 2. 小程序端：不带 token，使用微信上下文中的真实 OPENID（向后兼容，
+ *    frontend/pages/enterprise/* 五个页面依赖这条链路）。
+ *
+ * 已移除原先 `event.openid` 无条件兜底的后门。仅当显式设置环境变量
+ * ALLOW_DEV_OPENID=true 时才允许透传 openid，用于 MCP 联调，生产环境请勿开启。
+ */
+async function resolveUser (input) {
+  let openid = ''
+  let via = ''
+
+  if (input.token) {
+    const v = verifyToken(input.token)
+    if (!v.ok) {
+      const message = v.reason === 'EXPIRED' ? '登录已过期，请重新登录' : '登录凭证无效，请重新登录'
+      return { error: { code: CODE.UNAUTHORIZED, message, reason: v.reason } }
+    }
+    openid = v.payload.sub
+    via = 'token'
   } else {
-    // 处理云函数调用
-    const { OPENID } = cloud.getWXContext()
-    // 网页端（匿名登录）调用时 OPENID 为匿名会话 UUID，非空，会覆盖 event.openid。
-    // 开发模式下网页端显式透传管理员 openid，故优先使用 event.openid，再回退到 OPENID。
-    const openid = event.openid || OPENID || ''
-    const { action } = event
+    const ctx = cloud.getWXContext() || {}
+    openid = ctx.OPENID || ''
+    via = 'wxcontext'
 
-    try {
-      const user = await getUserByOpenid(openid)
-      if (!user) {
-        return { code: -1, message: '用户不存在，请先登录' }
-      }
-      if (!ENTERPRISE_ROLES.includes(user.role)) {
-        return { code: -2, message: '无企业端访问权限' }
-      }
+    // 开发联调后门：默认关闭
+    if (process.env.ALLOW_DEV_OPENID === 'true' && input.openid) {
+      openid = input.openid
+      via = 'dev-openid'
+      console.warn('[enterprise] ALLOW_DEV_OPENID 已开启，正在使用透传 openid，生产环境请关闭')
+    }
+  }
 
-      switch (action) {
-        case 'dashboardStats':
-          return await dashboardStats(user, event)
-        case 'getTaskList':
-          return await getTaskList(user, event)
-        case 'getApprovalList':
-          return await getApprovalList(user, event)
-        case 'approveTask':
-          return await approveTask(user, event)
-        case 'rejectTask':
-          return await rejectTask(user, event)
-        case 'getRanking':
-          return await getRanking(user, event)
-        case 'getAIAdvice':
-          return await getAIAdvice(user, event)
-        case 'exportReport':
-          return await exportReport(user, event)
-        default:
-          return { code: -1, message: `未知 action: ${action}` }
-      }
-    } catch (err) {
-      console.error('[enterprise] error:', err)
-      return { code: -1, message: err.message || '服务器错误' }
+  if (!openid) {
+    return { error: { code: CODE.UNAUTHORIZED, message: '未登录，请先登录' } }
+  }
+
+  const user = await getUserByOpenid(openid)
+  if (!user) {
+    return { error: { code: CODE.UNAUTHORIZED, message: '账号不存在或已被移除，请重新登录' } }
+  }
+  if (!ENTERPRISE_ROLES.includes(user.role)) {
+    return { error: { code: CODE.FORBIDDEN, message: '无企业端访问权限' } }
+  }
+
+  user.__via = via
+  return { user }
+}
+
+async function getUserByOpenid (openid) {
+  if (!openid) return null
+  const { data: users } = await db.collection('users').where({ openid }).limit(1).get()
+  return users.length > 0 ? users[0] : null
+}
+
+// ============================================================
+// 登录 / 账号
+// ============================================================
+
+/**
+ * 账号密码登录。
+ * 账号数据存放在 admin_accounts 集合：
+ *   { username, password_hash, password_salt, password_iterations,
+ *     openid, status, failed_attempts, locked_until, last_login_at }
+ * openid 字段关联 users 集合中角色为 leader/admin 的记录。
+ */
+async function login (input) {
+  const username = String(input.username || '').trim().toLowerCase()
+  const password = String(input.password || '')
+
+  if (!username || !password) {
+    return { code: CODE.ERROR, message: '请输入账号和密码' }
+  }
+
+  const { data: accounts } = await db.collection('admin_accounts')
+    .where({ username })
+    .limit(1)
+    .get()
+
+  // 统一错误文案，避免通过响应差异枚举出有效账号
+  const GENERIC_FAIL = { code: CODE.ERROR, message: '账号或密码错误' }
+  if (accounts.length === 0) return GENERIC_FAIL
+
+  const account = accounts[0]
+
+  if (account.status && account.status !== 'active') {
+    return { code: CODE.FORBIDDEN, message: '该账号已被禁用，请联系管理员' }
+  }
+
+  const lockedUntil = account.locked_until ? new Date(account.locked_until).getTime() : 0
+  if (lockedUntil && Date.now() < lockedUntil) {
+    const mins = Math.ceil((lockedUntil - Date.now()) / 60000)
+    return { code: CODE.FORBIDDEN, message: `密码错误次数过多，请 ${mins} 分钟后再试` }
+  }
+
+  const passOk = verifyPassword(
+    password,
+    account.password_salt,
+    account.password_hash,
+    account.password_iterations
+  )
+
+  if (!passOk) {
+    const fails = (Number(account.failed_attempts) || 0) + 1
+    const patch = { failed_attempts: fails, updated_at: db.serverDate() }
+    if (fails >= MAX_LOGIN_FAILS) {
+      patch.locked_until = new Date(Date.now() + LOCK_DURATION_MS)
+      patch.failed_attempts = 0
+    }
+    await db.collection('admin_accounts').doc(account._id).update({ data: patch }).catch(() => {})
+    if (patch.locked_until) {
+      return { code: CODE.FORBIDDEN, message: '密码错误次数过多，账号已锁定 15 分钟' }
+    }
+    return GENERIC_FAIL
+  }
+
+  // 密码正确：再校验关联的业务账号与角色
+  const user = await getUserByOpenid(account.openid)
+  if (!user) {
+    return { code: CODE.ERROR, message: '账号未关联有效用户，请联系管理员' }
+  }
+  if (!ENTERPRISE_ROLES.includes(user.role)) {
+    return { code: CODE.FORBIDDEN, message: '该账号无企业端访问权限' }
+  }
+
+  const { token, expiresAt } = issueToken({
+    openid: account.openid,
+    uid: user._id,
+    role: user.role
+  })
+
+  await db.collection('admin_accounts').doc(account._id).update({
+    data: {
+      failed_attempts: 0,
+      locked_until: null,
+      last_login_at: db.serverDate(),
+      updated_at: db.serverDate()
+    }
+  }).catch(() => {})
+
+  return {
+    code: CODE.OK,
+    data: {
+      token,
+      expiresAt,
+      mustChangePassword: !!account.must_change_password,
+      user: formatProfile(user, account)
     }
   }
 }
 
-// ========== 工具函数 ==========
-
-async function getUserByOpenid(openid) {
-  if (!openid) return null
-  const { data: users } = await db.collection('users').where({ openid }).get()
-  return users.length > 0 ? users[0] : null
+function formatProfile (user, account) {
+  const name = user.nickname || (account && account.display_name) || '管理员'
+  return {
+    id: user._id,
+    name,
+    avatar: name.charAt(0),
+    department: user.dept || user.org_name || '—',
+    role: user.role,
+    roleName: user.role === 'admin' ? '超级管理员' : '部门主管',
+    orgId: user.org_id || '',
+    orgName: user.org_name || ''
+  }
 }
 
-// ========== 数据总览 ==========
+/** 返回当前登录者信息 + 侧边栏待办角标 */
+async function getProfile (user) {
+  const orgId = user.org_id || 'none'
+  let pendingApproval = 0
+  try {
+    const res = await db.collection('tasks')
+      .where({ org_id: orgId, approval_status: 'pending' })
+      .count()
+    pendingApproval = res.total
+  } catch (err) {
+    console.error('[getProfile] pending count error:', err)
+  }
 
-async function dashboardStats(user) {
+  let account = null
+  try {
+    const { data } = await db.collection('admin_accounts')
+      .where({ openid: user.openid })
+      .limit(1)
+      .get()
+    account = data[0] || null
+  } catch (err) {
+    console.error('[getProfile] account error:', err)
+  }
+
+  return {
+    code: CODE.OK,
+    data: {
+      user: formatProfile(user, account),
+      pendingApproval
+    }
+  }
+}
+
+async function changePassword (user, input) {
+  const oldPassword = String(input.oldPassword || '')
+  const newPassword = String(input.newPassword || '')
+
+  if (!oldPassword || !newPassword) {
+    return { code: CODE.ERROR, message: '请填写原密码和新密码' }
+  }
+  if (oldPassword === newPassword) {
+    return { code: CODE.ERROR, message: '新密码不能与原密码相同' }
+  }
+  const strength = validatePasswordStrength(newPassword)
+  if (!strength.ok) return { code: CODE.ERROR, message: strength.message }
+
+  const { data: accounts } = await db.collection('admin_accounts')
+    .where({ openid: user.openid })
+    .limit(1)
+    .get()
+  if (accounts.length === 0) {
+    return { code: CODE.ERROR, message: '未找到关联的登录账号' }
+  }
+  const account = accounts[0]
+
+  const ok = verifyPassword(
+    oldPassword,
+    account.password_salt,
+    account.password_hash,
+    account.password_iterations
+  )
+  if (!ok) return { code: CODE.ERROR, message: '原密码错误' }
+
+  const { salt, hash, iterations } = hashPassword(newPassword)
+  await db.collection('admin_accounts').doc(account._id).update({
+    data: {
+      password_hash: hash,
+      password_salt: salt,
+      password_iterations: iterations,
+      must_change_password: false,
+      password_updated_at: db.serverDate(),
+      updated_at: db.serverDate()
+    }
+  })
+
+  return { code: CODE.OK, message: '密码修改成功，请使用新密码重新登录' }
+}
+
+/** 任务分类字典：从 categories 集合动态读取，避免前后端枚举写死后不一致 */
+async function getCategories () {
+  try {
+    const { data } = await db.collection('categories')
+      .where({ is_active: true })
+      .orderBy('sort_order', 'asc')
+      .limit(50)
+      .get()
+    if (data.length > 0) {
+      return {
+        code: CODE.OK,
+        data: {
+          list: data.map(c => ({ code: c.code, name: c.name, icon: c.icon || '' }))
+        }
+      }
+    }
+  } catch (err) {
+    console.error('[getCategories] error:', err)
+  }
+  // 集合为空或异常时回退到内置字典
+  return {
+    code: CODE.OK,
+    data: {
+      list: Object.keys(CATEGORY_NAME).map(code => ({ code, name: CATEGORY_NAME[code], icon: '' }))
+    }
+  }
+}
+
+// ============================================================
+// 数据总览
+// ============================================================
+
+async function dashboardStats (user) {
   const orgId = user.org_id || 'none'
   const now = new Date()
   const sevenDaysAgo = new Date(now.getTime() - 7 * 86400000)
@@ -229,16 +480,20 @@ async function dashboardStats(user) {
   const taskTrend = await getDailyCompletedTrend(orgId, 7)
   const growthTrend = await getMonthlyExpTrend(6)
 
+  // 注意：dailyActiveRate 是 0~1 的比率（小程序端 overview.js 依赖此语义做 ×100），
+  // 这里保持不变；新增 dailyActiveRatePct 供网页端直接展示，避免两端各自换算出错。
   const dailyActiveRate = totalUsers > 0 ? +(activeUsers / totalUsers).toFixed(2) : 0
+  const dailyActiveRatePct = totalUsers > 0 ? Math.round((activeUsers / totalUsers) * 100) : 0
 
   return {
-    code: 0,
+    code: CODE.OK,
     data: {
       completedTasks,
       activeUsers,
       totalUsers,
       bonusPool,
       dailyActiveRate,
+      dailyActiveRatePct,
       pendingApproval,
       taskTrend,
       growthTrend
@@ -247,7 +502,7 @@ async function dashboardStats(user) {
 }
 
 // 最近 N 天每日完成任务数
-async function getDailyCompletedTrend(orgId, days) {
+async function getDailyCompletedTrend (orgId, days) {
   const start = new Date()
   start.setHours(0, 0, 0, 0)
   start.setDate(start.getDate() - (days - 1))
@@ -275,7 +530,7 @@ async function getDailyCompletedTrend(orgId, days) {
 }
 
 // 最近 N 月成长值发放总量
-async function getMonthlyExpTrend(months) {
+async function getMonthlyExpTrend (months) {
   const now = new Date()
   const start = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1)
   const buckets = {}
@@ -300,26 +555,78 @@ async function getMonthlyExpTrend(months) {
   return Object.keys(buckets).map(label => ({ label, value: buckets[label] }))
 }
 
-// ========== 任务管理列表 ==========
+// ============================================================
+// 任务管理列表
+// ============================================================
 
-async function getTaskList(user, event) {
-  const { status, category, page = 1, pageSize = 20 } = event
+async function getTaskList (user, event) {
+  const { status, category, keyword, page = 1, pageSize = 20 } = event
   const orgId = user.org_id || 'none'
+  const size = Math.min(Math.max(Number(pageSize) || 20, 1), 100)
+  const current = Math.max(Number(page) || 1, 1)
+
   const where = { org_id: orgId }
   if (status && status !== 'all') where.status = status
   if (category && category !== 'all') where.category = category
+
+  // 关键词搜索：对任务标题做正则匹配（不区分大小写）
+  const kw = String(keyword || '').trim()
+  if (kw) {
+    where.title = db.RegExp({ regexp: escapeRegExp(kw), options: 'i' })
+  }
 
   const { total } = await db.collection('tasks').where(where).count()
   const { data: tasks } = await db.collection('tasks')
     .where(where)
     .orderBy('created_at', 'desc')
-    .skip((page - 1) * pageSize)
-    .limit(pageSize)
+    .skip((current - 1) * size)
+    .limit(size)
     .get()
 
   return {
-    code: 0,
-    data: { list: tasks.map(formatEntTask), total }
+    code: CODE.OK,
+    data: { list: tasks.map(formatEntTask), total, page: current, pageSize: size }
+  }
+}
+
+function escapeRegExp (str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+async function getTaskDetail (user, event) {
+  const { taskId } = event
+  if (!taskId) return { code: CODE.ERROR, message: '缺少 taskId' }
+
+  const { data: task } = await db.collection('tasks').doc(taskId).get().catch(() => ({ data: null }))
+  if (!task) return { code: CODE.ERROR, message: '任务不存在' }
+  // 越权防护：只能查看本组织的任务
+  if ((task.org_id || 'none') !== (user.org_id || 'none')) {
+    return { code: CODE.FORBIDDEN, message: '无权查看该任务' }
+  }
+
+  let approvals = []
+  try {
+    const res = await db.collection('approvals').where({ task_id: taskId }).limit(20).get()
+    approvals = res.data.map(a => ({
+      status: a.status,
+      reason: a.reason || '',
+      createdAt: toISO(a.created_at),
+      updatedAt: toISO(a.updated_at)
+    }))
+  } catch (err) {
+    console.error('[getTaskDetail] approvals error:', err)
+  }
+
+  return {
+    code: CODE.OK,
+    data: {
+      ...formatEntTask(task),
+      description: task.description || '',
+      deadline: toISO(task.deadline),
+      milestones: Array.isArray(task.milestones) ? task.milestones : [],
+      approvalReason: task.approval_reason || '',
+      approvals
+    }
   }
 }
 
@@ -327,7 +634,7 @@ async function getTaskList(user, event) {
 // ⚠️ 关键：浏览器端 app.callFunction 走 WebSocket，直接返回 Date 对象会导致
 // 响应反序列化失败、整条调用抛错（MCP/timer 调用序列化为字符串所以看不出）。
 // 所有经 getTaskList / getApprovalList 返回的任务都经此函数，必须显式序列化。
-function toISO(v) {
+function toISO (v) {
   if (!v) return null
   if (v instanceof Date) return v.toISOString()
   if (typeof v === 'string') return v
@@ -342,20 +649,21 @@ function toISO(v) {
   return null
 }
 
-function formatEntTask(task) {
+function formatEntTask (task) {
   return {
     id: task._id,
     title: task.title,
+    description: task.description || '',
     category: task.category || 'basic',
-    starLevel: task.star_level,
+    starLevel: task.star_level || 1,
     difficulty: task.difficulty || 1,
     status: task.status,
     approvalStatus: task.approval_status || 'approved',
     publisherName: task.publisher_name || '',
     publisherDept: task.publisher_dept || '',
-    rewardAmount: task.reward_amount || 0,
-    rewardPoints: task.reward_points || task.points_reward || 0,
-    rewardExp: task.reward_exp || 0,
+    rewardAmount: Number(task.reward_amount) || 0,
+    rewardPoints: Number(task.reward_points || task.points_reward) || 0,
+    rewardExp: Number(task.reward_exp) || 0,
     claimerId: task.claimer_id || '',
     claimerName: task.claimer_name || '',
     createdAt: toISO(task.created_at),
@@ -363,37 +671,41 @@ function formatEntTask(task) {
   }
 }
 
-// ========== 审批中心列表 ==========
+// ============================================================
+// 审批中心
+// ============================================================
 
-async function getApprovalList(user, event) {
+async function getApprovalList (user, event) {
   const { page = 1, pageSize = 20 } = event
   const orgId = user.org_id || 'none'
+  const size = Math.min(Math.max(Number(pageSize) || 20, 1), 100)
+  const current = Math.max(Number(page) || 1, 1)
+  const where = { org_id: orgId, approval_status: 'pending' }
 
-  const { total } = await db.collection('tasks')
-    .where({ org_id: orgId, approval_status: 'pending' })
-    .count()
+  const { total } = await db.collection('tasks').where(where).count()
   const { data: tasks } = await db.collection('tasks')
-    .where({ org_id: orgId, approval_status: 'pending' })
+    .where(where)
     .orderBy('created_at', 'desc')
-    .skip((page - 1) * pageSize)
-    .limit(pageSize)
+    .skip((current - 1) * size)
+    .limit(size)
     .get()
 
   return {
-    code: 0,
-    data: { list: tasks.map(formatEntTask), total }
+    code: CODE.OK,
+    data: { list: tasks.map(formatEntTask), total, page: current, pageSize: size }
   }
 }
 
-// ========== 审批通过 / 驳回 ==========
-
-async function approveTask(user, event) {
+async function approveTask (user, event) {
   const { taskId } = event
-  if (!taskId) return { code: -1, message: '缺少 taskId' }
+  if (!taskId) return { code: CODE.ERROR, message: '缺少 taskId' }
 
   const { data: task } = await db.collection('tasks').doc(taskId).get().catch(() => ({ data: null }))
-  if (!task) return { code: -1, message: '任务不存在' }
-  if (task.approval_status === 'approved') return { code: -1, message: '该任务已审批通过' }
+  if (!task) return { code: CODE.ERROR, message: '任务不存在' }
+  if ((task.org_id || 'none') !== (user.org_id || 'none')) {
+    return { code: CODE.FORBIDDEN, message: '无权审批该任务' }
+  }
+  if (task.approval_status === 'approved') return { code: CODE.ERROR, message: '该任务已审批通过' }
 
   await db.collection('tasks').doc(taskId).update({
     data: {
@@ -412,39 +724,45 @@ async function approveTask(user, event) {
     points: task.points_reward || task.reward_points || 0
   })
 
-  return { code: 0, message: '审批通过，任务已发布到任务广场' }
+  return { code: CODE.OK, message: '审批通过，任务已发布到任务广场' }
 }
 
-async function rejectTask(user, event) {
+async function rejectTask (user, event) {
   const { taskId, reason } = event
-  if (!taskId) return { code: -1, message: '缺少 taskId' }
-  if (!reason || !reason.trim()) return { code: -1, message: '请填写驳回原因' }
+  if (!taskId) return { code: CODE.ERROR, message: '缺少 taskId' }
+  if (!reason || !String(reason).trim()) return { code: CODE.ERROR, message: '请填写驳回原因' }
 
   const { data: task } = await db.collection('tasks').doc(taskId).get().catch(() => ({ data: null }))
-  if (!task) return { code: -1, message: '任务不存在' }
+  if (!task) return { code: CODE.ERROR, message: '任务不存在' }
+  if ((task.org_id || 'none') !== (user.org_id || 'none')) {
+    return { code: CODE.FORBIDDEN, message: '无权审批该任务' }
+  }
+  if (task.approval_status === 'rejected') return { code: CODE.ERROR, message: '该任务已被驳回' }
+
+  const trimmed = String(reason).trim().slice(0, 200)
 
   await db.collection('tasks').doc(taskId).update({
     data: {
       approval_status: 'rejected',
       approval_at: db.serverDate(),
       approver_id: user._id,
-      approval_reason: reason.trim(),
+      approval_reason: trimmed,
       updated_at: db.serverDate()
     }
   })
-  await upsertApprovalRecord(taskId, 'rejected', user._id, reason.trim())
+  await upsertApprovalRecord(taskId, 'rejected', user._id, trimmed)
 
   // 通知发布者：任务被驳回（附原因）
-  notifyPublisher(task, 'task_rejected', `您发布的「${task.title}」被驳回。原因：${reason.trim()}。修改后可在「我的发布」中重新提交审批。`, {
+  notifyPublisher(task, 'task_rejected', `您发布的「${task.title}」被驳回。原因：${trimmed}。修改后可在「我的发布」中重新提交审批。`, {
     taskTitle: task.title,
-    reason: reason.trim()
+    reason: trimmed
   })
 
-  return { code: 0, message: '已驳回任务' }
+  return { code: CODE.OK, message: '已驳回任务' }
 }
 
 // 通知任务发布者（异步，不阻塞审批响应）
-function notifyPublisher(task, type, content, extra = {}) {
+function notifyPublisher (task, type, content, extra = {}) {
   if (!task || !task.publisher_id) return
   cloud.callFunction({
     name: 'notification',
@@ -459,7 +777,7 @@ function notifyPublisher(task, type, content, extra = {}) {
   }).catch(err => console.error('[notifyPublisher] error:', err))
 }
 
-async function upsertApprovalRecord(taskId, status, approverId, reason) {
+async function upsertApprovalRecord (taskId, status, approverId, reason) {
   try {
     const { data: existing } = await db.collection('approvals').where({ task_id: taskId }).limit(1).get()
     if (existing.length > 0) {
@@ -484,28 +802,36 @@ async function upsertApprovalRecord(taskId, status, approverId, reason) {
   }
 }
 
-// ========== 排行榜 ==========
+// ============================================================
+// 排行榜
+// ============================================================
 
-async function getRanking(user, event) {
+async function getRanking (user, event) {
   const { type = 'points', page = 1, pageSize = 50 } = event
   const orgId = user.org_id || 'none'
+  const size = Math.min(Math.max(Number(pageSize) || 50, 1), 100)
+  const current = Math.max(Number(page) || 1, 1)
   const orderField = type === 'exp' ? 'total_exp' : type === 'pvp' ? 'pvp_rank_score' : 'points'
+
+  const { total } = await db.collection('users').where({ org_id: orgId }).count()
 
   const { data: users } = await db.collection('users')
     .where({ org_id: orgId })
     .orderBy(orderField, 'desc')
-    .limit(pageSize)
-    .skip((page - 1) * pageSize)
+    .skip((current - 1) * size)
+    .limit(size)
     .get()
 
+  const offset = (current - 1) * size
   const rankingData = users.map((u, i) => {
-    const rank = i + 1
+    const rank = offset + i + 1
     const rankType = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : 'normal'
+    const name = u.nickname || '未设置昵称'
     return {
       id: u._id,
       rank,
-      name: u.nickname || '匿名',
-      avatar: (u.nickname || '匿').charAt(0),
+      name,
+      avatar: name.charAt(0),
       score: Number(u[orderField]) || 0,
       department: u.dept || u.org_name || '—',
       rankType
@@ -515,14 +841,16 @@ async function getRanking(user, event) {
   const myRank = rankingData.find(r => r.id === user._id)?.rank || 0
 
   return {
-    code: 0,
-    data: { rankingData, myRank, total: rankingData.length }
+    code: CODE.OK,
+    data: { rankingData, myRank, total, page: current, pageSize: size }
   }
 }
 
-// ========== AI 建议（规则引擎 + 模板）==========
+// ============================================================
+// AI 建议（规则引擎 + 模板）
+// ============================================================
 
-async function getAIAdvice(user, event) {
+async function getAIAdvice (user, event) {
   const orgId = user.org_id || 'none'
 
   const [
@@ -606,7 +934,7 @@ async function getAIAdvice(user, event) {
     }
   }
 
-  return { code: 0, data: { adviceList } }
+  return { code: CODE.OK, data: { adviceList, generatedAt: new Date().toISOString() } }
 }
 
 const CATEGORY_NAME = {
@@ -619,9 +947,11 @@ const CATEGORY_NAME = {
   learn: '学习任务'
 }
 
-// ========== 导出报表 ==========
+// ============================================================
+// 导出报表
+// ============================================================
 
-async function exportReport(user, event) {
+async function exportReport (user, event) {
   const { type = 'overview' } = event
   const statsRes = await dashboardStats(user, event)
   const stats = statsRes.data || {}
@@ -632,18 +962,30 @@ async function exportReport(user, event) {
     ['活跃用户', stats.activeUsers],
     ['总用户', stats.totalUsers],
     ['奖金池(元)', stats.bonusPool],
-    ['日活率', stats.dailyActiveRate],
+    ['日活率', `${stats.dailyActiveRatePct}%`],
     ['待审批任务', stats.pendingApproval]
   ]
-  const csv = rows.map(r => r.join(',')).join('\n')
+
+  // 追加最近 7 天任务完成趋势明细
+  if (Array.isArray(stats.taskTrend) && stats.taskTrend.length > 0) {
+    rows.push([])
+    rows.push(['日期', '完成任务数'])
+    stats.taskTrend.forEach(t => rows.push([t.label, t.value]))
+  }
+
+  const csv = rows.map(r => r.map(cell => csvCell(cell)).join(',')).join('\r\n')
+  const fileName = `enterprise-${type}-${new Date().toISOString().slice(0, 10)}.csv`
 
   return {
-    code: 0,
-    data: {
-      type,
-      stats,
-      csv,
-      note: '报表数据已生成，文件导出（Excel/PDF）将在后续版本接入云存储'
-    }
+    code: CODE.OK,
+    data: { type, stats, csv, fileName }
   }
+}
+
+/** CSV 单元格转义：包含逗号/引号/换行时用双引号包裹 */
+function csvCell (v) {
+  if (v === null || v === undefined) return ''
+  const s = String(v)
+  if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`
+  return s
 }

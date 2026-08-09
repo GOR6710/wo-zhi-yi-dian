@@ -2,6 +2,7 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
+const crypto = require('crypto')
 
 /**
  * auth 云函数 - 微信登录与用户体系
@@ -347,7 +348,8 @@ async function register(openid, event) {
     })
 
     const user = await finalizeUser(openid, { orgId: newOrgId, orgName: name, role: 'admin', isFounder: true, nickname, avatar })
-    return { code: 0, message: '企业创建成功', data: user }
+    const adminAccount = await provisionAdminAccount(openid, newOrgId)
+    return { code: 0, message: '企业创建成功', data: { ...user, adminAccount } }
   }
 
   // 加入已有企业
@@ -375,7 +377,58 @@ async function register(openid, event) {
   }
 
   const user = await finalizeUser(openid, { orgId, orgName: org.name, role: finalRole, isFounder, nickname, avatar })
-  return { code: 0, message: '加入成功', data: user }
+  const adminAccount = finalRole === 'admin' ? await provisionAdminAccount(openid, orgId) : null
+  return { code: 0, message: '加入成功', data: { ...user, adminAccount } }
+}
+
+// 为企业管理员（创始人 / 首个管理员）自动开通「企业后台」网页登录账号。
+// 注册即开户，返回初始凭据；若已开户则跳过，保证幂等、可重复注册不报错。
+// 账号数据写入 admin_accounts 集合，与 enterprise 云函数的 login 共用同一套
+// PBKDF2 参数（sha256 / 10万次 / 32字节），确保后台可用该账号密码登录。
+async function provisionAdminAccount(openid, orgId) {
+  if (!openid) return null
+
+  // 幂等：同一 openid 已存在登录账号则不重复创建
+  const { data: existing } = await db.collection('admin_accounts').where({ openid }).limit(1).get()
+  if (existing.length > 0) {
+    return { alreadyProvisioned: true, username: existing[0].username }
+  }
+
+  // 账号名：admin_ + 组织ID后6位；极小概率冲突时追加随机后缀
+  let username = `admin_${String(orgId || '').slice(-6)}`
+  const { data: clash } = await db.collection('admin_accounts').where({ username }).limit(1).get()
+  if (clash.length > 0) {
+    username = `admin_${String(orgId || '').slice(-4)}${crypto.randomBytes(1).toString('hex')}`
+  }
+
+  // 初始密码：12 位十六进制（含字母+数字，满足强度要求），强制首次登录修改
+  const initialPassword = crypto.randomBytes(6).toString('hex')
+  const { salt, hash, iterations } = hashAdminPassword(initialPassword)
+
+  await db.collection('admin_accounts').add({
+    data: {
+      username,
+      openid,
+      password_salt: salt,
+      password_hash: hash,
+      password_iterations: iterations,
+      status: 'active',
+      must_change_password: true,
+      failed_attempts: 0,
+      locked_until: null,
+      last_login_at: null,
+      source: 'register'
+    }
+  })
+
+  return { username, initialPassword, mustChangePassword: true }
+}
+
+// 与 enterprise/lib/auth.js 保持完全一致的 PBKDF2 参数，后台 login 才能校验通过
+function hashAdminPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex')
+  const hash = crypto.pbkdf2Sync(String(password), salt, 100000, 32, 'sha256').toString('hex')
+  return { salt, hash, iterations: 100000 }
 }
 
 // 搜索企业（引导页加入时使用）
@@ -410,7 +463,11 @@ async function getUserStats(openid) {
     { total: orgPendingApprovalCount }
   ] = await Promise.all([
     db.collection('tasks').where({ publisher_id: user._id }).count(),
-    db.collection('tasks').where({ claimer_id: user._id }).count(),
+    // V1.1 任务5：多人任务的认领者存在 claimers 数组里，需 or 命中，否则非首位认领者统计漏计
+    db.collection('tasks').where(_.or([
+      { claimer_id: user._id },
+      { 'claimers.user_id': user._id }
+    ])).count(),
     db.collection('tasks').where({ publisher_id: user._id, status: 'pending' }).count(),
     db.collection('achievements').where({ user_id: user._id }).count(),
     // V0.1.0 企业端统计字段

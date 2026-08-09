@@ -1,0 +1,9 @@
+{
+  "name": "invite",
+  "version": "1.0.0",
+  "description": "内测邀请码云函数（生成/校验/核销/禁用）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "^3.0.4"
+  }
+}

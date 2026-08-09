@@ -113,6 +113,20 @@
         "timeout": 20,
         "envVariables": {}
       }
+    },
+    {
+      "name": "developer",
+      "config": {
+        "timeout": 30,
+        "envVariables": {}
+      }
+    },
+    {
+      "name": "track",
+      "config": {
+        "timeout": 20,
+        "envVariables": {}
+      }
     }
   ]
 }
