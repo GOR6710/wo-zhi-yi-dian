@@ -59,6 +59,13 @@
         "file": "assets/xiaozhi-start.jpg",
         "style": "3D soft matte",
         "updatedAt": "2026-08-03"
+      },
+      {
+        "id": "image-008",
+        "name": "小值-悬浮背面",
+        "file": "assets/xiaozhi-float-side.jpg",
+        "style": "3D soft matte",
+        "updatedAt": "2026-08-06"
       }
     ],
     "threeDAssetArtifacts": [
@@ -1175,6 +1182,111 @@
         },
         "recordedAt": "2026-08-01T09:34:09.289Z",
         "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-tab-tasks",
+        "pageId": "page-tab-tasks",
+        "targetPageId": "page-tab-tasks",
+        "htmlSrc": "pages/tab-tasks.html",
+        "packetType": "ExistingEditPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/tab-tasks.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "trace-tab-pages-20260809",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-08-09T10:00:00.000Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-tab-growth",
+        "pageId": "page-tab-growth",
+        "targetPageId": "page-tab-growth",
+        "htmlSrc": "pages/tab-growth.html",
+        "packetType": "ExistingEditPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/tab-growth.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "trace-tab-pages-20260809",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-08-09T10:00:00.000Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-tab-circle",
+        "pageId": "page-tab-circle",
+        "targetPageId": "page-tab-circle",
+        "htmlSrc": "pages/tab-circle.html",
+        "packetType": "ExistingEditPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/tab-circle.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "trace-tab-pages-20260809",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-08-09T10:00:00.000Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-tab-achievements",
+        "pageId": "page-tab-achievements",
+        "targetPageId": "page-tab-achievements",
+        "htmlSrc": "pages/tab-achievements.html",
+        "packetType": "ExistingEditPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/tab-achievements.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "trace-tab-pages-20260809",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-08-09T10:00:00.000Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-tab-profile",
+        "pageId": "page-tab-profile",
+        "targetPageId": "page-tab-profile",
+        "htmlSrc": "pages/tab-profile.html",
+        "packetType": "ExistingEditPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/tab-profile.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "trace-tab-pages-20260809",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-08-09T10:00:00.000Z",
+        "source": "record-dispatch-completion.mjs"
       }
     ]
   },
@@ -1256,6 +1368,221 @@
       ],
       "miniProgramStyle": false,
       "mobileNavigationActiveKey": "none"
+    },
+    {
+      "nodeId": "page-xiaozhi-float-default",
+      "htmlSrc": "pages/xiaozhi-float-default.html",
+      "title": "悬浮助手 · 小值待机",
+      "viewportMode": "document-scroll",
+      "pageType": "showcase",
+      "businessScenario": "mini-program floating AI assistant default state",
+      "qualityRisks": [
+        "mobile-layout",
+        "interaction-state",
+        "mini-program-chrome"
+      ],
+      "miniProgramStyle": true,
+      "mobileNavigationActiveKey": "home",
+      "stateGroupId": "xiaozhi-float",
+      "stateRole": "base",
+      "visualNorthStar": "A draggable floating Xiao Zhi widget on a mini-program home screen, gently bobbing at the bottom-right corner, inviting tap with soft motion and friendly silhouette.",
+      "compositionPattern": "floating-widget-over-app-shell",
+      "continuityAnchors": [
+        "Same mini-program home shell as greeting state",
+        "Same floating widget shadow and bounce easing",
+        "Same purple brand gradient and lavender background",
+        "Same rounded friendly visual language as the IP"
+      ],
+      "imagePlan": [
+        {
+          "role": "floating-widget-default",
+          "file": "assets/xiaozhi-float-side.jpg",
+          "status": "generated"
+        }
+      ]
+    },
+    {
+      "nodeId": "page-xiaozhi-float-greeting",
+      "htmlSrc": "pages/xiaozhi-float-greeting.html",
+      "title": "悬浮助手 · 小值打招呼",
+      "viewportMode": "document-scroll",
+      "pageType": "showcase",
+      "businessScenario": "mini-program floating AI assistant greeting state",
+      "qualityRisks": [
+        "mobile-layout",
+        "interaction-state",
+        "mini-program-chrome"
+      ],
+      "miniProgramStyle": true,
+      "mobileNavigationActiveKey": "home",
+      "stateGroupId": "xiaozhi-float",
+      "stateRole": "derived",
+      "baseStatePageId": "page-xiaozhi-float-default",
+      "visualNorthStar": "Xiao Zhi turns to face the user frontally, waves hello, and a speech cloud appears above with a warm greeting and 'AI小值功能即将上线' teaser.",
+      "compositionPattern": "floating-widget-over-app-shell",
+      "continuityAnchors": [
+        "Same mini-program home shell as default state",
+        "Same floating widget shadow and bounce easing",
+        "Same purple brand gradient and lavender background",
+        "Same rounded friendly visual language as the IP"
+      ],
+      "imagePlan": [
+        {
+          "role": "floating-widget-greeting",
+          "file": "assets/xiaozhi-tripo-v2-render.webp",
+          "status": "reused"
+        }
+      ]
+    },
+    {
+      "nodeId": "page-tab-tasks",
+      "htmlSrc": "pages/tab-tasks.html",
+      "title": "小程序 · 任务",
+      "viewportMode": "document-scroll",
+      "pageType": "task-driven",
+      "businessScenario": "mini-program main tab - tasks with floating Xiao Zhi",
+      "qualityRisks": [
+        "mobile-layout",
+        "interaction-state",
+        "mini-program-chrome"
+      ],
+      "miniProgramStyle": true,
+      "mobileNavigationActiveKey": "tasks",
+      "visualNorthStar": "Main mini-program tasks tab with draggable floating Xiao Zhi widget at bottom-right, gently bobbing and ready to greet.",
+      "compositionPattern": "floating-widget-over-app-shell",
+      "continuityAnchors": [
+        "Same mini-program shell with bottom tab bar",
+        "Same floating widget shadow and bounce easing",
+        "Same purple brand gradient and lavender background",
+        "Same rounded friendly visual language as the IP"
+      ],
+      "imagePlan": [
+        {
+          "role": "floating-widget-default",
+          "file": "assets/xiaozhi-float-side.jpg",
+          "status": "reused"
+        }
+      ]
+    },
+    {
+      "nodeId": "page-tab-growth",
+      "htmlSrc": "pages/tab-growth.html",
+      "title": "小程序 · 成长",
+      "viewportMode": "document-scroll",
+      "pageType": "showcase",
+      "businessScenario": "mini-program main tab - growth with floating Xiao Zhi",
+      "qualityRisks": [
+        "mobile-layout",
+        "interaction-state",
+        "mini-program-chrome"
+      ],
+      "miniProgramStyle": true,
+      "mobileNavigationActiveKey": "growth",
+      "visualNorthStar": "Main mini-program growth tab with draggable floating Xiao Zhi widget at bottom-right, gently bobbing and ready to greet.",
+      "compositionPattern": "floating-widget-over-app-shell",
+      "continuityAnchors": [
+        "Same mini-program shell with bottom tab bar",
+        "Same floating widget shadow and bounce easing",
+        "Same purple brand gradient and lavender background",
+        "Same rounded friendly visual language as the IP"
+      ],
+      "imagePlan": [
+        {
+          "role": "floating-widget-default",
+          "file": "assets/xiaozhi-float-side.jpg",
+          "status": "reused"
+        }
+      ]
+    },
+    {
+      "nodeId": "page-tab-circle",
+      "htmlSrc": "pages/tab-circle.html",
+      "title": "小程序 · 值圈",
+      "viewportMode": "document-scroll",
+      "pageType": "showcase",
+      "businessScenario": "mini-program main tab - circle with floating Xiao Zhi",
+      "qualityRisks": [
+        "mobile-layout",
+        "interaction-state",
+        "mini-program-chrome"
+      ],
+      "miniProgramStyle": true,
+      "mobileNavigationActiveKey": "circle",
+      "visualNorthStar": "Main mini-program circle tab with draggable floating Xiao Zhi widget at bottom-right, gently bobbing and ready to greet.",
+      "compositionPattern": "floating-widget-over-app-shell",
+      "continuityAnchors": [
+        "Same mini-program shell with bottom tab bar",
+        "Same floating widget shadow and bounce easing",
+        "Same purple brand gradient and lavender background",
+        "Same rounded friendly visual language as the IP"
+      ],
+      "imagePlan": [
+        {
+          "role": "floating-widget-default",
+          "file": "assets/xiaozhi-float-side.jpg",
+          "status": "reused"
+        }
+      ]
+    },
+    {
+      "nodeId": "page-tab-achievements",
+      "htmlSrc": "pages/tab-achievements.html",
+      "title": "小程序 · 成就",
+      "viewportMode": "document-scroll",
+      "pageType": "showcase",
+      "businessScenario": "mini-program main tab - achievements with floating Xiao Zhi",
+      "qualityRisks": [
+        "mobile-layout",
+        "interaction-state",
+        "mini-program-chrome"
+      ],
+      "miniProgramStyle": true,
+      "mobileNavigationActiveKey": "achievements",
+      "visualNorthStar": "Main mini-program achievements tab with draggable floating Xiao Zhi widget at bottom-right, gently bobbing and ready to greet.",
+      "compositionPattern": "floating-widget-over-app-shell",
+      "continuityAnchors": [
+        "Same mini-program shell with bottom tab bar",
+        "Same floating widget shadow and bounce easing",
+        "Same purple brand gradient and lavender background",
+        "Same rounded friendly visual language as the IP"
+      ],
+      "imagePlan": [
+        {
+          "role": "floating-widget-default",
+          "file": "assets/xiaozhi-float-side.jpg",
+          "status": "reused"
+        }
+      ]
+    },
+    {
+      "nodeId": "page-tab-profile",
+      "htmlSrc": "pages/tab-profile.html",
+      "title": "小程序 · 我的",
+      "viewportMode": "document-scroll",
+      "pageType": "showcase",
+      "businessScenario": "mini-program main tab - profile with floating Xiao Zhi",
+      "qualityRisks": [
+        "mobile-layout",
+        "interaction-state",
+        "mini-program-chrome"
+      ],
+      "miniProgramStyle": true,
+      "mobileNavigationActiveKey": "profile",
+      "visualNorthStar": "Main mini-program profile tab with draggable floating Xiao Zhi widget at bottom-right, gently bobbing and ready to greet.",
+      "compositionPattern": "floating-widget-over-app-shell",
+      "continuityAnchors": [
+        "Same mini-program shell with bottom tab bar",
+        "Same floating widget shadow and bounce easing",
+        "Same purple brand gradient and lavender background",
+        "Same rounded friendly visual language as the IP"
+      ],
+      "imagePlan": [
+        {
+          "role": "floating-widget-default",
+          "file": "assets/xiaozhi-float-side.jpg",
+          "status": "reused"
+        }
+      ]
     }
   ],
   "skillProvenance": {

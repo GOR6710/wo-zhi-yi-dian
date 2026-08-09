@@ -8,7 +8,7 @@
       "createdAt": 1785378309000,
       "canvasData": {
         "x": 0,
-        "y": 1208,
+        "y": 839,
         "naturalSize": {
           "width": 1920,
           "height": 1920
@@ -26,7 +26,7 @@
       "createdAt": 1785378309000,
       "canvasData": {
         "x": 309,
-        "y": 1208,
+        "y": 839,
         "naturalSize": {
           "width": 1920,
           "height": 1920
@@ -44,7 +44,7 @@
       "createdAt": 1785378309000,
       "canvasData": {
         "x": 618,
-        "y": 1208,
+        "y": 839,
         "naturalSize": {
           "width": 1920,
           "height": 1920
@@ -62,7 +62,7 @@
       "createdAt": 1785378309000,
       "canvasData": {
         "x": 927,
-        "y": 1208,
+        "y": 839,
         "naturalSize": {
           "width": 1920,
           "height": 1920
@@ -80,7 +80,7 @@
       "createdAt": 1785378309000,
       "canvasData": {
         "x": 1236,
-        "y": 1208,
+        "y": 839,
         "naturalSize": {
           "width": 1920,
           "height": 1920
@@ -98,7 +98,7 @@
       "createdAt": 1785893400000,
       "canvasData": {
         "x": 1545,
-        "y": 1208,
+        "y": 839,
         "naturalSize": {
           "width": 512,
           "height": 512
@@ -116,7 +116,7 @@
       "createdAt": 1785895200000,
       "canvasData": {
         "x": 1854,
-        "y": 1208,
+        "y": 839,
         "naturalSize": {
           "width": 512,
           "height": 512
@@ -127,6 +127,24 @@
       }
     },
     {
+      "id": "image-008",
+      "title": "小值-悬浮背面",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1786024800000,
+      "canvasData": {
+        "x": 2163,
+        "y": 839,
+        "naturalSize": {
+          "width": 1920,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/xiaozhi-float-side.jpg"
+      }
+    },
+    {
       "id": "page-xiaozhi-3d-preview",
       "title": "小值 3D 预览 · Tripo 版",
       "type": "page",
@@ -134,14 +152,14 @@
       "createdAt": 1785893400000,
       "canvasData": {
         "x": 0,
-        "y": 858,
+        "y": 376,
         "group": 3,
         "layoutSnapshot": {
           "version": 1,
-          "contentHeight": 812,
+          "contentHeight": 24,
           "viewportWidth": 375,
-          "sourceHash": "fnv1a-31c9db0e",
-          "measuredAt": 1785808964356
+          "sourceHash": "fnv1a-2edf1967",
+          "measuredAt": 1786282393252
         }
       },
       "devMetadata": {
@@ -156,15 +174,15 @@
       "version": 1,
       "createdAt": 1785378309000,
       "canvasData": {
-        "x": 0,
-        "y": 0,
+        "x": 309,
+        "y": 376,
         "group": 1,
         "layoutSnapshot": {
           "version": 1,
           "contentHeight": 900,
           "viewportWidth": 375,
-          "sourceHash": "fnv1a-58fe6b5c",
-          "measuredAt": 1785596482478
+          "sourceHash": "fnv1a-9a5bb507",
+          "measuredAt": 1786024067378
         }
       },
       "devMetadata": {
@@ -179,8 +197,8 @@
       "version": 1,
       "createdAt": 1785378309000,
       "canvasData": {
-        "x": 309,
-        "y": 0,
+        "x": 618,
+        "y": 376,
         "group": 1,
         "layoutSnapshot": {
           "version": 1,
@@ -202,15 +220,15 @@
       "version": 1,
       "createdAt": 1785378309000,
       "canvasData": {
-        "x": 618,
-        "y": 0,
+        "x": 927,
+        "y": 376,
         "group": 1,
         "layoutSnapshot": {
           "version": 1,
           "contentHeight": 935,
           "viewportWidth": 375,
-          "sourceHash": "fnv1a-eb64fbd7",
-          "measuredAt": 1785596482478
+          "sourceHash": "fnv1a-054f5400",
+          "measuredAt": 1786024067378
         }
       },
       "devMetadata": {
@@ -225,15 +243,15 @@
       "version": 1,
       "createdAt": 1785378309000,
       "canvasData": {
-        "x": 927,
-        "y": 0,
+        "x": 1236,
+        "y": 376,
         "group": 1,
         "layoutSnapshot": {
           "version": 1,
           "contentHeight": 966,
           "viewportWidth": 375,
-          "sourceHash": "fnv1a-05f11823",
-          "measuredAt": 1785596482478
+          "sourceHash": "fnv1a-dfe4b16c",
+          "measuredAt": 1786024067378
         }
       },
       "devMetadata": {
@@ -248,8 +266,8 @@
       "version": 1,
       "createdAt": 1785378309000,
       "canvasData": {
-        "x": 1236,
-        "y": 0,
+        "x": 1545,
+        "y": 376,
         "group": 1,
         "layoutSnapshot": {
           "version": 1,
@@ -271,8 +289,8 @@
       "version": 1,
       "createdAt": 1785381000000,
       "canvasData": {
-        "x": 0,
-        "y": 395,
+        "x": 1854,
+        "y": 376,
         "group": 2,
         "layoutSnapshot": {
           "version": 1,
@@ -294,8 +312,8 @@
       "version": 1,
       "createdAt": 1785381000000,
       "canvasData": {
-        "x": 309,
-        "y": 395,
+        "x": 2163,
+        "y": 376,
         "group": 2,
         "layoutSnapshot": {
           "version": 1,
@@ -317,8 +335,8 @@
       "version": 1,
       "createdAt": 1785381000000,
       "canvasData": {
-        "x": 618,
-        "y": 395,
+        "x": 2472,
+        "y": 376,
         "group": 2,
         "layoutSnapshot": {
           "version": 1,
@@ -340,8 +358,8 @@
       "version": 1,
       "createdAt": 1785381000000,
       "canvasData": {
-        "x": 927,
-        "y": 395,
+        "x": 2781,
+        "y": 376,
         "group": 2,
         "layoutSnapshot": {
           "version": 1,
@@ -363,8 +381,8 @@
       "version": 1,
       "createdAt": 1785381000000,
       "canvasData": {
-        "x": 1236,
-        "y": 395,
+        "x": 3090,
+        "y": 376,
         "group": 2,
         "layoutSnapshot": {
           "version": 1,
@@ -376,6 +394,190 @@
       },
       "devMetadata": {
         "htmlSrc": "pages/note-create.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-xiaozhi-float-default",
+      "title": "悬浮助手 · 小值待机",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1786024800000,
+      "canvasData": {
+        "x": 509,
+        "y": 0,
+        "group": 4,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-b4ff70b4",
+          "measuredAt": 1786026033771
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/xiaozhi-float-default.html",
+        "interactions": [
+          {
+            "id": "float-widget-tap-to-greet",
+            "type": "tap",
+            "domId": "xiaozhi-float-trigger",
+            "targetPageId": "page-xiaozhi-float-greeting",
+            "description": "点击/轻触悬浮小值，切换到正面打招呼状态"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-xiaozhi-float-greeting",
+      "title": "悬浮助手 · 小值打招呼",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1786024800000,
+      "canvasData": {
+        "x": 200,
+        "y": 0,
+        "group": 4,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-25f2fe74",
+          "measuredAt": 1786026033771
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/xiaozhi-float-greeting.html",
+        "interactions": [
+          {
+            "id": "greeting-close-to-default",
+            "type": "tap",
+            "domId": "xiaozhi-greeting-close",
+            "targetPageId": "page-xiaozhi-float-default",
+            "description": "点击关闭按钮，回到待机悬浮状态"
+          },
+          {
+            "id": "greeting-backdrop-to-default",
+            "type": "tap",
+            "domId": "xiaozhi-greeting-backdrop",
+            "targetPageId": "page-xiaozhi-float-default",
+            "description": "点击遮罩背景，回到待机悬浮状态"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-tab-tasks",
+      "title": "小程序 · 任务",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1786269000000,
+      "canvasData": {
+        "x": 3399,
+        "y": 376,
+        "group": 5,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-f28c0ff0",
+          "measuredAt": 1786269625569
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/tab-tasks.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-tab-growth",
+      "title": "小程序 · 成长",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1786269000000,
+      "canvasData": {
+        "x": 3708,
+        "y": 376,
+        "group": 5,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-308f86fd",
+          "measuredAt": 1786269625569
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/tab-growth.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-tab-circle",
+      "title": "小程序 · 值圈",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1786269000000,
+      "canvasData": {
+        "x": 4017,
+        "y": 376,
+        "group": 5,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-0ee1e9da",
+          "measuredAt": 1786269625569
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/tab-circle.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-tab-achievements",
+      "title": "小程序 · 成就",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1786269000000,
+      "canvasData": {
+        "x": 4326,
+        "y": 376,
+        "group": 5,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-526d87f0",
+          "measuredAt": 1786269625569
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/tab-achievements.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-tab-profile",
+      "title": "小程序 · 我的",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1786269000000,
+      "canvasData": {
+        "x": 4635,
+        "y": 376,
+        "group": 5,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-1a142c02",
+          "measuredAt": 1786269625569
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/tab-profile.html",
         "interactions": []
       }
     }

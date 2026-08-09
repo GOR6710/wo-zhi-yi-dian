@@ -16,15 +16,29 @@
   },
   "operatingMode": "free-explore",
   "renderBlockingErrorCount": 0,
-  "softWarningCount": 5,
+  "softWarningCount": 19,
   "renderBlockingErrors": [],
   "errorSignatures": [],
   "softWarnings": [
+    "[html-head-style] tab-achievements.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
+    "[html-head-style] tab-circle.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
+    "[html-head-style] tab-growth.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
+    "[html-head-style] tab-profile.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
+    "[html-head-style] tab-tasks.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
+    "[html-head-style] xiaozhi-float-default.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
+    "[html-head-style] xiaozhi-float-greeting.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
     "[html-quality] colors_and_type.css: free-explore brand CSS must use one primary hue only; forbidden secondary/accent brand variables found (--brand-accent, --brand-accent-light, --brand-accent-dark, --brand-accent-red, --brand-accent-bg, --brand-accent-gradient, --btn-secondary, --btn-secondary-hover, --btn-secondary-shadow). Use --state-success/warning/error/info only for semantic states.",
     "[html-quality] colors_and_type.css: free-explore radius tokens must stay within the restrained 2/4/8/12/16px scale; oversized or forbidden radius tokens found (--brand-radius-xl: 24px). Do not use 20px+ radii unless the user explicitly requested large rounded shapes.",
     "[html-quality] colors_and_type.css: ordinary/static shadow tokens must keep every shadow alpha <= 0.05; deeper shadows are allowed only for floating-layer tokens such as modal/popover/dropdown/drawer/overlay (--btn-primary-shadow: rgba(249, 115, 22, 0.35), --btn-secondary-shadow: rgba(122, 87, 255, 0.35), --brand-shadow-2: 0 8px 24px -8px rgba(109, 74, 255, 0.15), --brand-shadow-3: 0 24px 60px -20px rgba(109, 74, 255, 0.25), --brand-shadow-accent: 0 6px 18px rgba(255, 71, 87, 0.45)).",
+    "[html-quality] tab-achievements.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] tab-circle.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] tab-growth.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] tab-profile.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] tab-tasks.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
     "[html-quality] xiaozhi-3d-preview.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
-    "[html-quality] xiaozhi-3d-preview.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states."
+    "[html-quality] xiaozhi-3d-preview.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] xiaozhi-float-default.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] xiaozhi-float-greeting.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states."
   ],
   "repairPlanHints": [
     {
@@ -43,14 +57,28 @@
   ],
   "repairActionTable": [],
   "errorCount": 0,
-  "warningCount": 5,
+  "warningCount": 19,
   "errors": [],
   "warnings": [
+    "[html-head-style] tab-achievements.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
+    "[html-head-style] tab-circle.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
+    "[html-head-style] tab-growth.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
+    "[html-head-style] tab-profile.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
+    "[html-head-style] tab-tasks.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
+    "[html-head-style] xiaozhi-float-default.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
+    "[html-head-style] xiaozhi-float-greeting.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
     "[html-quality] colors_and_type.css: free-explore brand CSS must use one primary hue only; forbidden secondary/accent brand variables found (--brand-accent, --brand-accent-light, --brand-accent-dark, --brand-accent-red, --brand-accent-bg, --brand-accent-gradient, --btn-secondary, --btn-secondary-hover, --btn-secondary-shadow). Use --state-success/warning/error/info only for semantic states.",
     "[html-quality] colors_and_type.css: free-explore radius tokens must stay within the restrained 2/4/8/12/16px scale; oversized or forbidden radius tokens found (--brand-radius-xl: 24px). Do not use 20px+ radii unless the user explicitly requested large rounded shapes.",
     "[html-quality] colors_and_type.css: ordinary/static shadow tokens must keep every shadow alpha <= 0.05; deeper shadows are allowed only for floating-layer tokens such as modal/popover/dropdown/drawer/overlay (--btn-primary-shadow: rgba(249, 115, 22, 0.35), --btn-secondary-shadow: rgba(122, 87, 255, 0.35), --brand-shadow-2: 0 8px 24px -8px rgba(109, 74, 255, 0.15), --brand-shadow-3: 0 24px 60px -20px rgba(109, 74, 255, 0.25), --brand-shadow-accent: 0 6px 18px rgba(255, 71, 87, 0.45)).",
+    "[html-quality] tab-achievements.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] tab-circle.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] tab-growth.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] tab-profile.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] tab-tasks.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
     "[html-quality] xiaozhi-3d-preview.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
-    "[html-quality] xiaozhi-3d-preview.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states."
+    "[html-quality] xiaozhi-3d-preview.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] xiaozhi-float-default.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] xiaozhi-float-greeting.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states."
   ],
   "validationRunDisciplineStatus": {
     "declared": true,
@@ -88,7 +116,7 @@
       "read_status": "ok"
     },
     "renderBlockingErrorCount": 0,
-    "softWarningCount": 5,
+    "softWarningCount": 19,
     "renderBlockingErrors": [],
     "repairActionTable": [],
     "nextCheck": {
@@ -105,9 +133,9 @@
     ]
   },
   "projectFileHashes": {
-    "project.design": "7aa69846f65bb707989e194152c8cdb94dacb4c3398f9aa290f35b35b2a24c71",
+    "project.design": "6b32b00fdb7f3c64de30dc70fcc42992d49bd408ab381093cf063162492bded0",
     "colors_and_type.css": "3504afb12f56541fb985cd88207f75eba3023f17b432eb7b399da392abefdf62",
-    "runtime-orchestration-summary.json": "bce5d59b2cf9916503d523be7b11a9f593b39d7a83e4985960922979b6f9dc31",
+    "runtime-orchestration-summary.json": "c6b5f77366f57400d1e89d9848cebd1b21d0214b8a718b6cc341e6fc65473ae7",
     "pages/checkin.html": "6cc559ffcf7968fa12cad5bee698d6143c9857207b60120efc9ebe4feafadb0d",
     "pages/growth.html": "529b9cb96ad7e88b01604ce9373e094967826fe23a2732b9bdf56b45e582a3d4",
     "pages/guide-ai.html": "f907488c7398c607586207ac72e5c078dd80f7c45d9b4f05a5636a7873461d82",
@@ -117,9 +145,17 @@
     "pages/note-create.html": "72213b6e4dbbd3f664a47e5e6380db90318c1cdf0b116c6b19b02d4fd0c17002",
     "pages/sprint.html": "f2829310d1fd66d33401df37e545d5c10d15d59adae2ac1c0298b72164f411f0",
     "pages/start.html": "0ca7154123953fdf27eed2c65bcdbe17eabbf654a2962f47c0dfc7c5b0fb8477",
+    "pages/tab-achievements.html": "5f6de0e96fd9dde161d4c572118316066f36a571cb7ea3190b15f74e380ecbca",
+    "pages/tab-circle.html": "3d12ea11bbc9368f2b0434ff88a86a5015b7f298966ead1bccbcc35bd585c2b4",
+    "pages/tab-growth.html": "2a693332c0d66346d2a14a2a257e8b458deea3c09b3c0f4fc4dd734deaccf033",
+    "pages/tab-profile.html": "b0ecaedf8be519f8bbbd53539b2e36ed8cb88156cc99145c4d140845b554dc95",
+    "pages/tab-tasks.html": "68b14b07ff15fed2c754e0e99a3a04bb22a6e0bc7548688045696ff5407c1c94",
     "pages/welcome.html": "3ffd7bbffdda6765cc92bcdd8b7758ffc4867d8182895c0227fcb0232c03cee4",
     "pages/xiaozhi-3d-preview.html": "bcb170434512927b14dbe8029ac37f21967f9032d8fed6bbea450194c054d476",
+    "pages/xiaozhi-float-default.html": "96f8588015d24e9c8bf6d832506a40109c61662c32c0f160cbf5ecde65d455c2",
+    "pages/xiaozhi-float-greeting.html": "cc2aada86728a1f6b603212288b0c70c038a5c5a88b0dfda5fb1b80b9c537c00",
     "assets/xiaozhi-checkin.jpg": "adddc47f57475a7ccb59c54f05bc80d64348ae604d0afe4cf59aeb7c0523f540",
+    "assets/xiaozhi-float-side.jpg": "ed852929396325bfa71d1b5696e7422f95cf210f242bb016e60447e3bafbebcd",
     "assets/xiaozhi-growth.jpg": "4c6a9c7b7b104ca705ed077e2b69cf9671cdd9b1933dcae1ecf749490e6f7bb9",
     "assets/xiaozhi-main.jpg": "a5105b51628e5ca9878a18850a38a3ae260b9af3d86fdc1fb56152012c79c8e6",
     "assets/xiaozhi-sprint.jpg": "e8bd5d88a41e829639c033345f2c0f47c011a98ab12330159b07a5bffdcd007b",
@@ -128,7 +164,7 @@
     "assets/xiaozhi-tripo-v2-render.webp": "bd657ba4b65f67d2d8f15cc237c7fab1138cd18a04441a4a7a9bb26771b2b761"
   },
   "designDir": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design",
-  "expectedPages": 11,
+  "expectedPages": null,
   "requireInteractions": null,
-  "checkedAt": "2026-08-04T03:19:14.895Z"
+  "checkedAt": "2026-08-09T09:59:20.284Z"
 }

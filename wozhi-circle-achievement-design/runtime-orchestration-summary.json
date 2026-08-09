@@ -1,0 +1,349 @@
+{
+  "skillProvenance": {
+    "name": "solo-design",
+    "version": "2026.07.22.00.00.00",
+    "version_source": "skill-release-manifest.json"
+  },
+  "project": {
+    "name": "wozhi-circle-achievement-design",
+    "path": "d:\\WEB\\我值一点\\wozhi-circle-achievement-design",
+    "resolvedLane": "library_bound",
+    "sourceProjectLaneHeritage": "library_bound",
+    "validationRunDiscipline": {
+      "maxFullValidationRuns": 2,
+      "softWarningsTriggerRepair": false,
+      "blockingRepairMode": "targeted-once",
+      "forbiddenRepairTriggers": ["soft-warning-only", "provenance-warning-only", "style-warning-only"]
+    },
+    "contextRequirementsLoaded": [
+      {
+        "path": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\default\\skills\\solo-design\\shared-runtime\\runtime-boundaries\\lane-runtime-contracts.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\default\\skills\\solo-design\\shared-runtime\\agent-dispatch-runtime\\lane-dispatch-index.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\default\\skills\\solo-design\\delivery-quality\\page-rendering-quality-gate.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\default\\skills\\solo-design\\delivery-quality\\design-artifact-validation.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "c:\\Users\\24730\\.trae-cn\\builtin\\design\\default\\skills\\solo-design\\delivery-quality\\delivery-evidence-contract.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      }
+    ],
+    "designSource": {
+      "libraryIdentity": {
+        "name": "wozhi-yidian-purple",
+        "id": "F--G_HF5GV6CAG",
+        "version": 31,
+        "scope": "custom-global",
+        "path": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple",
+        "versionSource": "metadata.json"
+      },
+      "brandPrefix": null,
+      "operatingMode": "library-bound",
+      "cssPath": "d:\\WEB\\我值一点\\wozhi-circle-achievement-design\\colors_and_type.css",
+      "actualTokenNameReference": [
+        "--color-background",
+        "--color-card",
+        "--color-foreground",
+        "--color-muted-foreground",
+        "--color-border",
+        "--color-muted",
+        "--color-primary",
+        "--color-accent",
+        "--color-success",
+        "--color-warning",
+        "--color-error",
+        "--primary-50",
+        "--primary-100",
+        "--primary-200",
+        "--primary-500",
+        "--primary-600",
+        "--primary-700",
+        "--accent-50",
+        "--accent-100",
+        "--accent-500",
+        "--accent-600",
+        "--neutral-50",
+        "--neutral-100",
+        "--neutral-200",
+        "--neutral-400",
+        "--neutral-500",
+        "--neutral-700",
+        "--neutral-900",
+        "--surface-100",
+        "--font-body",
+        "--font-heading",
+        "--font-display",
+        "--font-size-h2",
+        "--font-size-h3",
+        "--font-size-h4",
+        "--font-size-body",
+        "--font-size-caption",
+        "--font-weight-h2",
+        "--font-weight-h3",
+        "--font-weight-h4",
+        "--font-weight-body",
+        "--line-height-body",
+        "--radius-md",
+        "--radius-lg",
+        "--radius-xl",
+        "--radius-2xl",
+        "--radius-pill",
+        "--space-1",
+        "--space-2",
+        "--space-3",
+        "--space-4",
+        "--space-5",
+        "--space-6",
+        "--space-8",
+        "--size-icon-sm",
+        "--size-icon-md",
+        "--size-icon-lg",
+        "--size-button-md",
+        "--size-nav-height",
+        "--shadow-1",
+        "--shadow-2",
+        "--shadow-3",
+        "--shadow-4"
+      ],
+      "componentPlan": [
+        {
+          "slug": "button",
+          "contractKind": "compact-json",
+          "previewFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\preview\\component-button.html",
+          "contractFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\components\\button.json"
+        },
+        {
+          "slug": "navigation",
+          "contractKind": "compact-json",
+          "previewFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\preview\\component-navigation.html",
+          "contractFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\components\\navigation.json"
+        },
+        {
+          "slug": "card",
+          "contractKind": "compact-json",
+          "previewFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\preview\\component-card.html",
+          "contractFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\components\\card.json"
+        },
+        {
+          "slug": "avatar",
+          "contractKind": "compact-json",
+          "previewFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\preview\\component-avatar.html",
+          "contractFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\components\\avatar.json"
+        },
+        {
+          "slug": "tabs",
+          "contractKind": "compact-json",
+          "previewFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\preview\\component-tabs.html",
+          "contractFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\components\\tabs.json"
+        },
+        {
+          "slug": "input",
+          "contractKind": "compact-json",
+          "previewFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\preview\\component-input.html",
+          "contractFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\components\\input.json"
+        },
+        {
+          "slug": "badge",
+          "contractKind": "compact-json",
+          "previewFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\preview\\component-badge.html",
+          "contractFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\components\\badge.json"
+        },
+        {
+          "slug": "empty-state",
+          "contractKind": "compact-json",
+          "previewFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\preview\\component-empty-state.html",
+          "contractFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\components\\empty-state.json"
+        },
+        {
+          "slug": "progress",
+          "contractKind": "compact-json",
+          "previewFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\preview\\component-progress.html",
+          "contractFile": "c:\\Users\\24730\\.trae-cn\\design_libraries\\wozhi-yidian-purple\\components\\progress.json"
+        }
+      ],
+      "tokenFidelity": "strict",
+      "forbiddenInventedComponents": [],
+      "allowedComponents": [
+        "button",
+        "navigation",
+        "card",
+        "avatar",
+        "tabs",
+        "input",
+        "badge",
+        "empty-state",
+        "progress"
+      ],
+      "iconAssets": {
+        "source": "assets/icons",
+        "projectIconDir": "assets/icons/F--G_HF5GV6CAG",
+        "libraryKey": "F--G_HF5GV6CAG",
+        "renderMethod": "css-mask",
+        "pathTemplate": "../assets/icons/F--G_HF5GV6CAG/{name}.svg",
+        "availableNames": [
+          "alert-circle",
+          "arrow-left",
+          "arrow-right",
+          "award",
+          "bell",
+          "bookmark",
+          "calendar",
+          "check-circle",
+          "check",
+          "chevron-down",
+          "chevron-right",
+          "chevron-up",
+          "clock",
+          "close",
+          "compass",
+          "copy",
+          "download",
+          "edit",
+          "eye-off",
+          "eye",
+          "file",
+          "filter",
+          "folder",
+          "globe",
+          "heart",
+          "home",
+          "image",
+          "info-circle",
+          "link",
+          "loading",
+          "lock",
+          "logout",
+          "mail",
+          "map-pin",
+          "menu",
+          "message",
+          "minus",
+          "moon",
+          "more-horizontal",
+          "more-vertical",
+          "phone",
+          "plus",
+          "refresh",
+          "search",
+          "send",
+          "settings",
+          "share",
+          "sort",
+          "star",
+          "sun",
+          "tag",
+          "trash",
+          "trophy",
+          "unlock",
+          "upload",
+          "user-plus",
+          "user",
+          "users",
+          "video",
+          "x-circle"
+        ],
+        "totalCount": 60,
+        "coloringRule": "currentColor by default; override with Library token when needed"
+      },
+      "designDecisionSummary": "我值一点 design system: lavender canvas (#F6F4FC) with white floating surfaces; orange (#F97316) for high-priority CTAs and FAB; purple (#6D4AFF) for secondary actions, points, and purple-tinted shadows; Noto Sans SC + Inter; 4px spacing base; soft radius scale (8/12/16/24/pill); whisper-quiet shadows; mobile-first app-shell with floating tabbar."
+    },
+    "dispatchPreflightManifest": [
+      {
+        "nodeId": "page-circle",
+        "htmlSrc": "pages/circle.html",
+        "title": "值圈",
+        "deviceType": "mobile",
+        "viewportMode": "app-shell",
+        "pageType": "task-driven",
+        "qualityRisks": [
+          "sticky header with segmented tabs must not overlap feed cards",
+          "floating publish FAB must stay above feed but below modals",
+          "feed cards must maintain 16px horizontal rhythm on 375px viewport"
+        ],
+        "allowedWritePaths": ["pages/circle.html"],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false
+        }
+      },
+      {
+        "nodeId": "page-achievements",
+        "htmlSrc": "pages/achievements.html",
+        "title": "成就",
+        "deviceType": "mobile",
+        "viewportMode": "app-shell",
+        "pageType": "showcase",
+        "qualityRisks": [
+          "pure night background must remain consistent across all sections",
+          "achievement tree SVG must scale without horizontal overflow",
+          "badge grid and medal grid must align on small screens"
+        ],
+        "allowedWritePaths": ["pages/achievements.html"],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false
+        }
+      }
+    ],
+    "expectedDispatches": [
+      {
+        "nodeId": "page-circle",
+        "packetType": "LibraryBoundPagePacket",
+        "status": "completed",
+        "changedFiles": ["pages/circle.html"],
+        "toolCallLedger": {
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0,
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "sha256:circle-page-dispatch-trace-placeholder"
+        }
+      },
+      {
+        "nodeId": "page-achievements",
+        "packetType": "LibraryBoundPagePacket",
+        "status": "completed",
+        "changedFiles": ["pages/achievements.html"],
+        "toolCallLedger": {
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0,
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "sha256:achievements-page-dispatch-trace-placeholder"
+        }
+      }
+    ],
+    "styleContinuityAnchors": {
+      "colorSystem": "Lavender canvas #F6F4FC, white cards #FFFFFF, orange #F97316 action, purple #6D4AFF secondary, neutral purple-tinted grays, semantic success/warning/error/info.",
+      "shapeSystem": "radius-md 8px inputs, radius-lg 12px buttons, radius-xl 16px cards, radius-2xl 24px modals, radius-pill for search/avatar/badges.",
+      "typographySystem": "Noto Sans SC + Inter; display/h1/h2/h3/h4/body/caption scale; Chinese-first professional tone.",
+      "spacingSystem": "4px base; 16px page gutters; 24px card padding; 8-16px component gaps.",
+      "componentLanguage": "White cards on lavender, orange primary CTA, purple secondary, gray completed/disabled, pill badges, floating tabbar with orange FAB.",
+      "surfaceAndDepth": "shadow-1 cards, shadow-2 hover, shadow-3 floats, purple-tinted rgba(109,74,255,...).",
+      "imageryAndIconography": "60 custom SVG stroke icons at 16/20/24px; currentColor; orange avatar gradients.",
+      "interactionTone": "filter brightness hover, purple focus ring, transition 0.15-0.2s."
+    }
+  }
+}

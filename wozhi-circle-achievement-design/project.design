@@ -1,0 +1,162 @@
+{
+  "data": [
+    {
+      "id": "page-circle",
+      "title": "值圈",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1786268341000,
+      "canvasData": {
+        "x": 0,
+        "y": 0,
+        "group": 1,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 1627,
+          "viewportWidth": 1440,
+          "sourceHash": "fnv1a-b6d297a0",
+          "measuredAt": 1786281903382
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/circle.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-achievements",
+      "title": "成就",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1786268341000,
+      "canvasData": {
+        "x": 0,
+        "y": 377,
+        "group": 2,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 1643,
+          "viewportWidth": 1440,
+          "sourceHash": "fnv1a-bc129d1d",
+          "measuredAt": 1786281903382
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/achievements.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "image-001",
+      "title": "placeholder-a",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1786268341000,
+      "canvasData": {
+        "x": 0,
+        "y": 754,
+        "naturalSize": {
+          "width": 112,
+          "height": 112
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/placeholder-a.svg"
+      }
+    },
+    {
+      "id": "image-002",
+      "title": "placeholder-b",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1786268341000,
+      "canvasData": {
+        "x": 620,
+        "y": 754,
+        "naturalSize": {
+          "width": 112,
+          "height": 112
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/placeholder-b.svg"
+      }
+    },
+    {
+      "id": "image-003",
+      "title": "placeholder-c",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1786268341000,
+      "canvasData": {
+        "x": 1240,
+        "y": 754,
+        "naturalSize": {
+          "width": 112,
+          "height": 112
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/placeholder-c.svg"
+      }
+    },
+    {
+      "id": "image-004",
+      "title": "placeholder-1",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1786268341000,
+      "canvasData": {
+        "x": 1860,
+        "y": 754,
+        "naturalSize": {
+          "width": 112,
+          "height": 112
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/placeholder-1.svg"
+      }
+    },
+    {
+      "id": "image-005",
+      "title": "placeholder-2",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1786268341000,
+      "canvasData": {
+        "x": 2480,
+        "y": 754,
+        "naturalSize": {
+          "width": 112,
+          "height": 112
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/placeholder-2.svg"
+      }
+    },
+    {
+      "id": "image-006",
+      "title": "placeholder-x",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1786268341000,
+      "canvasData": {
+        "x": 3100,
+        "y": 754,
+        "naturalSize": {
+          "width": 112,
+          "height": 112
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/placeholder-x.svg"
+      }
+    }
+  ],
+  "config": {
+    "autoLayout": true,
+    "deviceType": "desktop"
+  }
+}
