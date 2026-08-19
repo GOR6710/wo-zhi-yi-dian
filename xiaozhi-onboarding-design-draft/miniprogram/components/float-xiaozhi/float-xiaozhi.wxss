@@ -1,0 +1,189 @@
+/* 悬浮小值 · 微信小程序组件样式 */
+
+.float-root {
+  position: relative;
+  z-index: 100;
+}
+
+/* 遮罩背景 */
+.greeting-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(30, 26, 46, 0.35);
+  z-index: 90;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.greeting-backdrop.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* 悬浮按钮容器 */
+.float-widget {
+  position: fixed;
+  right: 16rpx;
+  bottom: 160rpx;
+  width: 192rpx;
+  height: 192rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-sizing: border-box;
+}
+
+/* 小值头像 */
+.float-visual {
+  width: 144rpx;
+  height: 144rpx;
+  border-radius: 50%;
+  box-shadow: 0 8rpx 24rpx -8rpx rgba(109, 74, 255, 0.15),
+              0 24rpx 60rpx -20rpx rgba(109, 74, 255, 0.25);
+  background-color: #f1ecff;
+}
+
+/* 待机浮动动画 */
+.float-visual.bob {
+  animation: float-bob 2s ease-in-out infinite;
+}
+
+/* 打招呼挥手动画 */
+.float-visual.wave {
+  animation: wave-hand 1.2s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+/* 红点提示 */
+.hint-dot {
+  position: absolute;
+  top: 16rpx;
+  right: 16rpx;
+  width: 28rpx;
+  height: 28rpx;
+  border-radius: 50%;
+  background: #f97316;
+  border: 4rpx solid #ffffff;
+  opacity: 0;
+  transform: scale(1);
+}
+
+.float-widget.has-hint .hint-dot {
+  opacity: 1;
+  animation: hint-pulse 1.6s ease-out infinite;
+}
+
+/* 对话云朵 */
+.speech-cloud {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 20rpx);
+  transform: translateX(-50%);
+  min-width: 360rpx;
+  max-width: 480rpx;
+  background: #ffffff;
+  border-radius: 32rpx;
+  padding: 24rpx 32rpx;
+  box-shadow: 0 8rpx 24rpx -8rpx rgba(109, 74, 255, 0.15),
+              0 24rpx 60rpx -20rpx rgba(109, 74, 255, 0.25);
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  z-index: 101;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+  box-sizing: border-box;
+}
+
+.float-widget.greeting-state .speech-cloud {
+  opacity: 1;
+  visibility: visible;
+}
+
+.speech-cloud-tail {
+  position: absolute;
+  left: 50%;
+  bottom: -16rpx;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 16rpx solid transparent;
+  border-right: 16rpx solid transparent;
+  border-top: 20rpx solid #ffffff;
+}
+
+.speech-cloud-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  flex: 1;
+}
+
+.speech-cloud-greeting {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1e1a2e;
+  line-height: 1.4;
+}
+
+.speech-cloud-teaser {
+  font-size: 24rpx;
+  color: #6d4aff;
+  line-height: 1.4;
+}
+
+.speech-cloud-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: transparent;
+  color: #9e8fba;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.speech-cloud-close:active {
+  background: #f1ecff;
+  color: #6d4aff;
+}
+
+.close-icon {
+  font-size: 32rpx;
+  line-height: 1;
+}
+
+/* 打招呼居中态 */
+.float-widget.greeting-state {
+  left: 50% !important;
+  top: 58%;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%);
+}
+
+@keyframes float-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12rpx); }
+}
+
+@keyframes wave-hand {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(8deg); }
+}
+
+@keyframes hint-pulse {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(2.2); opacity: 0; }
+}

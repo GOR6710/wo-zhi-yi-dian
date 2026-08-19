@@ -1,0 +1,236 @@
+[
+  {
+    "_id": "ff712f126a449014002bfcc774886dcb",
+    "update": {
+      "pointsByOrg": {
+        "9c31a5d76a6e0a9d007b5da67de58517": {
+          "balance": 80,
+          "history": [
+            {
+              "amount": 80,
+              "earnedAt": null,
+              "expiresAt": null,
+              "spent": 0,
+              "migrated": true
+            }
+          ]
+        }
+      },
+      "zhiScore": 100,
+      "zhiScoreMeta": {
+        "consecutiveZeroWeeks": 0,
+        "lastUpdate": null,
+        "weekDim": {}
+      },
+      "level": 2,
+      "title": "种子·Lv.2"
+    }
+  },
+  {
+    "_id": "032ada316a4ba9ec0072647131772624",
+    "update": {
+      "pointsByOrg": {
+        "928b4f006a43634d001034dc30c105a0": {
+          "balance": 0,
+          "history": []
+        }
+      },
+      "zhiScore": 100,
+      "zhiScoreMeta": {
+        "consecutiveZeroWeeks": 0,
+        "lastUpdate": null,
+        "weekDim": {}
+      },
+      "level": 1,
+      "title": "种子·Lv.1"
+    }
+  },
+  {
+    "_id": "99ee22d26a4ba9ec00745fd84fc0661b",
+    "update": {
+      "pointsByOrg": {
+        "928b4f006a43634d001034dc30c105a0": {
+          "balance": 0,
+          "history": []
+        }
+      },
+      "zhiScore": 100,
+      "zhiScoreMeta": {
+        "consecutiveZeroWeeks": 0,
+        "lastUpdate": null,
+        "weekDim": {}
+      },
+      "level": 1,
+      "title": "种子·Lv.1"
+    }
+  },
+  {
+    "_id": "032ada316a4ba9ec0072647770aa30ce",
+    "update": {
+      "pointsByOrg": {
+        "928b4f006a43634d001034dc30c105a0": {
+          "balance": 0,
+          "history": []
+        }
+      },
+      "zhiScore": 100,
+      "zhiScoreMeta": {
+        "consecutiveZeroWeeks": 0,
+        "lastUpdate": null,
+        "weekDim": {}
+      },
+      "level": 1,
+      "title": "种子·Lv.1"
+    }
+  },
+  {
+    "_id": "032ada316a4ba9ec007264fb1d8a622e",
+    "update": {
+      "pointsByOrg": {
+        "928b4f006a43634d001034dc30c105a0": {
+          "balance": 0,
+          "history": []
+        }
+      },
+      "zhiScore": 100,
+      "zhiScoreMeta": {
+        "consecutiveZeroWeeks": 0,
+        "lastUpdate": null,
+        "weekDim": {}
+      },
+      "level": 1,
+      "title": "种子·Lv.1"
+    }
+  },
+  {
+    "_id": "032ada316a5083ea0060c0e32ff13242",
+    "update": {
+      "pointsByOrg": {
+        "928b4f006a43634d001034dc30c105a0": {
+          "balance": 0,
+          "history": []
+        }
+      },
+      "zhiScore": 100,
+      "zhiScoreMeta": {
+        "consecutiveZeroWeeks": 0,
+        "lastUpdate": null,
+        "weekDim": {}
+      },
+      "level": 1,
+      "title": "种子·Lv.1"
+    }
+  },
+  {
+    "_id": "786aa83e6a5083ea0060c0e32ff13242",
+    "update": {
+      "pointsByOrg": {
+        "928b4f006a43634d001034dc30c105a0": {
+          "balance": 5,
+          "history": [
+            {
+              "amount": 5,
+              "earnedAt": null,
+              "expiresAt": null,
+              "spent": 0,
+              "migrated": true
+            }
+          ]
+        }
+      },
+      "zhiScore": 100,
+      "zhiScoreMeta": {
+        "consecutiveZeroWeeks": 0,
+        "lastUpdate": null,
+        "weekDim": {}
+      },
+      "level": 1,
+      "title": "种子·Lv.1"
+    }
+  },
+  {
+    "_id": "786aa83e6a5088570061ecdd610f8bba",
+    "update": {
+      "pointsByOrg": {
+        "928b4f006a43634d001034dc30c105a0": {
+          "balance": 0,
+          "history": []
+        }
+      },
+      "zhiScore": 100,
+      "zhiScoreMeta": {
+        "consecutiveZeroWeeks": 0,
+        "lastUpdate": null,
+        "weekDim": {}
+      },
+      "level": 1,
+      "title": "种子·Lv.1"
+    }
+  },
+  {
+    "_id": "9c31a5d76a7056fb0092909911a6c02a",
+    "update": {
+      "zhiScore": 100,
+      "zhiScoreMeta": {
+        "consecutiveZeroWeeks": 0,
+        "lastUpdate": null,
+        "weekDim": {}
+      },
+      "level": 1,
+      "title": "种子·Lv.1"
+    }
+  },
+  {
+    "_id": "6d758f346a705c3c00afa6874890d2c4",
+    "update": {
+      "zhiScore": 100,
+      "zhiScoreMeta": {
+        "consecutiveZeroWeeks": 0,
+        "lastUpdate": null,
+        "weekDim": {}
+      },
+      "level": 1,
+      "title": "种子·Lv.1"
+    }
+  },
+  {
+    "_id": "53d569bd6a709fb901111f6419ae3948",
+    "update": {
+      "pointsByOrg": {
+        "9c31a5d76a6e0a9d007b5da67de58517": {
+          "balance": 25,
+          "history": [
+            {
+              "amount": 25,
+              "earnedAt": null,
+              "expiresAt": null,
+              "spent": 0,
+              "migrated": true
+            }
+          ]
+        }
+      },
+      "zhiScore": 100,
+      "zhiScoreMeta": {
+        "consecutiveZeroWeeks": 0,
+        "lastUpdate": null,
+        "weekDim": {}
+      },
+      "level": 1,
+      "title": "种子·Lv.1"
+    }
+  },
+  {
+    "_id": "developer_admin",
+    "update": {
+      "zhiScore": 100,
+      "zhiScoreMeta": {
+        "consecutiveZeroWeeks": 0,
+        "lastUpdate": null,
+        "weekDim": {}
+      },
+      "level": 1,
+      "title": "种子·Lv.1"
+    }
+  }
+]

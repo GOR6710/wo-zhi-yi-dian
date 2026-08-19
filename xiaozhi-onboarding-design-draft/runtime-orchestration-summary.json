@@ -1,0 +1,443 @@
+{
+  "project": {
+    "resolvedLane": "redesign_duplicate_project",
+    "deviceType": "mobile",
+    "intentProfile": {
+      "caseFamily": "redesign_duplicate_project",
+      "routingReason": "Existing project xiaozhi-onboarding-design. User wants to redesign onboarding pages so the IP character 'Xiao Zhi' blends into each page scene instead of appearing as a separate floating image.",
+      "operatingMode": "redesign-draft",
+      "sourceType": "user_request"
+    },
+    "sourceProjectLaneHeritage": {
+      "sourceLane": "free_exploration",
+      "sourceProjectPath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design",
+      "inheritedConstraints": [
+        "Purple brand color #6D4AFF as primary hue",
+        "IP character 'Xiao Zhi' as visual companion",
+        "Mobile-first 375px container design",
+        "Consistent card/surface treatment",
+        "Onboarding flow sequence: welcome → checkin → sprint → growth → start"
+      ]
+    },
+    "redesignAudit": {
+      "primaryIssue": "Xiao Zhi appears as a separate centered image element rather than being integrated into each page's scene/atmosphere.",
+      "fixPriority": [
+        "scene composition",
+        "layout integration",
+        "background continuity",
+        "motion harmony"
+      ],
+      "preserve": [
+        "business copy",
+        "purple brand color #6D4AFF",
+        "onboarding flow sequence",
+        "data-dom-id interactions",
+        "existing Xiao Zhi 3D IP character identity"
+      ],
+      "change": [
+        "hero image becomes full-bleed scene background",
+        "text/content floats within the scene rather than below a boxed image",
+        "page background color matches scene atmosphere",
+        "Xiao Zhi positioned organically per page theme"
+      ],
+      "risk": "do not break existing domIds; maintain mobile-first 375px container readability"
+    },
+    "graphicStrategyGate": "bitmap-first",
+    "bitmapFirstAllowed": true,
+    "layoutStaticRequired": false,
+    "textCriticality": "low",
+    "copyDensity": "short",
+    "graphicStrategyRoutingReason": "Scene-based onboarding pages require cohesive hero/atmosphere imagery where Xiao Zhi is part of the environment.",
+    "draftProjectPath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design-draft",
+    "sourceProjectPath": "d:\\WEB\\我值一点\\xiaozhi-onboarding-design",
+    "imageAssets": [
+      {
+        "id": "image-009",
+        "name": "小值场景-欢迎",
+        "file": "assets/xiaozhi-scene-welcome.jpg",
+        "style": "3D soft matte scene",
+        "updatedAt": "2026-08-12"
+      },
+      {
+        "id": "image-010",
+        "name": "小值场景-打卡",
+        "file": "assets/xiaozhi-scene-checkin.jpg",
+        "style": "3D soft matte scene",
+        "updatedAt": "2026-08-12"
+      },
+      {
+        "id": "image-011",
+        "name": "小值场景-冲刺",
+        "file": "assets/xiaozhi-scene-sprint.jpg",
+        "style": "3D soft matte scene",
+        "updatedAt": "2026-08-12"
+      },
+      {
+        "id": "image-012",
+        "name": "小值场景-成长",
+        "file": "assets/xiaozhi-scene-growth.jpg",
+        "style": "3D soft matte scene",
+        "updatedAt": "2026-08-12"
+      },
+      {
+        "id": "image-013",
+        "name": "小值场景-出发",
+        "file": "assets/xiaozhi-scene-start.jpg",
+        "style": "3D soft matte scene",
+        "updatedAt": "2026-08-12"
+      }
+    ],
+    "selectedIntentWorkflowRead": true,
+    "contextRequirementsLoaded": [
+      {
+        "path": "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "delivery-quality/page-rendering-quality-gate.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "delivery-quality/design-artifact-validation.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "delivery-quality/delivery-evidence-contract.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "visual-experience/visual-experience-guidelines.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "intent-workflows/intent-project-mutation/redesign-project-ui.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "intent-workflows/intent-project-mutation/redesign-dispatch-contract.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "intent-workflows/intent-project-mutation/redesign-page-runtime.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      }
+    ],
+    "contextReadScope": {
+      "mainAgent": {
+        "forbiddenReads": [
+          "other intent-workflows/**",
+          "Sub-Agent implementation files before dispatch"
+        ]
+      },
+      "pageSubAgent": {
+        "allowedReads": [
+          "current lane page runtime guide",
+          "current lane dispatch contract excerpt",
+          "current Page Packet",
+          "supplementaryReads[] only"
+        ],
+        "forbiddenReads": [
+          "SKILL.md full re-read",
+          "other intent-workflows/**",
+          "full runtime-orchestration-summary.json unless explicitly sliced"
+        ]
+      }
+    },
+    "cssPreflightEvidence": {
+      "applies": true,
+      "status": "inherited",
+      "brandPrefix": "brand",
+      "sourceCss": "colors_and_type.css"
+    },
+    "styleContinuityAnchors": [
+      "Purple brand color #6D4AFF as primary hue across all pages",
+      "IP character 'Xiao Zhi' as visual companion on every page",
+      "Mobile-first 375px container",
+      "Scene-based full-bleed hero integration",
+      "Rounded, friendly design language matching the IP character tone"
+    ],
+    "defaultDeliverableVisibility": {
+      "applies": true,
+      "requiredVisibleRegions": [
+        {
+          "htmlSrc": "pages/welcome.html",
+          "selector": "#hero-xiaozhi",
+          "label": "IP character integrated into welcome scene",
+          "source": "user requirement"
+        },
+        {
+          "htmlSrc": "pages/checkin.html",
+          "selector": "#checkin-guide",
+          "label": "checkin feature explanation integrated with scene",
+          "source": "user requirement"
+        },
+        {
+          "htmlSrc": "pages/sprint.html",
+          "selector": "#sprint-guide",
+          "label": "task sprint feature explanation integrated with scene",
+          "source": "user requirement"
+        },
+        {
+          "htmlSrc": "pages/growth.html",
+          "selector": "#growth-guide",
+          "label": "growth radar feature explanation integrated with scene",
+          "source": "user requirement"
+        },
+        {
+          "htmlSrc": "pages/start.html",
+          "selector": "#start-cta",
+          "label": "start using button integrated with scene",
+          "source": "user requirement"
+        }
+      ],
+      "hiddenAllowed": []
+    },
+    "validationRunDiscipline": {
+      "maxFullValidationRuns": 2,
+      "softWarningsTriggerRepair": false,
+      "blockingRepairMode": "targeted-once",
+      "forbiddenRepairTriggers": [
+        "soft-warning-only",
+        "provenance-warning-only",
+        "style-warning-only"
+      ]
+    },
+    "lowValueCallWatchdog": {
+      "applies": true,
+      "noProgressSignals": [
+        "no_tool_call",
+        "no_artifact_diff",
+        "no_structured_decision"
+      ],
+      "noProgressNextAction": "enter_readiness_or_blocked_summary"
+    },
+    "dispatchPreflightManifest": [
+      {
+        "nodeId": "page-welcome",
+        "packetType": "RedesignPagePacket",
+        "pageRuntimeGuide": "intent-workflows/intent-project-mutation/redesign-page-runtime.md",
+        "dispatchContract": "intent-workflows/intent-project-mutation/redesign-dispatch-contract.md",
+        "htmlSrc": "pages/welcome.html",
+        "title": "欢迎页 · 小值初见",
+        "sceneAsset": "assets/xiaozhi-scene-welcome.jpg",
+        "allowedWritePaths": [
+          "pages/welcome.html"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "imagesGeneratedBySubAgent": false
+        }
+      },
+      {
+        "nodeId": "page-checkin",
+        "packetType": "RedesignPagePacket",
+        "pageRuntimeGuide": "intent-workflows/intent-project-mutation/redesign-page-runtime.md",
+        "dispatchContract": "intent-workflows/intent-project-mutation/redesign-dispatch-contract.md",
+        "htmlSrc": "pages/checkin.html",
+        "title": "打卡引导 · 小值陪你打卡",
+        "sceneAsset": "assets/xiaozhi-scene-checkin.jpg",
+        "allowedWritePaths": [
+          "pages/checkin.html"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "imagesGeneratedBySubAgent": false
+        }
+      },
+      {
+        "nodeId": "page-sprint",
+        "packetType": "RedesignPagePacket",
+        "pageRuntimeGuide": "intent-workflows/intent-project-mutation/redesign-page-runtime.md",
+        "dispatchContract": "intent-workflows/intent-project-mutation/redesign-dispatch-contract.md",
+        "htmlSrc": "pages/sprint.html",
+        "title": "任务引导 · 小值陪你冲刺",
+        "sceneAsset": "assets/xiaozhi-scene-sprint.jpg",
+        "allowedWritePaths": [
+          "pages/sprint.html"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "imagesGeneratedBySubAgent": false
+        }
+      },
+      {
+        "nodeId": "page-growth",
+        "packetType": "RedesignPagePacket",
+        "pageRuntimeGuide": "intent-workflows/intent-project-mutation/redesign-page-runtime.md",
+        "dispatchContract": "intent-workflows/intent-project-mutation/redesign-dispatch-contract.md",
+        "htmlSrc": "pages/growth.html",
+        "title": "成长引导 · 小值陪你看见成长",
+        "sceneAsset": "assets/xiaozhi-scene-growth.jpg",
+        "allowedWritePaths": [
+          "pages/growth.html"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "imagesGeneratedBySubAgent": false
+        }
+      },
+      {
+        "nodeId": "page-start",
+        "packetType": "RedesignPagePacket",
+        "pageRuntimeGuide": "intent-workflows/intent-project-mutation/redesign-page-runtime.md",
+        "dispatchContract": "intent-workflows/intent-project-mutation/redesign-dispatch-contract.md",
+        "htmlSrc": "pages/start.html",
+        "title": "出发页 · 一起出发吧",
+        "sceneAsset": "assets/xiaozhi-scene-start.jpg",
+        "allowedWritePaths": [
+          "pages/start.html"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "imagesGeneratedBySubAgent": false
+        }
+      }
+    ],
+    "expectedDispatches": [
+      {
+        "nodeId": "page-welcome",
+        "pageId": "page-welcome",
+        "targetPageId": "page-welcome",
+        "htmlSrc": "pages/welcome.html",
+        "packetType": "RedesignPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/welcome.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "FC9DAA3AB7A24D2A2A54E4B9BF98A483222436A2F35A68F37F1A9B6E3B8E5E1B",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-08-12T05:43:46.327Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-checkin",
+        "pageId": "page-checkin",
+        "targetPageId": "page-checkin",
+        "htmlSrc": "pages/checkin.html",
+        "packetType": "RedesignPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/checkin.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "6CCD6FFD85CFAF374F5401449A6C6BFDB92D55433689B5BD01AD9F8C5B6E7D0A",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-08-12T05:43:51.826Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-sprint",
+        "pageId": "page-sprint",
+        "targetPageId": "page-sprint",
+        "htmlSrc": "pages/sprint.html",
+        "packetType": "RedesignPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/sprint.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "334F1EA1A75D92567934858331D04A9F2E63399EA2E584CDFE8F8A7B4C5D6E0F",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-08-12T05:43:57.513Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-growth",
+        "pageId": "page-growth",
+        "targetPageId": "page-growth",
+        "htmlSrc": "pages/growth.html",
+        "packetType": "RedesignPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/growth.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "3EF13E401F033469979EB0D1E13745136B18A642FE167A6E95473B8A2C4D5E6F",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-08-12T05:44:03.200Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-start",
+        "pageId": "page-start",
+        "targetPageId": "page-start",
+        "htmlSrc": "pages/start.html",
+        "packetType": "RedesignPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/start.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "164926AE39F218E0D85A3B396EC7BA70FBA515239736DDD93A363C7F8B9A0B1C",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-08-12T05:44:08.103Z",
+        "source": "record-dispatch-completion.mjs"
+      }
+    ],
+    "mainAgentPostDispatchMutations": []
+  }
+}
