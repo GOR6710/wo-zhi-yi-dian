@@ -57,11 +57,16 @@
       "config": {
         "timeout": 30,
         "envVariables": {
-          "TEMPLATE_CLAIMED": "",
-          "TEMPLATE_SUBMITTED": "",
-          "TEMPLATE_REJECTED": "",
+          "TEMPLATE_CLAIMED": "z-APWEayNC4q-j3KL1l3Kv4q_r910IBuV8XT1glMfE8",
+          "TEMPLATE_SUBMITTED": "z-APWEayNC4q-j3KL1l3Kv4q_r910IBuV8XT1glMfE8",
+          "TEMPLATE_REJECTED": "FwYB3MYm0u1g0t-P-4ynf4KRNK6QALSLMTsm47Ks2DU",
           "TEMPLATE_CERTIFIED": "",
-          "TEMPLATE_DEADLINE": ""
+          "TEMPLATE_DEADLINE": "epTPL7KR6JAdPZcZf1bo59sAcwCJr88-MwDAB8NTFCI",
+          "TEMPLATE_CHECKIN_SUBMITTED": "SU8WBISdDtJlNGkexbw2ysdewU3R9uAgMy5K-Wkf0Pc",
+          "TEMPLATE_CHECKIN_APPROVED": "",
+          "TEMPLATE_CHECKIN_REJECTED": "FwYB3MYm0u1g0t-P-4ynf4KRNK6QALSLMTsm47Ks2DU",
+          "TEMPLATE_ACHIEVEMENT": "Qc0-9gL9y4nSRcFo017jx7oNOm4NoiLt45x5V8YHvv8",
+          "TEMPLATE_CHECKIN_REMINDER": "SU8WBISdDtJlNGkexbw2ysdewU3R9uAgMy5K-Wkf0Pc"
         },
         "triggers": [
           {
@@ -118,13 +123,29 @@
       "name": "developer",
       "config": {
         "timeout": 30,
-        "envVariables": {}
+        "envVariables": {
+          "DEV_TOKEN_SECRET": "318eeb63cfc262c7f3735b0002d98cad8813cad76c4b1db5"
+        }
       }
     },
     {
       "name": "track",
       "config": {
         "timeout": 20,
+        "envVariables": {}
+      }
+    },
+    {
+      "name": "invite",
+      "config": {
+        "timeout": 20,
+        "envVariables": {}
+      }
+    },
+    {
+      "name": "logger",
+      "config": {
+        "timeout": 10,
         "envVariables": {}
       }
     }
