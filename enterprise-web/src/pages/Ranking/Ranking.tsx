@@ -153,7 +153,7 @@ const tabItems = [
     label: (
       <span>
         <RiseOutlined />
-        成长值排行榜
+        经验排行榜
       </span>
     ),
   },
@@ -271,7 +271,7 @@ const Ranking: React.FC = () => {
                 <Space>
                   <div className="rank-score">{Number(item.score) || 0}</div>
                   <Tag color="purple">
-                    {activeTab === 'points' ? '积分' : activeTab === 'exp' ? '成长值' : 'PVP'}
+                    {activeTab === 'points' ? '积分' : activeTab === 'exp' ? '经验' : 'PVP'}
                   </Tag>
                 </Space>
               </div>

@@ -71,7 +71,7 @@ const GrowthTrendChart: React.FC<GrowthTrendChartProps> = ({ data, loading = fal
       },
       series: [
         {
-          name: '成长值',
+          name: '经验',
           type: 'line',
           smooth: true,
           data: data.map((item) => item.value),
@@ -125,7 +125,7 @@ const GrowthTrendChart: React.FC<GrowthTrendChartProps> = ({ data, loading = fal
   if (!data || data.length === 0) {
     return (
       <Card bordered={false}>
-        <Empty description="暂无成长值发放趋势数据" />
+        <Empty description="暂无经验发放趋势数据" />
       </Card>
     );
   }

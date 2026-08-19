@@ -12,12 +12,9 @@ import Dashboard from './pages/Dashboard/Dashboard';
 import Tasks from './pages/Tasks/Tasks';
 import Approval from './pages/Approval/Approval';
 import Ranking from './pages/Ranking/Ranking';
+import { isLoggedIn } from './utils/auth/auth';
 
 const App: React.FC = () => {
-  // 检查用户是否已登录
-  const isLoggedIn = () => {
-    return !!localStorage.getItem('token');
-  };
 
   // 受保护的路由组件
   const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
