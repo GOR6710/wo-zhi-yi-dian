@@ -1,0 +1,14 @@
+{
+  "triggers": [
+    {
+      "name": "weeklyZhiScore",
+      "type": "timer",
+      "config": "0 0 9 * * 1 *"
+    },
+    {
+      "name": "quarterlyExpire",
+      "type": "timer",
+      "config": "0 0 9 1 1,4,7,10 * *"
+    }
+  ]
+}

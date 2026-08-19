@@ -1,0 +1,9 @@
+{
+  "name": "zhiScore",
+  "version": "1.0.0",
+  "description": "值分周引擎 + 积分季度过期（文档 v2.0 三体系）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

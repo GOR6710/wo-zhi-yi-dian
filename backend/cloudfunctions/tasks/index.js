@@ -3,6 +3,7 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
 const growth = require('./growth-rules') // 成长值计算规则（可配置，见 growth-rules.js）
+const https = require('https') // 腾讯地图逆地址解析（可选，依赖 QQMAP_KEY 环境变量，无 key 时自动跳过）
 
 /**
  * tasks 云函数 - 任务管理
@@ -37,6 +38,27 @@ const BOUNTY_REDEEM_COST = { 5: 2000, 10: 4000 }
 //   max_claimants > 1                     → 多人任务，用 claimers 数组 + claimed_count 管理名额
 //   未满员时 status 保持 open（广场可见、可继续认领），满员自动切 in_progress（广场自动下架 = 满员关闭）
 const MAX_CLAIMANTS_LIMIT = 50 // 单个任务认领上限硬顶，防止误填导致名额失控
+
+// ===== 时区工具：云函数是 UTC，所有周期/日期计算必须转 CST =====
+const HOUR_MS = 60 * 60 * 1000
+const DAY_MS = 24 * HOUR_MS
+
+function nowCST() {
+  return new Date(Date.now() + 8 * HOUR_MS)
+}
+
+function getWeekRangeCST() {
+  const cst = nowCST()
+  const day = cst.getUTCDay() // 0=周日,1=周一...
+  const daysSinceMonday = day === 0 ? 6 : day - 1
+  const monday = new Date(cst.getTime() - daysSinceMonday * DAY_MS)
+  monday.setUTCHours(0, 0, 0, 0)
+  const sunday = new Date(monday.getTime() + 7 * DAY_MS)
+  return {
+    start: new Date(monday.getTime() - 8 * HOUR_MS),
+    end: new Date(sunday.getTime() - 8 * HOUR_MS)
+  }
+}
 
 /**
  * 读取任务的认领上限（历史数据无该字段时按单人任务处理）
@@ -211,6 +233,20 @@ async function createTask(user, event) {
       .count()
     if (total >= 10) {
       return { code: -1, message: '任务发布限制：每人最多同时发布10个3星及以下任务' }
+    }
+  }
+
+  // V1.2 Dashboard 可创建任务配额：员工每周最多创建 5 个任务（leader 不限）
+  if (user.role !== 'leader') {
+    const weekRange = getWeekRangeCST()
+    const { total: createdThisWeek } = await db.collection('tasks')
+      .where({
+        publisher_id: user._id,
+        created_at: _.gte(weekRange.start).and(_.lt(weekRange.end))
+      })
+      .count()
+    if (createdThisWeek >= 5) {
+      return { code: -1, message: '本周可创建任务已达上限（5 个），请下周再来' }
     }
   }
 
@@ -1203,6 +1239,38 @@ function formatCheckinRecord(record) {
 }
 
 // ========== 创建打卡记录 ==========
+// 腾讯地图逆地址解析：经纬度 -> 具体地点名称/地址
+// 仅当配置了 QQMAP_KEY 环境变量时才请求；无 key 或解析失败均返回 null，调用方回退到坐标。
+function reverseGeocode(latitude, longitude) {
+  const key = process.env.QQMAP_KEY
+  if (!key) return Promise.resolve(null)
+  const url = `https://apis.map.qq.com/ws/geocoder/v1/?location=${Number(latitude).toFixed(6)},${Number(longitude).toFixed(6)}&key=${encodeURIComponent(key)}&get_poi=0`
+  return new Promise((resolve) => {
+    const req = https.get(url, (res) => {
+      let body = ''
+      res.on('data', (chunk) => { body += chunk })
+      res.on('end', () => {
+        try {
+          const json = JSON.parse(body)
+          if (json && json.status === 0 && json.result) {
+            const r = json.result
+            const recommend = r.formatted_addresses && (r.formatted_addresses.recommend || r.formatted_addresses.standard)
+            const name = String(recommend || '').slice(0, 100)
+            const address = String(r.address || '').slice(0, 100)
+            resolve(name || address ? { name, address } : null)
+          } else {
+            resolve(null)
+          }
+        } catch (e) {
+          resolve(null)
+        }
+      })
+    })
+    req.on('error', () => resolve(null))
+    req.setTimeout(3000, () => { req.destroy(); resolve(null) })
+  })
+}
+
 async function createCheckinRecord(user, event) {
   const { taskId, content, images, location, files } = event
 
@@ -1228,6 +1296,16 @@ async function createCheckinRecord(user, event) {
       address: String(location.address || '').slice(0, 100)
     }
   }
+
+  // 逆地址解析：定位打卡未携带名称/地址且已配置地图 key 时，补全具体地点
+  if (locationData && (!locationData.name || !locationData.address) && process.env.QQMAP_KEY) {
+    const geo = await reverseGeocode(locationData.latitude, locationData.longitude)
+    if (geo) {
+      locationData.name = locationData.name || geo.name
+      locationData.address = locationData.address || geo.address
+    }
+  }
+
   const fileList = (Array.isArray(files) ? files : [])
     .filter(f => f && f.fileID)
     .slice(0, 1)

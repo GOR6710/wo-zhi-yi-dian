@@ -175,6 +175,16 @@ const collections = [
       { name: 'idx_user', keys: { user_id: 1, created_at: -1 } },
       { name: 'idx_status', keys: { status: 1, created_at: -1 } }
     ]
+  },
+  // ===== 打卡功能集合（拍照/定位/文字三种打卡方式共用，tasks.createCheckinRecord 写入） =====
+  {
+    name: 'checkin_records',
+    indexes: [
+      // 去重「今日已打卡」+ 按任务/用户查询（前导列覆盖），与线上 MCP 已建索引同名避免重复
+      { name: 'task_user_date', keys: { task_id: 1, user_id: 1, checkin_date: 1 } },
+      // 按任务列出打卡记录并倒序（listCheckinRecordsByTask: where(task_id).orderBy(checkin_date,'desc')）
+      { name: 'idx_task_date', keys: { task_id: 1, checkin_date: -1 } }
+    ]
   }
 ]
 
@@ -195,16 +205,23 @@ exports.main = async (event, context) => {
     }
 
     // 创建索引
+    // 注：wx-server-sdk 的 collection 对象没有 createIndex 方法（调用会报 not a function），
+    // 因此索引统一通过 CloudBase MCP / 控制台创建。这里做能力探测：支持则建，不支持则跳过并提示，避免错误噪声。
+    const coll = db.collection(col.name)
     for (const idx of (col.indexes || [])) {
-      try {
-        await db.collection(col.name).createIndex({
-          name: idx.name,
-          keys: idx.keys,
-          unique: idx.unique || false
-        })
-        results.push({ collection: col.name, index: idx.name, status: 'index created' })
-      } catch (err) {
-        results.push({ collection: col.name, index: idx.name, status: 'index exists or error', error: err.message })
+      if (typeof coll.createIndex === 'function') {
+        try {
+          await coll.createIndex({
+            name: idx.name,
+            keys: idx.keys,
+            unique: idx.unique || false
+          })
+          results.push({ collection: col.name, index: idx.name, status: 'index created' })
+        } catch (err) {
+          results.push({ collection: col.name, index: idx.name, status: 'index exists', error: err.message })
+        }
+      } else {
+        results.push({ collection: col.name, index: idx.name, status: 'skipped (create via MCP/console)' })
       }
     }
   }

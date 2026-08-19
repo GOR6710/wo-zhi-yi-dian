@@ -4,6 +4,27 @@ const db = cloud.database()
 const _ = db.command
 const crypto = require('crypto')
 
+// ===== 时区工具：云函数是 UTC，所有周期/日期计算必须转 CST =====
+const HOUR_MS = 60 * 60 * 1000
+const DAY_MS = 24 * HOUR_MS
+
+function nowCST() {
+  return new Date(Date.now() + 8 * HOUR_MS)
+}
+
+function getWeekRangeCST() {
+  const cst = nowCST()
+  const day = cst.getUTCDay() // 0=周日,1=周一...
+  const daysSinceMonday = day === 0 ? 6 : day - 1
+  const monday = new Date(cst.getTime() - daysSinceMonday * DAY_MS)
+  monday.setUTCHours(0, 0, 0, 0)
+  const sunday = new Date(monday.getTime() + 7 * DAY_MS)
+  return {
+    start: new Date(monday.getTime() - 8 * HOUR_MS),
+    end: new Date(sunday.getTime() - 8 * HOUR_MS)
+  }
+}
+
 /**
  * auth 云函数 - 微信登录与用户体系
  *
@@ -27,6 +48,8 @@ exports.main = async (event, context) => {
         return await getUserInfo(openid)
       case 'getStats':
         return await getUserStats(openid)
+      case 'getTeamRanking':
+        return await getTeamRanking(openid)
       case 'updateRole':
         return await updateRole(openid, event)
       case 'setUserProfile':
@@ -452,12 +475,17 @@ async function getUserStats(openid) {
   }
   const user = users[0]
 
-  // 并行统计 4 项数据，减少等待时间
+  // 并行统计用户数据，减少等待时间
+  const weekRange = getWeekRangeCST()
+  const TASK_CREATE_WEEKLY_LIMIT = user.role === 'leader' ? 9999 : 5
+
   const [
     { total: publishedTotal },
     { total: claimedTotal },
     { total: pendingTotal },
     { total: achievementTotal },
+    { total: completedTotal },
+    { total: createdThisWeekTotal },
     { total: orgUserCount },
     { total: orgCompletedCount },
     { total: orgPendingApprovalCount }
@@ -470,11 +498,28 @@ async function getUserStats(openid) {
     ])).count(),
     db.collection('tasks').where({ publisher_id: user._id, status: 'pending' }).count(),
     db.collection('achievements').where({ user_id: user._id }).count(),
+    // 任务进度：我认领且已完成的任务数
+    db.collection('tasks').where(_.and([
+      _.or([
+        { claimer_id: user._id },
+        { 'claimers.user_id': user._id }
+      ]),
+      { status: 'completed' }
+    ])).count(),
+    // 本周已创建任务数（CST 周一 00:00 到周日 24:00）
+    db.collection('tasks').where({
+      publisher_id: user._id,
+      created_at: _.gte(weekRange.start).and(_.lt(weekRange.end))
+    }).count(),
     // V0.1.0 企业端统计字段
     db.collection('users').where({ org_id: user.org_id || 'none' }).count(),
     db.collection('tasks').where({ org_id: user.org_id || 'none', status: 'completed' }).count(),
     db.collection('tasks').where({ org_id: user.org_id || 'none', approval_status: 'pending' }).count()
   ])
+
+  const taskCreateUsed = createdThisWeekTotal || 0
+  const taskCreateLimit = TASK_CREATE_WEEKLY_LIMIT
+  const taskCreateRemaining = Math.max(0, taskCreateLimit - taskCreateUsed)
 
   return {
     code: 0,
@@ -484,6 +529,10 @@ async function getUserStats(openid) {
       claimedCount: claimedTotal,
       pendingCount: pendingTotal,
       achievementCount: achievementTotal,
+      completedCount: completedTotal,
+      taskCreateUsed,
+      taskCreateLimit,
+      taskCreateRemaining,
       // V0.1.0 企业端统计字段
       orgUserCount,
       orgCompletedCount,
@@ -503,6 +552,95 @@ async function getUserStats(openid) {
       pvpWins: user.pvp_wins || 0,
       pvpLosses: user.pvp_losses || 0,
       pvpCurrentStreak: user.pvp_current_streak || 0
+    }
+  }
+}
+
+// ========== 团队贡献占比 + TOP3 伙伴（个人中心「我的」页面） ==========
+async function getTeamRanking(openid) {
+  if (!openid) {
+    return { code: -1, message: '无法获取 openid' }
+  }
+
+  const { data: users } = await db.collection('users').where({ openid }).get()
+  if (users.length === 0) {
+    return { code: -1, message: '用户不存在' }
+  }
+  const me = users[0]
+  const orgId = me.org_id
+  const companyName = me.org_name || '团队'
+
+  // 未加入企业：返回空结构，前端显示引导态
+  if (!orgId) {
+    return {
+      code: 0,
+      data: {
+        companyName,
+        totalScore: 0,
+        teamContribution: [],
+        top3: []
+      }
+    }
+  }
+
+  // 查询同企业所有成员
+  const { data: teamUsers } = await db.collection('users')
+    .where({ org_id: orgId })
+    .get()
+
+  // 部门颜色映射（对齐 v12 原型）
+  const DEPT_COLORS = {
+    '产品部': '#7c3aed',
+    '研发部': '#3b82f6',
+    '市场部': '#ec4899',
+    '财务部': '#10b981',
+    '销售部': '#fb923c',
+    '管理层': '#7c3aed',
+    '管理员': '#3b82f6',
+    '员工': '#10b981'
+  }
+
+  // 按部门聚合贡献（优先 dept 字段，否则按角色归组）
+  const byDept = {}
+  let totalScore = 0
+  teamUsers.forEach(u => {
+    const dept = (u.dept || '').trim() || (u.role === 'leader' ? '管理层' : u.role === 'admin' ? '管理员' : '员工')
+    const score = u.total_exp || 0
+    byDept[dept] = (byDept[dept] || 0) + score
+    totalScore += score
+  })
+
+  const teamContribution = Object.entries(byDept)
+    .map(([name, value]) => ({
+      name,
+      value,
+      percent: totalScore ? Math.round((value / totalScore) * 100) : 0,
+      color: DEPT_COLORS[name] || '#94a3b8'
+    }))
+    .sort((a, b) => b.value - a.value)
+
+  // TOP3 伙伴（按成长值 total_exp 排序）
+  const sorted = [...teamUsers]
+    .sort((a, b) => (b.total_exp || 0) - (a.total_exp || 0))
+    .slice(0, 3)
+
+  const top3 = sorted.map((u, i) => ({
+    id: u._id,
+    rank: i + 1,
+    name: u.nickname || '未设置昵称',
+    avatar: (u.nickname || '员').charAt(0),
+    dept: (u.dept || '').trim() || (u.role === 'leader' ? '管理层' : u.role === 'admin' ? '管理员' : '员工'),
+    score: u.total_exp || 0,
+    isMe: u._id === me._id
+  }))
+
+  return {
+    code: 0,
+    data: {
+      companyName,
+      totalScore,
+      teamContribution,
+      top3
     }
   }
 }

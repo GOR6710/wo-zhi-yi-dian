@@ -119,7 +119,53 @@ async function certifyTask(user, event) {
   // CloudBase 不支持跨集合事务，所以按顺序执行，出错手动回滚
 
   try {
-    // 1. 创建成就记录
+    // 读取认领者（单人任务 claimer_id 为首要认领者；多人任务仍为数组首元素，v2.0 暂按首要认领者结算）
+    const { data: claimer } = await db.collection('users')
+      .doc(task.claimer_id).get().catch(() => ({ data: null }))
+    if (!claimer) {
+      return { code: -1, message: '认领者不存在' }
+    }
+
+    // ===== v2.0 三体系结算：积分(节点公式) + 经验(节点累计) =====
+    const starLevel = task.star_level || 1
+    const diffKey = growth.getDifficultyKey(task.difficulty)
+    const timeKey = growth.getTimeliness(task.claimed_at, new Date())
+    const zhiScore = claimer.zhiScore || 100
+    const nodeCount = (Array.isArray(task.milestones) && task.milestones.length > 0)
+      ? task.milestones.length
+      : 1
+
+    // 节点积分：星级 × 10 × 难度 × 及时性 × 值分加成
+    const nodePoints = growth.calcNodePoints(starLevel, diffKey, timeKey, zhiScore)
+    const totalPoints = nodePoints * nodeCount
+    // 节点经验：星级 × 20 / 节点；全完成额外 +星级 × 30
+    const nodeExp = growth.calcNodeExp(starLevel)
+    const completionBonusExp = growth.calcCompletionBonusExp(starLevel)
+    const totalExp = nodeExp * nodeCount + completionBonusExp
+
+    // 企业锁定积分：按认领者所属企业入账，并应用 8000 上限（超出部分折半）
+    const orgId = (task.org_id || claimer.org_id || '').trim()
+    const pbo = claimer.pointsByOrg || {}
+    const orgEntry0 = (orgId && pbo[orgId]) || { balance: 0, history: [] }
+    const curBal = orgEntry0.balance || 0
+    const creditedPoints = growth.applyPointsCap(totalPoints, curBal)
+    const userUpdate = { points: _.inc(creditedPoints), updated_at: db.serverDate() }
+    if (orgId) {
+      userUpdate.pointsByOrg = Object.assign({}, pbo, {
+        [orgId]: {
+          balance: curBal + creditedPoints,
+          history: (orgEntry0.history || []).concat([{
+            amount: creditedPoints,
+            earnedAt: new Date().toISOString(),
+            spent: 0,
+            source: 'task_certify',
+            taskId
+          }])
+        }
+      })
+    }
+
+    // 1. 创建成就记录（保留旧字段兼容，新增 v2.0 节点结算明细）
     const achievementData = {
       user_id: task.claimer_id,
       user_name: task.claimer_name,
@@ -127,14 +173,23 @@ async function certifyTask(user, event) {
       task_id: taskId,
       task_title: task.title,
       task_description: task.description,
-      star_level: task.star_level,
-      points_reward: task.points_reward,
+      star_level: starLevel,
       score: scoreNum,
       comment: comment.trim(),
       certifier_id: user._id,
       certifier_name: user.nickname || '管理者',
       submission_content: submission.content,
       submission_images: submission.images || [],
+      // v2.0 节点结算明细
+      points_reward: creditedPoints,
+      node_count: nodeCount,
+      node_points: nodePoints,
+      node_exp: nodeExp,
+      completion_bonus_exp: completionBonusExp,
+      total_exp_reward: totalExp,
+      difficulty_key: diffKey,
+      timeliness_key: timeKey,
+      zhi_score_bonus: growth.getZhiScorePointsBonus(zhiScore),
       certified_at: db.serverDate(),
       created_at: db.serverDate()
     }
@@ -153,10 +208,7 @@ async function certifyTask(user, event) {
 
     // 3. 标记当前提交为已接受
     await db.collection('task_submissions').doc(submission._id).update({
-      data: {
-        status: 'accepted',
-        updated_at: db.serverDate()
-      }
+      data: { status: 'accepted', updated_at: db.serverDate() }
     })
 
     // 4. 创建积分流水
@@ -165,32 +217,26 @@ async function certifyTask(user, event) {
         user_id: task.claimer_id,
         task_id: taskId,
         task_title: task.title,
-        amount: task.points_reward,
+        amount: creditedPoints,
         type: 'earn',
-        description: `完成任务「${task.title}」获得积分`,
+        description: `任务「${task.title}」认证通过：${nodeCount}节点×${nodePoints}=${totalPoints}积分（实际入账${creditedPoints}，含企业上限折算）`,
         achievement_id: achievementId,
         created_at: db.serverDate()
       }
     })
 
-    // 5. 更新用户积分余额
-    await db.collection('users').doc(task.claimer_id).update({
-      data: {
-        points: _.inc(task.points_reward),
-        updated_at: db.serverDate()
-      }
-    })
+    // 5. 更新用户积分（企业锁定 pointsByOrg + 镜像全局 points 供企业/开发者端过渡读取）
+    await db.collection('users').doc(task.claimer_id).update({ data: userUpdate })
 
-    // 6. V0.0.3: 增加经验值（优先用任务自设 reward_exp，否则星级 × 系数，见 growth-rules.js）
-    const expAmount = growth.calcTaskCertifyExp(task)
+    // 6. v2.0: 增加经验值（节点累计经验，走 exp 云函数统一 50 级体系）
     try {
       await cloud.callFunction({
         name: 'exp',
         data: {
           action: 'addExp',
-          amount: expAmount,
+          amount: totalExp,
           type: 'task_certified',
-          reason: `任务「${task.title}」认证通过（${task.star_level}星）`,
+          reason: `任务「${task.title}」认证通过（${starLevel}星·${nodeCount}节点）`,
           relatedId: taskId
         }
       })
@@ -229,7 +275,7 @@ async function certifyTask(user, event) {
         })
       }
 
-      // 检查等级成就
+      // 检查等级成就（exp 已更新 level，读取最新值）
       const { data: claimerUser } = await db.collection('users').doc(task.claimer_id).get().catch(() => ({ data: null }))
       if (claimerUser) {
         await cloud.callFunction({
@@ -248,7 +294,7 @@ async function certifyTask(user, event) {
     // 8. 异步通知认领者
     sendNotificationAsync('task_certified', task, task.claimer_id, {
       thing1: task.title,
-      number2: task.points_reward,
+      number2: creditedPoints,
       time3: formatTime(new Date())
     })
 
@@ -258,7 +304,11 @@ async function certifyTask(user, event) {
       data: {
         achievementId,
         score: scoreNum,
-        pointsReward: task.points_reward
+        nodeCount,
+        nodePoints,
+        totalPoints,
+        creditedPoints,
+        totalExp
       }
     }
   } catch (err) {
