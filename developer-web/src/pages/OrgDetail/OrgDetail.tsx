@@ -79,7 +79,7 @@ const OrgDetail: React.FC = () => {
     { title: '等级', dataIndex: 'level', width: 70, render: (v: number) => `Lv.${v}` },
     { title: '部门', dataIndex: 'dept', render: (v: string) => v || '—' },
     { title: '积分', dataIndex: 'points', width: 90 },
-    { title: '成长值', dataIndex: 'totalExp', width: 90 },
+    { title: '经验', dataIndex: 'totalExp', width: 90 },
     {
       title: '本月成长',
       dataIndex: 'monthExp',
