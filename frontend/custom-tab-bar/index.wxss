@@ -64,39 +64,28 @@
   font-weight: 600;
 }
 
-/* 中央 FAB：紫蓝渐变圆形（值圈），白色描边制造“缺口”感，上移骑跨底栏上沿 */
-.tab-fab {
-  flex: 0 0 96rpx;
-  width: 96rpx;
-  height: 96rpx;
-  box-sizing: border-box;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #7C3AED 0%, #6D4AFF 60%, #5B21B6 100%);
-  border: 6rpx solid #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 20rpx;
-  margin-top: -60rpx;
-  box-shadow: 0 8rpx 20rpx rgba(109, 74, 255, 0.35);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+/* 中央值圈 tab：与其他 tab 平齐，保留紫蓝品牌色作为视觉识别 */
+.tab-item--circle {
+  flex: 1;
 }
 
-/* 值圈页内高亮态 */
-.tab-fab--active {
-  box-shadow: 0 8rpx 20rpx rgba(109, 74, 255, 0.5);
-  transform: scale(1.04);
-}
-
-.tab-fab:active {
-  transform: scale(0.92);
-  box-shadow: 0 4rpx 12rpx rgba(109, 74, 255, 0.3);
-}
-
-/* FAB 文字标签（替代原 plus 图标）*/
-.fab-label {
-  font-size: 26rpx;
+.tab-item--circle .tab-circle-icon {
+  font-size: 32rpx;
+  line-height: 1;
   font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 1rpx;
+  color: #7C3AED;
+  transition: transform 0.15s ease;
+}
+
+/* 值圈选中态：紫色系胶囊，与其他 tab 的橙色系形成区分 */
+.tab-item--circle.tab-item--active .tab-icon-wrap {
+  background: #ede9fe;
+}
+
+.tab-item--circle.tab-item--active .tab-label {
+  color: #7C3AED;
+}
+
+.tab-item--circle:active .tab-circle-icon {
+  transform: scale(0.9);
 }

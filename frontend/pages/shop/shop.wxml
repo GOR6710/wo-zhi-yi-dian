@@ -67,7 +67,8 @@
           </view>
           <view class="order-cost">-{{item.pointsCost}} 积分</view>
         </view>
-      </view>
+        <float-xiaozhi />
+</view>
     </block>
   </block>
 </block>

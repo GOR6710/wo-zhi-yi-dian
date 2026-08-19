@@ -36,6 +36,9 @@
     "pages/enterprise/ranking/ranking",
     "pages/enterprise/ai/ai"
   ],
+  "usingComponents": {
+    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi"
+  },
   "window": {
     "backgroundTextStyle": "light",
     "navigationBarBackgroundColor": "#6D4AFF",

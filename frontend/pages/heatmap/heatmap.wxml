@@ -113,4 +113,5 @@
   </view>
 </view>
 
-<view class="safe-bottom" style="height: 48rpx;"></view>
+<view class="safe-bottom" style="height: 48rpx;">  <float-xiaozhi />
+</view>

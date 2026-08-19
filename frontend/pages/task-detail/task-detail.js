@@ -1,6 +1,6 @@
 const { checkLogin, getCurrentUser, requireLogin } = require('../../utils/auth')
 const { taskApi } = require('../../services/api')
-const { requestSubscribeMessage, uploadFile } = require('../../utils/cloud')
+const { requestSubscribeMessage, uploadFile, extractSafeExt, compressImageIfNeeded } = require('../../utils/cloud')
 const { TEMPLATE_REJECTED, TEMPLATE_DEADLINE, TEMPLATE_SUBMITTED, TEMPLATE_CHECKIN_SUBMITTED, TEMPLATE_CHECKIN_APPROVED, TEMPLATE_CHECKIN_REJECTED } = require('../../config/notification')
 
 Page({
@@ -421,16 +421,35 @@ Page({
 
   onCheckinContentInput(e) {
     this.setData({ checkinContent: e.detail.value })
+    // 受控 input 须 return 值，否则部分安卓机型中文输入法组合被打断（吞字）
+    return e.detail.value
   },
 
   chooseImage() {
     wx.chooseMedia({
       count: 3,
       mediaType: ['image'],
+      // 关键：强制微信先压一轮。安卓/鸿蒙默认返回原图（单张 5-12MB），
+      // 弱网下上传极易超时 → 用户表现为「照片传不上去」
+      sizeType: ['compressed'],
       sourceType: ['album', 'camera'],
       success: (res) => {
-        const images = res.tempFiles.map(file => file.tempFilePath)
+        // 记录体积/扩展名，供上传前二次压缩与安全命名
+        this.checkinImageMeta = this.checkinImageMeta || {}
+        const images = res.tempFiles.map(file => {
+          this.checkinImageMeta[file.tempFilePath] = {
+            size: file.size || 0,
+            ext: extractSafeExt(file.tempFilePath, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic'], 'jpg')
+          }
+          return file.tempFilePath
+        })
         this.setData({ checkinImages: images })
+      },
+      fail: (err) => {
+        const msg = (err && err.errMsg) || ''
+        if (msg.indexOf('cancel') > -1) return
+        console.error('[chooseImage] error:', err)
+        wx.showToast({ title: '选择图片失败，请重试', icon: 'none' })
       }
     })
   },
@@ -570,25 +589,40 @@ Page({
   },
 
   // 上传打卡图片/附件到云存储（checkins/ 前缀），返回 { images: [fileID], files: [{name, fileID, size}] }
+  // 图片并发上传 + 大图二次压缩 + 进度提示，避免弱网下长时间无反馈
   async uploadCheckinAssets() {
-    const images = []
-    for (let i = 0; i < this.data.checkinImages.length; i++) {
-      const path = this.data.checkinImages[i]
+    const paths = this.data.checkinImages
+    let finished = 0
+    const total = paths.length + (this.data.checkinFile ? 1 : 0)
+    const updateTip = () => {
+      wx.showLoading({ title: `上传附件 ${finished}/${total}`, mask: true })
+    }
+    if (total > 0) updateTip()
+
+    const imageTasks = paths.map(async (path, i) => {
       // 已是云存储 fileID 的无需重复上传
       if (/^cloud:\/\//.test(path)) {
-        images.push(path)
-        continue
+        finished++
+        updateTip()
+        return path
       }
-      const ext = (path.match(/\.([a-zA-Z0-9]+)$/) || [])[1] || 'jpg'
-      const res = await uploadFile(`checkins/${this.data.taskId}_${Date.now()}_${i}.${ext}`, path)
-      images.push(res.fileID)
-    }
+      const meta = (this.checkinImageMeta && this.checkinImageMeta[path]) || { size: 0, ext: extractSafeExt(path, null, 'jpg') }
+      const finalPath = await compressImageIfNeeded(path, meta.size)
+      const res = await uploadFile(`checkins/${this.data.taskId}_${Date.now()}_${i}.${meta.ext}`, finalPath, { fileLabel: '图片' })
+      finished++
+      updateTip()
+      return res.fileID
+    })
+    const images = await Promise.all(imageTasks)
+
     const files = []
     if (this.data.checkinFile) {
       const f = this.data.checkinFile
       const safeName = (f.name || 'file').replace(/[\\/:*?"<>|\s]+/g, '_')
-      const res = await uploadFile(`checkins/${this.data.taskId}_${Date.now()}_${safeName}`, f.path)
+      const res = await uploadFile(`checkins/${this.data.taskId}_${Date.now()}_${safeName}`, f.path, { fileLabel: '文件' })
       files.push({ name: f.name, fileID: res.fileID, size: f.size || 0 })
+      finished++
+      updateTip()
     }
     return { images, files }
   },
@@ -615,9 +649,10 @@ Page({
     if (tmplIds.length) requestSubscribeMessage(tmplIds)
 
     try {
-      wx.showLoading({ title: '打卡中...' })
       // 先把本地临时文件上传到云存储，再把 fileID 入库
+      //（uploadCheckinAssets 内部会展示「上传附件 x/x」进度）
       const { images, files } = await this.uploadCheckinAssets()
+      wx.showLoading({ title: '打卡中...', mask: true })
       await taskApi.createCheckin(this.data.taskId, {
         content: checkinContent,
         images,

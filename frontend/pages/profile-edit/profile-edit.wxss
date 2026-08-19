@@ -71,7 +71,9 @@
   color: var(--color-text);
   background: var(--color-input-bg);
   border-radius: var(--radius-sm);
-  padding: 20rpx 24rpx;
+  padding: 0 24rpx;
+  height: 88rpx;
+  line-height: 88rpx;
 }
 
 /* ===== 保存按钮 ===== */

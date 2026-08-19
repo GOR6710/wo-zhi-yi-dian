@@ -44,6 +44,13 @@ Component({
       this.triggerEvent('comment', { id: note.id })
     },
 
+    // 转发：交由父页处理（复制链接 / 唤起分享）
+    onShare() {
+      const note = this.data.note || {}
+      if (!note.id) return
+      this.triggerEvent('share', { id: note.id })
+    },
+
     onDelete() {
       const note = this.data.note || {}
       if (!note.id) return

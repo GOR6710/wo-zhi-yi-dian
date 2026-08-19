@@ -1,0 +1,42 @@
+<view class="float-root" wx:if="{{visible}}">
+  <!-- 遮罩层 -->
+  <view
+    class="greeting-backdrop {{ isGreeting ? 'visible' : '' }}"
+    catchtap="onBackdropTap"
+  ></view>
+
+  <!-- 悬浮小值 -->
+  <view
+    class="float-widget {{ isGreeting ? 'greeting-state' : 'has-hint' }}"
+    style="{{ positionStyle }}"
+    bindtouchstart="onTouchStart"
+    bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+    bindtap="onTap"
+    aria-role="button"
+    aria-label="唤醒小值"
+  >
+    <!-- 对话云朵 -->
+    <view class="speech-cloud" catchtap="onCloudTap">
+      <view class="speech-cloud-tail"></view>
+      <view class="speech-cloud-content">
+        <text class="speech-cloud-greeting">{{ greetingText }}</text>
+        <text class="speech-cloud-teaser">{{ teaserText }}</text>
+      </view>
+      <view class="speech-cloud-close" catchtap="onCloseTap" aria-label="知道了">
+        <text class="close-icon">×</text>
+      </view>
+    </view>
+
+    <!-- 小值形象 -->
+    <image
+      class="float-visual {{ isGreeting ? 'wave' : 'bob' }}"
+      src="{{ isGreeting ? greetingImage : defaultImage }}"
+      mode="aspectFill"
+      lazy-load="{{ false }}"
+    />
+
+    <!-- 红点提示 -->
+    <view class="hint-dot"></view>
+  </view>
+</view>

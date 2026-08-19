@@ -3,7 +3,7 @@
   <!-- 头部（移动端纵向堆叠） -->
   <view class="header">
     <view class="header-title">让企业目标像游戏任务一样好玩</view>
-    <view class="header-subtitle">🏆 任务激励 × 📈 成长值 × 🥇 实体成就 × 🎯 目标市场 · 4 件套融合</view>
+    <view class="header-subtitle">🏆 任务激励 × 📈 经验 × 🥇 实体成就 × 🎯 目标市场 · 4 件套融合</view>
     <view class="header-actions">
       <button class="header-btn header-btn--ai" bindtap="onShowAIAdvice">🤖 AI 建议</button>
       <button class="header-btn header-btn--ghost" bindtap="onExportReport">📥 导出报表</button>
@@ -120,4 +120,5 @@
       </view>
     </view>
   </view>
+  <float-xiaozhi />
 </view>

@@ -187,23 +187,22 @@
       </view>
     </view>
 
-    <!-- 任务完成奖励 -->
+    <!-- 任务完成奖励（v2.0：按公式结算，前端同源预估） -->
     <view class="input-group">
       <text class="input-label">任务完成奖励</text>
-      <view class="points-picker">
-        <view
-          wx:for="{{pointsOptions}}"
-          wx:key="*this"
-          class="points-option {{item === form.pointsReward ? 'points-active' : ''}}"
-          data-value="{{item}}"
-          bindtap="pickPoints"
-        >{{item}}</view>
+      <view class="reward-preview" wx:if="{{rewardPreview}}">
+        <view class="reward-preview-item">
+          <text class="reward-preview-emoji">💎</text>
+          <text class="reward-preview-num">≈{{rewardPreview.pts}}</text>
+          <text class="reward-preview-label">积分</text>
+        </view>
+        <view class="reward-preview-item">
+          <text class="reward-preview-emoji">🌱</text>
+          <text class="reward-preview-num">≈{{rewardPreview.exp}}</text>
+          <text class="reward-preview-label">经验</text>
+        </view>
       </view>
-      <view class="reward-exp-row">
-        <text class="reward-exp-label">🌱 成长值</text>
-        <input class="input-field reward-exp-input" type="number" placeholder="建议 10-100，封顶 500" value="{{form.rewardExp}}" bindinput="onInput" data-field="rewardExp" />
-      </view>
-      <view class="input-hint">💎 积分 + 🌱 成长值在任务认证通过后发放</view>
+      <view class="input-hint">💡 奖励按「星级×难度×节点数×及时性×值分加成」结算（{{rewardPreview.nodes}} 个节点）。实际随认领者值分与完成速度浮动，标注 ≈ 为预估。</view>
     </view>
 
     <!-- V1.1 任务5：认领人数上限 -->
@@ -313,4 +312,5 @@
     {{mode === 'edit' ? '保存修改' : (mode === 'resubmit' ? '📦 重新提交审批' : (role === 'employee' ? '📦 提交公司审批' : '发布任务'))}}
   </button>
 
+  <float-xiaozhi />
 </view>

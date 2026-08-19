@@ -1,0 +1,219 @@
+/* components/note-card/note-card.wxss · 值圈笔记卡片（借鉴原型「值圈」设计语言）
+ * 设计来源：原型 index.html 的 .circle-note-card / .note-card
+ * 特点：白色圆角卡 + 左侧紫色光条、橙色渐变头像、紫色企业徽章、
+ *       标题/正文/九宫格图、点赞(粉)/评论/转发(蓝) 互动栏。
+ * 注：组件已开启 addGlobalClass，这里集中定义 .nc-* 样式，
+ *     不再依赖宿主页，保证值圈 / 任务详情等多处一致。
+ */
+
+.note-card {
+  background: #fff;
+  border-radius: 28rpx;
+  padding: 28rpx 28rpx 24rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 4rpx 16rpx rgba(76, 29, 149, 0.06);
+  position: relative;
+  overflow: hidden;
+  /* 左侧紫色光条（原型 .note-card::before） */
+  border-left: 6rpx solid #a855f7;
+}
+
+/* ========== 作者信息 ========== */
+.nc-header {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.nc-avatar {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fb923c, #f97316);
+  flex-shrink: 0;
+}
+
+.nc-author {
+  flex: 1;
+  min-width: 0;
+}
+
+.nc-nickname {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #1f2937;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.nc-badge {
+  font-size: 20rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  font-weight: 600;
+}
+
+.nc-badge--mine {
+  background: rgba(109, 74, 255, 0.12);
+  color: #6d4aff;
+}
+
+.nc-badge--private {
+  background: #f1eefa;
+  color: #8b7fb0;
+  font-weight: 500;
+}
+
+/* 借鉴原型「华胜科技 · 销售部」紫色企业徽章 */
+.nc-badge--company {
+  background: #f3e8ff;
+  color: #7c3aed;
+  font-weight: 600;
+}
+
+.nc-time {
+  font-size: 22rpx;
+  color: #9ca3af;
+  margin-top: 4rpx;
+}
+
+.nc-more {
+  font-size: 24rpx;
+  color: #ef4444;
+  flex-shrink: 0;
+}
+
+/* ========== 关联任务标签 ========== */
+.nc-task {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-top: 16rpx;
+  padding: 8rpx 16rpx;
+  background: rgba(109, 74, 255, 0.08);
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  color: #6d4aff;
+}
+
+.nc-task-icon { font-size: 22rpx; }
+.nc-task-title { font-weight: 600; }
+
+/* ========== 正文 ========== */
+.nc-content {
+  font-size: 26rpx;
+  color: #4b5563;
+  line-height: 1.6;
+  margin-top: 16rpx;
+}
+
+.nc-content--fold {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+.nc-fold-btn {
+  font-size: 24rpx;
+  color: #6d4aff;
+  font-weight: 600;
+  margin-top: 8rpx;
+}
+
+/* ========== 图片九宫格 ========== */
+.nc-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+
+.nc-images--single .nc-image {
+  width: 320rpx;
+  height: 320rpx;
+  border-radius: 16rpx;
+}
+
+.nc-images--grid .nc-image {
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 16rpx;
+}
+
+.nc-image {
+  background: #f3f4f6;
+}
+
+/* ========== 音频 ========== */
+.nc-audio {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 16rpx;
+  padding: 16rpx 24rpx;
+  background: #f9fafb;
+  border: 1rpx solid #e5e7eb;
+  border-radius: 16rpx;
+}
+.nc-audio-icon { font-size: 28rpx; }
+.nc-audio-text { font-size: 24rpx; color: #6b7280; }
+
+/* ========== 互动栏（借鉴原型 赞/评论/转发） ========== */
+.nc-actions {
+  display: flex;
+  gap: 40rpx;
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid #f3f4f6;
+}
+
+.nc-action {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  font-size: 24rpx;
+  color: #6b7280;
+  transition: color 0.2s;
+}
+
+.nc-action-icon { font-size: 30rpx; line-height: 1; }
+.nc-action-text { font-weight: 500; }
+
+/* 点赞高亮：粉色（原型 .circle-note-action.liked） */
+.nc-action--active {
+  color: #ec4899;
+}
+
+/* 转发高亮：蓝色（原型 .circle-note-action.shared） */
+.nc-action--share-active {
+  color: #3b82f6;
+}
+
+/* ========== 评论预览 ========== */
+.nc-comments {
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #f3f4f6;
+}
+
+.nc-comment {
+  font-size: 24rpx;
+  color: #4b5563;
+  line-height: 1.5;
+  margin-bottom: 8rpx;
+}
+
+.nc-comment-name {
+  color: #6d4aff;
+  font-weight: 600;
+}
+
+.nc-comment-more {
+  font-size: 24rpx;
+  color: #6d4aff;
+  font-weight: 600;
+  margin-top: 4rpx;
+}

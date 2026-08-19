@@ -23,39 +23,34 @@
   <!-- V10 紫色渐变 Header：用户行（点击进个人中心） + 2x2 统计格 -->
   <view class="v10-header" wx:if="{{!isGuest}}">
     <view class="v10-user-row" bindtap="goProfile">
-      <view class="v10-avatar">{{avatarChar}}</view>
+      <view class="v10-avatar v10-avatar--orange">{{avatarChar}}</view>
       <view class="v10-user-info">
         <view class="v10-user-name">{{nickname}} · {{orgName}}</view>
         <view class="v10-user-meta">Lv.{{level}} · 累计签到 {{totalSignIns}} 天</view>
       </view>
-      <view class="v10-role-badge" wx:if="{{role}}">{{roleText}} ›</view>
     </view>
     <view class="v10-stats-grid">
       <view class="v10-stat">
-        <view class="v10-stat-v">{{achievementCount}}</view>
-        <view class="v10-stat-l">✅ 已完成任务</view>
+        <view class="v10-stat-v yellow">{{claimedCount}}</view>
+        <view class="v10-stat-l">我的任务</view>
       </view>
       <view class="v10-stat">
-        <view class="v10-stat-v green">{{openCount}}</view>
-        <view class="v10-stat-l">✚ 可认领任务</view>
+        <view class="v10-stat-v cyan">{{taskCreateRemaining}}/{{taskCreateLimit}}</view>
+        <view class="v10-stat-l">➕ 可创建任务</view>
       </view>
       <view class="v10-stat">
-        <view class="v10-stat-v">{{points}}</view>
-        <view class="v10-stat-l">💎 积分余额</view>
+        <view class="v10-stat-v yellow">{{taskProgress}}%</view>
+        <view class="v10-stat-l">📊 任务进度</view>
       </view>
       <view class="v10-stat">
-        <view class="v10-stat-v purple">{{totalExp}}</view>
-        <view class="v10-stat-l">📚 值分</view>
+        <view class="v10-stat-v white">{{points}}</view>
+        <view class="v10-stat-l">🏦 积分 · Q3赛季</view>
       </view>
     </view>
   </view>
 
   <!-- 管理者操作栏 -->
-  <view class="action-bar" wx:if="{{!isGuest && role === 'leader'}}">
-    <view class="action-card card-tap" bindtap="goCreateTask">
-      <view class="action-value action-value--primary">+</view>
-      <view class="action-label">发布任务</view>
-    </view>
+  <view class="action-bar action-bar--two" wx:if="{{!isGuest && role === 'leader'}}">
     <view class="action-card card-tap" bindtap="goPending">
       <view class="action-value action-value--warning">{{pendingCount}}</view>
       <view class="action-label">待认证</view>
@@ -66,12 +61,8 @@
     </view>
   </view>
 
-  <!-- 员工操作栏（V1.1 任务5.5：补齐「发布任务」入口，与管理者一致；员工发布走企业审批） -->
-  <view class="action-bar" wx:if="{{!isGuest && role === 'employee'}}">
-    <view class="action-card card-tap" bindtap="goCreateTask">
-      <view class="action-value action-value--primary">+</view>
-      <view class="action-label">发布任务</view>
-    </view>
+  <!-- 员工操作栏（V1.1 任务5.5：发布任务已迁移至右下角悬浮 + 按钮） -->
+  <view class="action-bar action-bar--two" wx:if="{{!isGuest && role === 'employee'}}">
     <view class="action-card card-tap" bindtap="goBrowseTasks">
       <view class="action-value action-value--primary">{{openCount || 0}}</view>
       <view class="action-label">开放任务</view>
@@ -85,58 +76,6 @@
   <!-- 员工认领引导提示 -->
   <view class="claim-tip" wx:if="{{!isGuest && role === 'employee' && openCount > 0}}">
     👇 点击下方任务卡片即可认领，完成任务获得积分与成就
-  </view>
-
-  <!-- V0.1.0 启程任务（新手引导，全部完成后自动隐藏）· 自成就页迁入 -->
-  <view class="starter-section" wx:if="{{!isGuest && starterDoneCount < starterTasks.length && starterTasks.length > 0}}">
-    <view class="starter-hero">
-      <view class="starter-hero-bg"></view>
-      <view class="starter-hero-content">
-        <view class="starter-hero-icon">
-          <view class="starter-hero-ring"></view>
-          <text class="starter-hero-emoji">🌱</text>
-        </view>
-        <view class="starter-hero-text">
-          <view class="starter-hero-title">启程任务</view>
-          <view class="starter-hero-sub">完成全部任务，解锁专属勋章</view>
-        </view>
-        <view class="starter-hero-count">
-          <text class="starter-hero-num">{{starterDoneCount}}</text>
-          <text class="starter-hero-total">/{{starterTasks.length}}</text>
-        </view>
-      </view>
-      <view class="starter-progress-track">
-        <view class="starter-progress-bar" style="width: {{starterDoneCount / starterTasks.length * 100}}%;"></view>
-      </view>
-    </view>
-
-    <view class="starter-list">
-      <view
-        wx:for="{{starterTasks}}"
-        wx:key="id"
-        class="starter-item {{item.done ? 'starter-item--done' : ''}}"
-        data-item="{{item}}"
-        bindtap="onStarterTaskTap"
-      >
-        <view class="starter-item-left">
-          <view class="starter-item-icon {{item.done ? 'starter-item-icon--done' : ''}}">
-            <text wx:if="{{item.done}}" class="starter-check">✓</text>
-            <text wx:else>{{item.icon}}</text>
-          </view>
-          <view class="starter-item-body">
-            <view class="starter-item-title">{{item.title}}</view>
-            <view class="starter-item-desc">
-              <text class="starter-medal-tag">「{{item.medalName}}」</text>
-              <text wx:if="{{!item.done}}" class="starter-item-hint">{{item.desc}}</text>
-              <text wx:else class="starter-item-hint starter-item-hint--done">已解锁</text>
-            </view>
-          </view>
-        </view>
-        <view class="starter-item-action {{item.done ? 'starter-item-action--done' : ''}}">
-          {{item.done ? '已完成' : '去完成'}}
-        </view>
-      </view>
-    </view>
   </view>
 
   <!-- 领取状态筛选：全部 / 未领取 / 我领取的（登录用户可见） -->
@@ -199,20 +138,77 @@
     wx:if="{{!loading && tasks.length === 0 && taskSections.length === 0}}"
     icon="任"
     text="{{claimFilter === 'mine' ? '你还没有领取任务' : (activeCategory !== 'all' ? '该分类下暂无任务' : '暂无开放任务')}}"
-    subText="{{claimFilter === 'mine' ? '切换到「未领取」查看可认领任务' : (isGuest ? '登录后可发布或认领任务' : (role === 'leader' ? '点击上方「发布任务」创建' : '请等待管理者发布新任务'))}}"
+    subText="{{claimFilter === 'mine' ? '切换到「未领取」查看可认领任务' : (isGuest ? '登录后可发布或认领任务' : '点击右下角 + 发布新任务')}}"
   ></empty-state>
+
+  <!-- V0.1.0 启程任务（新手引导，全部完成后自动隐藏）· 自成就页迁入 -->
+  <view class="starter-section" wx:if="{{!isGuest && starterDoneCount < starterTasks.length && starterTasks.length > 0}}">
+    <view class="starter-hero">
+      <view class="starter-hero-bg"></view>
+      <view class="starter-hero-content">
+        <view class="starter-hero-icon">
+          <view class="starter-hero-ring"></view>
+          <text class="starter-hero-emoji">🌱</text>
+        </view>
+        <view class="starter-hero-text">
+          <view class="starter-hero-title">启程任务</view>
+          <view class="starter-hero-sub">完成全部任务，解锁专属勋章</view>
+        </view>
+        <view class="starter-hero-count">
+          <text class="starter-hero-num">{{starterDoneCount}}</text>
+          <text class="starter-hero-total">/{{starterTasks.length}}</text>
+        </view>
+      </view>
+      <view class="starter-progress-track">
+        <view class="starter-progress-bar" style="width: {{starterDoneCount / starterTasks.length * 100}}%;"></view>
+      </view>
+    </view>
+
+    <view class="starter-list">
+      <view
+        wx:for="{{starterTasks}}"
+        wx:key="id"
+        class="starter-item {{item.done ? 'starter-item--done' : ''}}"
+        data-item="{{item}}"
+        bindtap="onStarterTaskTap"
+      >
+        <view class="starter-item-left">
+          <view class="starter-item-icon {{item.done ? 'starter-item-icon--done' : ''}}">
+            <text wx:if="{{item.done}}" class="starter-check">✓</text>
+            <text wx:else>{{item.icon}}</text>
+          </view>
+          <view class="starter-item-body">
+            <view class="starter-item-title">{{item.title}}</view>
+            <view class="starter-item-desc">
+              <text class="starter-medal-tag">「{{item.medalName}}」</text>
+              <text wx:if="{{!item.done}}" class="starter-item-hint">{{item.desc}}</text>
+              <text wx:else class="starter-item-hint starter-item-hint--done">已解锁</text>
+            </view>
+          </view>
+        </view>
+        <view class="starter-item-action {{item.done ? 'starter-item-action--done' : ''}}">
+          {{item.done ? '已完成' : '去完成'}}
+        </view>
+      </view>
+    </view>
+  </view>
 
   <!-- 加载骨架屏 -->
   <view wx:if="{{loading}}">
     <view class="section-header">
       <skeleton type="text"></skeleton>
     </view>
-    <view class="action-bar">
-      <skeleton type="card" wx:for="[1,2,3]" wx:key="*this" style="flex:1"></skeleton>
+    <view class="action-bar action-bar--two">
+      <skeleton type="card" wx:for="[1,2]" wx:key="*this" style="flex:1"></skeleton>
     </view>
     <view style="padding:0 32rpx;">
       <skeleton type="text" count="3"></skeleton>
     </view>
+  </view>
+
+  <!-- 右下角悬浮发布按钮（原型 v12 人物页同款） -->
+  <view class="fab-publish" bindtap="goCreateTask" wx:if="{{!isGuest}}">
+    <text class="fab-publish__icon">+</text>
   </view>
 
 </view>

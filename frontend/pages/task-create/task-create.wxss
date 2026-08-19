@@ -543,23 +543,38 @@
   margin-top: 8rpx;
 }
 
-/* 成长值输入行 */
-.reward-exp-row {
+/* 奖励预估卡片（v2.0） */
+.reward-preview {
   display: flex;
-  align-items: center;
-  gap: 16rpx;
+  gap: 20rpx;
   margin-top: 16rpx;
 }
 
-.reward-exp-label {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: var(--color-text);
-  white-space: nowrap;
+.reward-preview-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+  border: 1rpx solid #c7d2fe;
+  border-radius: 20rpx;
+  padding: 22rpx 0;
 }
 
-.reward-exp-input {
-  flex: 1;
+.reward-preview-emoji {
+  font-size: 36rpx;
+}
+
+.reward-preview-num {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #4A6CF7;
+}
+
+.reward-preview-label {
+  font-size: 24rpx;
+  color: #64748b;
 }
 
 /* ========== 里程碑编辑器 ========== */
@@ -602,7 +617,8 @@
   font-size: 24rpx;
   color: #581c87;
   background: transparent;
-  min-height: 48rpx;
+  height: 56rpx;
+  line-height: 56rpx;
 }
 
 .milestone-remove {

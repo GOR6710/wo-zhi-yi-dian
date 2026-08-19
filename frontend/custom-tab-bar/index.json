@@ -1,3 +1,6 @@
 {
-  "component": true
+  "component": true,
+  "usingComponents": {
+    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi"
+  }
 }

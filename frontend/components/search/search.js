@@ -53,11 +53,16 @@ Component({
     onSearchInput(e) {
       const searchText = e.detail.value
       this.setData({ searchText })
+      // 防抖：连续输入时 300ms 内不重复请求，避免每敲一个字调一次云函数
+      // （弱网下高频请求会让界面卡顿，用户感觉「输不进去」）
+      if (this._searchTimer) clearTimeout(this._searchTimer)
       if (searchText.trim().length > 0) {
-        this.searchUsers(searchText)
+        this._searchTimer = setTimeout(() => this.searchUsers(searchText), 300)
       } else {
         this.setData({ searchResults: [] })
       }
+      // 受控 input 须 return 值，否则部分安卓机型中文输入法组合被打断（吞字）
+      return searchText
     },
 
     // 点击搜索图标

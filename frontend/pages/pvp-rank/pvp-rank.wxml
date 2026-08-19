@@ -67,4 +67,5 @@
   <view class="safe-bottom"></view>
 </view>
 
-<view class="loading-tip" wx:elif="{{loading}}">加载中...</view>
+<view class="loading-tip" wx:elif="{{loading}}">加载中...  <float-xiaozhi />
+</view>

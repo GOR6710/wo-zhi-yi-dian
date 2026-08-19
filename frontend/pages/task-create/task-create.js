@@ -1,10 +1,12 @@
 // pages/task-create/task-create.js - 发布/编辑任务（V0.1.0 完整 V10 表单）
-// 分类 / 悬赏区（星级悬赏金 + 积分兑换提升）/ 成长值 / 里程碑 / 挑战难度
+// 分类 / 悬赏区（星级悬赏金 + 积分兑换提升）/ 经验 / 里程碑 / 挑战难度
 const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
 const { taskApi, pointApi } = require('../../services/api')
 const { requestSubscribeMessage } = require('../../utils/cloud')
 const { TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_DEADLINE, TEMPLATE_REJECTED, TEMPLATE_CHECKIN_SUBMITTED } = require('../../config/notification')
 const { CREATABLE_CATEGORIES, TASK_TYPES, CHECKIN_FREQUENCIES, CHECKIN_METHODS } = require('../../config/categories')
+// v2.0：任务奖励按公式结算，前端仅做同源预估展示（权威以后端 certifyTask 为准）
+const growth = require('../../utils/growth-rules')
 
 // V10 悬赏星级（基础悬赏金）
 const BOUNTY_TIERS = [
@@ -19,7 +21,7 @@ const REDEEM_OPTIONS = [
   { percent: 10, cost: 4000, costText: '4,000' }
 ]
 
-// 任务奖励成长值上限（与后端 growth-rules.js REWARD_EXP_CAP 保持一致，防止误填 3100 类脏数据）
+// 任务奖励经验上限（与后端 growth-rules.js REWARD_EXP_CAP 保持一致，防止误填 3100 类脏数据）
 const REWARD_EXP_CAP = 500
 
 Page({
@@ -54,6 +56,7 @@ Page({
     bountyTiers: BOUNTY_TIERS,
     redeemOptions: REDEEM_OPTIONS,
     finalRewardAmountText: '0',   // 提升后悬赏金（展示用）
+    rewardPreview: null,          // v2.0：按公式同源预估的积分/经验（≈）
     userPoints: 0,
     categories: CREATABLE_CATEGORIES,
     taskTypes: TASK_TYPES,
@@ -89,6 +92,9 @@ Page({
     const d = new Date()
     const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     this.setData({ today, role: user.role || '' })
+
+    // v2.0：按公式同源预估任务奖励（发布者当前值分 + fast 及时性）
+    this.updateRewardPreview()
 
     // 积分余额（悬赏兑换子卡展示用，失败静默）
     pointApi.getBalance()
@@ -139,6 +145,7 @@ Page({
         loading: false
       })
       this.updateFinalReward()
+      this.updateRewardPreview()
     } catch (err) {
       console.error('[loadTask] error:', err)
       this.setData({ loading: false })
@@ -156,6 +163,8 @@ Page({
   onInput(e) {
     const field = e.currentTarget.dataset.field
     this.setData({ [`form.${field}`]: e.detail.value })
+    // 受控 input 须 return 值，否则部分安卓机型中文输入法组合被打断（吞字）
+    return e.detail.value
   },
 
   pickCategory(e) {
@@ -177,14 +186,17 @@ Page({
   onCheckinConfigInput(e) {
     const field = e.currentTarget.dataset.field
     this.setData({ [`form.checkinConfig.${field}`]: e.detail.value })
+    return e.detail.value
   },
 
   pickStar(e) {
     this.setData({ 'form.starLevel': e.currentTarget.dataset.value })
+    this.updateRewardPreview()
   },
 
   pickDifficulty(e) {
     this.setData({ 'form.difficulty': e.currentTarget.dataset.value })
+    this.updateRewardPreview()
   },
 
   pickPoints(e) {
@@ -212,7 +224,8 @@ Page({
   /** 自定义人数输入：实时收敛到 [1, maxClaimantsLimit] */
   onMaxClaimantsInput(e) {
     const limit = this.data.maxClaimantsLimit
-    let n = parseInt(e.detail.value)
+    const rawValue = e.detail.value
+    let n = parseInt(rawValue)
     if (isNaN(n)) n = 1
     if (n < 1) n = 1
     if (n > limit) {
@@ -220,6 +233,8 @@ Page({
       wx.showToast({ title: `最多 ${limit} 人`, icon: 'none' })
     }
     this.setData({ 'form.maxClaimants': n })
+    // 数字钳制场景同样必须 return：部分安卓机型上 setData 回写会吞掉正在输入的数字
+    return String(n)
   },
 
   // ========== V10 悬赏区 ==========
@@ -260,15 +275,34 @@ Page({
     this.setData({ finalRewardAmountText: final.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') })
   },
 
+  // ========== v2.0：任务奖励同源预估 ==========
+  // 任务奖励按后端公式结算（星级×难度×节点×及时性×值分加成），
+  // 此处用"发布者当前值分 + fast 及时性"做基准预估，标注 ≈。
+  updateRewardPreview() {
+    const user = getCurrentUser() || {}
+    const viewerZhi = Number(user.zhiScore) || 100
+    const { starLevel, difficulty } = this.data.form
+    const nodeCount = this.data.milestones.filter(m => (m || '').trim()).length
+    const est = growth.estimateTaskReward(starLevel, difficulty, nodeCount, viewerZhi)
+    this.setData({
+      'form.pointsReward': est.pts,
+      'form.rewardExp': est.exp,
+      rewardPreview: est,
+    })
+  },
+
   // ========== 里程碑编辑器 ==========
   onMilestoneInput(e) {
     const { index } = e.currentTarget.dataset
     this.setData({ [`milestones[${index}]`]: e.detail.value })
+    this.updateRewardPreview()
+    return e.detail.value
   },
 
   addMilestone() {
     if (this.data.milestones.length >= 5) return
     this.setData({ milestones: this.data.milestones.concat(['']) })
+    this.updateRewardPreview()
   },
 
   removeMilestone(e) {
@@ -277,17 +311,14 @@ Page({
     milestones.splice(index, 1)
     if (milestones.length === 0) milestones.push('')
     this.setData({ milestones })
+    this.updateRewardPreview()
   },
 
   async handleSubmit() {
     const { title, description, requirement, category, starLevel, difficulty, pointsReward, rewardExp, bountyTier, bountyBonus, deadline, maxClaimants } = this.data.form
 
-    // 客户端前置校验：奖励成长值封顶（后端会二次规整，此处仅做友好提示）
-    let rewardExpVal = parseInt(rewardExp) || 0
-    if (rewardExpVal > REWARD_EXP_CAP) {
-      rewardExpVal = REWARD_EXP_CAP
-      wx.showToast({ title: `成长值奖励已封顶为 ${REWARD_EXP_CAP}`, icon: 'none' })
-    }
+    // v2.0：奖励由公式结算，rewardExp/pointsReward 已是同源预估（见 updateRewardPreview）
+    const rewardExpVal = Number(rewardExp) || 0
 
     if (!title.trim()) {
       return wx.showToast({ title: '请输入任务标题', icon: 'none' })

@@ -104,4 +104,5 @@
       <view class="flex-1"><button class="btn-danger" bindtap="confirmReject" loading="{{rejecting}}">确认驳回</button></view>
     </view>
   </view>
+  <float-xiaozhi />
 </view>

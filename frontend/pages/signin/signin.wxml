@@ -4,7 +4,7 @@
   <view class="guest-login-card" wx:if="{{isGuest}}">
     <view class="guest-login-icon">📅</view>
     <view class="guest-login-title">每日签到</view>
-    <view class="guest-login-desc text-secondary">登录后每日签到，领取成长值与积分奖励</view>
+    <view class="guest-login-desc text-secondary">登录后每日签到，领取经验与积分奖励</view>
     <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录签到</button>
   </view>
 
@@ -140,7 +140,7 @@
     <view class="result-rewards">
       <view class="result-reward-item">
         <view class="result-reward-num">+{{resultData.exp}}</view>
-        <view class="result-reward-label">成长值</view>
+        <view class="result-reward-label">经验</view>
       </view>
       <view class="result-reward-item">
         <view class="result-reward-num">+{{resultData.points}}</view>
@@ -156,4 +156,5 @@
 </view>
 
 <privacy-popup id="privacy-popup" />
+  <float-xiaozhi />
 </view>

@@ -46,7 +46,7 @@ Page({
     totalExp: 0,
     activeDays: 0,
     totalDaysInPeriod: 7,
-    stageName: '启程',
+    stageName: '种子',
     // 激励数据
     points: 0,
     inProgressCount: 0,
@@ -149,7 +149,10 @@ Page({
     const heatDays = (heatmapRes && Array.isArray(heatmapRes.days)) ? heatmapRes.days : []
     update.activeDays = heatDays.filter(d => {
       if (d.date < startStr || d.date > endStr) return false
-      const count = (d.activities || []).reduce((s, a) => s + (a.count || 0), 0)
+      // 兼容新格式（d.count）与旧格式（d.activities 数组）
+      const count = d.count !== undefined
+        ? d.count
+        : (d.activities || []).reduce((s, a) => s + (a.count || 0), 0)
       return count > 0
     }).length
     update.totalDaysInPeriod = period === 'week'
@@ -239,7 +242,7 @@ function buildAIAnalysis(ctx) {
     parts.push(`周期积分超越了 ${ctx.beatPercent}% 的同事`)
   }
 
-  parts.push(`当前处于「${ctx.stageName || '启程'}」阶段，累计成长值 ${ctx.totalExp || 0}`)
+  parts.push(`当前处于「${ctx.stageName || '种子'}」阶段，累计经验 ${ctx.totalExp || 0}`)
 
   const tips = []
   if ((ctx.consecutiveDays || 0) < 3) tips.push('连续签到 3 天起就有额外积分奖励，先定一个小目标')

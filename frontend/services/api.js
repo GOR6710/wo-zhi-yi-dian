@@ -7,6 +7,7 @@ const authApi = {
   login: () => call('auth', { action: 'login' }),
   getUserInfo: () => call('auth', { action: 'getUserInfo' }),
   getStats: () => call('auth', { action: 'getStats' }),
+  getTeamRanking: () => call('auth', { action: 'getTeamRanking' }),
   updateRole: (role) => call('auth', { action: 'updateRole', role }),
   setProfile: (nickname, avatar) => call('auth', { action: 'setUserProfile', nickname, avatar }),
   searchUsers: (keyword) => call('auth', { action: 'searchUsers', keyword })
@@ -90,8 +91,14 @@ const expApi = {
   getTeamHeatmap: (period) => call('exp', { action: 'getTeamHeatmap', period })
 }
 
+// ========== zhiScore (值分周引擎) ==========
+const zhiScoreApi = {
+  getZhiScore: () => call('zhiScore', { action: 'getZhiScore' })
+}
+
 // ========== Catalog (成就图鉴) ==========
 const catalogApi = {
+  list: (category) => call('catalog', { action: 'list', category }),
   list: (category) => call('catalog', { action: 'list', category }),
   getProgress: () => call('catalog', { action: 'getProgress' }),
   initSeed: () => call('catalog', { action: 'initSeed' })
@@ -174,4 +181,4 @@ const notificationApi = {
   markAllRead: () => call('notification', { action: 'markAllRead' })
 }
 
-module.exports = { authApi, inviteApi, taskApi, achievementApi, pointApi, expApi, catalogApi, pvpApi, enterpriseApi, notesApi, reportApi, medalApi, shopApi, notificationApi }
+module.exports = { authApi, inviteApi, taskApi, achievementApi, pointApi, expApi, zhiScoreApi, catalogApi, pvpApi, enterpriseApi, notesApi, reportApi, medalApi, shopApi, notificationApi }

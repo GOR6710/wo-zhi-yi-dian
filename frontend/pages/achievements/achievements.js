@@ -355,27 +355,27 @@ Page({
       .exec()
   },
 
-  // ========== V10 成就树（canvas 绘制，果实 = 用户自选的 6 颗） ==========
+  // ========== V1.2 成就树（canvas 方案，对齐参考设计） ==========
+  // 6 个果实槽位：坐标基于设计稿 360×460 视口，labelSide 决定标签摆放方向
+  FRUIT_SLOT_CONFIG: [
+    { x: 115, y: 175, labelSide: 'right', colors: ['#fef3c7', '#f59e0b', '#b45309'] },
+    { x: 180, y: 90,  labelSide: 'top',   colors: ['#ddd6fe', '#7c3aed', '#4c1d95'] },
+    { x: 245, y: 130, labelSide: 'right', colors: ['#fce7f3', '#ec4899', '#831843'] },
+    { x: 260, y: 215, labelSide: 'right', colors: ['#dbeafe', '#3b82f6', '#1e3a8a'] },
+    { x: 100, y: 240, labelSide: 'left',  colors: ['#d1fae5', '#10b981', '#065f46'] },
+    { x: 180, y: 220, labelSide: 'bottom',colors: ['#fed7aa', '#ea580c', '#7c2d12'] }
+  ],
+
   toggleTree() {
     const treeExpanded = !this.data.treeExpanded
     this.setData({ treeExpanded })
     if (treeExpanded) setTimeout(() => this.drawTree(), 50)
   },
 
+  // 绘制成就树（对齐参考设计：树干 + 椭圆树冠 + 6颗果实 + 标签）
   drawTree() {
-    const FRUIT_POS = [
-      { x: 115, y: 200 }, { x: 180, y: 110 }, { x: 245, y: 155 },
-      { x: 260, y: 240 }, { x: 100, y: 265 }, { x: 180, y: 245 }
-    ]
-    const SLOT_COLORS = [
-      ['#fef3c7', '#f59e0b', '#b45309'],
-      ['#ddd6fe', '#7c3aed', '#4c1d95'],
-      ['#fce7f3', '#ec4899', '#831843'],
-      ['#dbeafe', '#3b82f6', '#1e3a8a'],
-      ['#d1fae5', '#10b981', '#065f46'],
-      ['#fed7aa', '#ea580c', '#7c2d12']
-    ]
     const pinned = this.data.pinnedFruits || []
+    const config = this.FRUIT_SLOT_CONFIG
 
     this.createSelectorQuery()
       .select('#treeCanvas')
@@ -395,112 +395,184 @@ Page({
         ctx.clearRect(0, 0, W, H)
         this._treeCanvas = { canvas, ctx, W, H, dpr }
 
-        const sx = W / 360
-        const sy = H / 420
-        const X = (v) => v * sx
-        const Y = (v) => v * sy
+        // 坐标系：以设计稿 360×460 为基准，等比缩放并水平居中
+        const baseW = 360
+        const baseH = 460
+        const scale = Math.min(W / baseW, H / baseH)
+        const offsetX = (W - baseW * scale) / 2
+        const offsetY = (H - baseH * scale) / 2
+        const X = v => offsetX + v * scale
+        const Y = v => offsetY + v * scale
+        const S = v => v * scale
 
-        // 星星装饰
-        ctx.fillStyle = 'rgba(251,191,36,0.7)'
-        ctx.font = `${12 * sx}px sans-serif`
-        const stars = [[40, 80], [310, 100], [20, 180], [330, 200], [50, 320]]
-        stars.forEach(([px, py], i) => {
-          ctx.globalAlpha = 0.4 + (i % 3) * 0.15
-          ctx.fillText('✦', X(px), Y(py))
+        // ---------- 星星装饰 ----------
+        ctx.fillStyle = '#fbbf24'
+        const stars = [
+          { x: 40, y: 80, size: 12, a: 0.7 },
+          { x: 310, y: 100, size: 10, a: 0.6 },
+          { x: 20, y: 180, size: 10, a: 0.5, color: '#a78bfa' },
+          { x: 330, y: 200, size: 8, a: 0.5, color: '#a78bfa' },
+          { x: 50, y: 320, size: 10, a: 0.5 }
+        ]
+        stars.forEach(s => {
+          ctx.globalAlpha = s.a
+          ctx.fillStyle = s.color || '#fbbf24'
+          ctx.font = `${S(s.size)}px sans-serif`
+          ctx.fillText('✦', X(s.x), Y(s.y))
         })
         ctx.globalAlpha = 1
 
-        // 地面阴影
+        // ---------- 地面阴影 ----------
         ctx.beginPath()
-        ctx.ellipse(X(180), Y(410), 60 * sx, 8 * sy, 0, 0, Math.PI * 2)
+        ctx.ellipse(X(180), Y(440), S(60), S(8), 0, 0, Math.PI * 2)
         ctx.fillStyle = 'rgba(0,0,0,0.4)'
         ctx.fill()
 
-        // 树干 + 树枝
+        // ---------- 树干 ----------
         ctx.strokeStyle = '#5d2f0a'
         ctx.lineCap = 'round'
-        ctx.lineWidth = 16 * sx
+        ctx.lineWidth = S(16)
         ctx.beginPath()
-        ctx.moveTo(X(175), Y(410))
-        ctx.quadraticCurveTo(X(178), Y(360), X(180), Y(310))
-        ctx.quadraticCurveTo(X(182), Y(260), X(180), Y(220))
+        ctx.moveTo(X(175), Y(440))
+        ctx.quadraticCurveTo(X(178), Y(380), X(180), Y(320))
+        ctx.quadraticCurveTo(X(182), Y(270), X(180), Y(220))
         ctx.stroke()
-        ctx.lineWidth = 6 * sx
+
+        // 树枝
+        ctx.lineWidth = S(6)
         ctx.beginPath(); ctx.moveTo(X(180), Y(280)); ctx.quadraticCurveTo(X(150), Y(260), X(130), Y(245)); ctx.stroke()
         ctx.beginPath(); ctx.moveTo(X(180), Y(280)); ctx.quadraticCurveTo(X(215), Y(255), X(240), Y(235)); ctx.stroke()
-        ctx.lineWidth = 5 * sx
+        ctx.lineWidth = S(5)
         ctx.beginPath(); ctx.moveTo(X(180), Y(240)); ctx.quadraticCurveTo(X(155), Y(215), X(145), Y(195)); ctx.stroke()
         ctx.beginPath(); ctx.moveTo(X(180), Y(240)); ctx.quadraticCurveTo(X(205), Y(220), X(220), Y(200)); ctx.stroke()
 
-        // 树冠
-        const crownGrad = ctx.createRadialGradient(X(180), Y(180), 10, X(180), Y(180), 130 * sx)
+        // ---------- 树冠（双层光晕 + 虚线外圈） ----------
+        const crownGrad = ctx.createRadialGradient(X(180), Y(150), S(10), X(180), Y(150), S(120))
         crownGrad.addColorStop(0, 'rgba(167,139,250,0.5)')
         crownGrad.addColorStop(1, 'rgba(59,7,100,0.2)')
         ctx.beginPath()
-        ctx.ellipse(X(180), Y(180), 120 * sx, 95 * sy, 0, 0, Math.PI * 2)
+        ctx.ellipse(X(180), Y(150), S(120), S(95), 0, 0, Math.PI * 2)
         ctx.fillStyle = crownGrad
         ctx.fill()
 
-        // 果实（挂树的勋章点亮，其余锁定位）
+        // 紫色内圈叠加（增加层次）
+        ctx.beginPath()
+        ctx.ellipse(X(180), Y(150), S(100), S(80), 0, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(124,58,237,0.15)'
+        ctx.fill()
+
+        // 虚线外圈
+        ctx.setLineDash([S(3), S(3)])
+        ctx.strokeStyle = 'rgba(167,139,250,0.4)'
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.ellipse(X(180), Y(150), S(100), S(80), 0, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.setLineDash([])
+
+        // ---------- 闪光小粒子 ----------
+        const sparkles = [[160, 100, 10, 0.8], [200, 130, 8, 0.6], [80, 170, 8, 0.7]]
+        sparkles.forEach(([x, y, size, a]) => {
+          ctx.globalAlpha = a
+          ctx.fillStyle = '#fef3c7'
+          ctx.font = `${S(size)}px sans-serif`
+          ctx.fillText('✨', X(x), Y(y))
+        })
+        ctx.globalAlpha = 1
+
+        // ---------- 果实 ----------
         this._fruitSlots = []
         for (let i = 0; i < MAX_FRUITS; i++) {
-          const pos = FRUIT_POS[i]
-          const r = 24 * sx
+          const cfg = config[i]
           const fruit = pinned[i]
-          const cx = X(pos.x)
-          const cy = Y(pos.y)
+          const cx = X(cfg.x)
+          const cy = Y(cfg.y)
+          const r = S(26)
 
           if (fruit) {
-            const colors = SLOT_COLORS[i]
+            // 渐变果实
             const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r)
-            g.addColorStop(0, colors[0])
-            g.addColorStop(0.5, colors[1])
-            g.addColorStop(1, colors[2])
+            g.addColorStop(0, cfg.colors[0])
+            g.addColorStop(0.5, cfg.colors[1])
+            g.addColorStop(1, cfg.colors[2])
             ctx.beginPath()
             ctx.arc(cx, cy, r, 0, Math.PI * 2)
             ctx.fillStyle = g
             ctx.fill()
+            // 高光
             ctx.beginPath()
             ctx.arc(cx, cy, r, 0, Math.PI * 2)
             ctx.fillStyle = 'rgba(255,255,255,0.15)'
             ctx.fill()
-
-            ctx.font = `${20 * sx}px sans-serif`
+            // 图标
+            ctx.font = `${S(22)}px sans-serif`
             ctx.textAlign = 'center'
             ctx.textBaseline = 'middle'
             ctx.fillText(fruit.icon || '🏅', cx, cy)
 
-            const title = (fruit.name || '勋章').slice(0, 6)
-            ctx.font = `600 ${10 * sx}px sans-serif`
-            ctx.fillStyle = '#fff'
+            // 标签（根据位置决定方向）
+            const name = (fruit.name || '勋章').slice(0, 6)
+            ctx.font = `600 ${S(10)}px sans-serif`
+            ctx.textBaseline = 'top'
             ctx.shadowColor = 'rgba(0,0,0,0.8)'
             ctx.shadowBlur = 4
-            ctx.fillText(title, cx, cy + r + 14 * sy)
+            ctx.fillStyle = '#fff'
+
+            if (cfg.labelSide === 'left') {
+              ctx.textAlign = 'right'
+              ctx.fillText(name, cx - S(32), cy + S(6))
+              ctx.font = `${S(8)}px sans-serif`
+              ctx.fillStyle = 'rgba(255,255,255,0.6)'
+              ctx.fillText('已上树', cx - S(32), cy + S(20))
+            } else if (cfg.labelSide === 'right') {
+              ctx.textAlign = 'left'
+              ctx.fillText(name, cx + S(32), cy + S(6))
+              ctx.font = `${S(8)}px sans-serif`
+              ctx.fillStyle = 'rgba(255,255,255,0.6)'
+              ctx.fillText('已上树', cx + S(32), cy + S(20))
+            } else if (cfg.labelSide === 'top') {
+              ctx.textAlign = 'center'
+              ctx.fillText(name, cx, cy - r - S(18))
+              ctx.font = `${S(8)}px sans-serif`
+              ctx.fillStyle = 'rgba(255,255,255,0.6)'
+              ctx.fillText('已上树', cx, cy - r - S(6))
+            } else {
+              // bottom
+              ctx.textAlign = 'center'
+              ctx.fillText(name, cx, cy + r + S(8))
+              ctx.font = `${S(8)}px sans-serif`
+              ctx.fillStyle = 'rgba(255,255,255,0.6)'
+              ctx.fillText('已上树', cx, cy + r + S(22))
+            }
             ctx.shadowBlur = 0
 
-            this._fruitSlots.push({ x: cx, y: cy, r: r + 8, code: fruit.code })
+            this._fruitSlots.push({ x: cx, y: cy, r: r + S(10), code: fruit.code })
           } else {
+            // 空槽位：虚线圆 + 锁
             ctx.beginPath()
-            ctx.arc(cx, cy, r, 0, Math.PI * 2)
-            ctx.fillStyle = 'rgba(255,255,255,0.06)'
+            ctx.arc(cx, cy, S(24), 0, Math.PI * 2)
+            ctx.fillStyle = 'rgba(255,255,255,0.05)'
             ctx.fill()
-            ctx.setLineDash([4, 4])
+            ctx.setLineDash([S(4), S(4)])
             ctx.strokeStyle = 'rgba(167,139,250,0.3)'
             ctx.lineWidth = 1
             ctx.stroke()
             ctx.setLineDash([])
-            ctx.font = `${16 * sx}px sans-serif`
+
+            ctx.globalAlpha = 0.4
+            ctx.font = `${S(18)}px sans-serif`
             ctx.textAlign = 'center'
             ctx.textBaseline = 'middle'
-            ctx.globalAlpha = 0.4
             ctx.fillText('🔒', cx, cy)
             ctx.globalAlpha = 1
-            this._fruitSlots.push({ x: cx, y: cy, r: r + 8, code: null })
+
+            this._fruitSlots.push({ x: cx, y: cy, r: S(28), code: null })
           }
         }
       })
   },
 
+  // 点击 canvas 上的果实
   onTreeTap(e) {
     const slots = this._fruitSlots || []
     if (!slots.length) return
@@ -512,36 +584,33 @@ Page({
       return
     }
     const fruit = (this.data.pinnedFruits || []).find(f => f.code === hit.code)
+    if (!fruit) return
     wx.showActionSheet({
-      itemList: ['取下这颗果实'],
+      itemList: ['取下这颗果实', '查看勋章'],
       success: (res) => {
-        if (res.tapIndex === 0 && fruit) {
+        if (res.tapIndex === 0) {
           this.unpinFruit(fruit.code)
           wx.showToast({ title: `已取下「${fruit.name}」`, icon: 'none' })
+        } else if (res.tapIndex === 1) {
+          wx.showToast({ title: `${fruit.icon} ${fruit.name}`, icon: 'none' })
         }
       }
     })
   },
 
-  // ========== 成就树一键分享 ==========
+  // ========== 成就树一键分享（离屏 canvas 绘制海报） ==========
   async onShareTree() {
     if (this.data.shareLoading) return
     if (!this.data.treeExpanded) {
       this.setData({ treeExpanded: true })
-      await new Promise(r => setTimeout(r, 300))
+      await new Promise(r => setTimeout(r, 400))
       this.drawTree()
-      await new Promise(r => setTimeout(r, 300))
-    }
-    if (!this._treeCanvas) {
-      wx.showToast({ title: '请先展开成就树', icon: 'none' })
-      return
+      await new Promise(r => setTimeout(r, 200))
     }
 
     this.setData({ shareLoading: true })
     try {
-      const { tempFilePath } = await wx.canvasToTempFilePath({
-        canvas: this._treeCanvas.canvas
-      })
+      const tempFilePath = await this.renderSharePoster()
       this._shareImageUrl = tempFilePath
       this.setData({ showShareModal: true, shareImagePath: tempFilePath, shareLoading: false })
     } catch (err) {
@@ -549,6 +618,174 @@ Page({
       this.setData({ shareLoading: false })
       wx.showToast({ title: '海报生成失败，请重试', icon: 'none' })
     }
+  },
+
+  // 渲染分享海报（离屏 canvas），返回 tempFilePath
+  renderSharePoster() {
+    return new Promise((resolve, reject) => {
+      const query = this.createSelectorQuery()
+      // 用页面里可能已有的共享 canvas，或者新建一个。
+      // 小程序里我们需要一个真实 canvas 节点，这里用一个隐藏的 shareCanvas。
+      query.select('#shareCanvas')
+        .fields({ node: true, size: true })
+        .exec((res) => {
+          if (!res || !res[0] || !res[0].node) {
+            // 如果没有隐藏 canvas，降级为提示截图分享
+            reject(new Error('share canvas not found'))
+            return
+          }
+          const canvas = res[0].node
+          const ctx = canvas.getContext('2d')
+          const W = res[0].width
+          const H = res[0].height
+          let dpr = 2
+          try { dpr = (wx.getWindowInfo && wx.getWindowInfo().pixelRatio) || 2 } catch (e) {}
+          canvas.width = W * dpr
+          canvas.height = H * dpr
+          ctx.scale(dpr, dpr)
+
+          // 背景：深色渐变
+          const bg = ctx.createLinearGradient(0, 0, 0, H)
+          bg.addColorStop(0, '#0f0524')
+          bg.addColorStop(1, '#1e1038')
+          ctx.fillStyle = bg
+          ctx.fillRect(0, 0, W, H)
+
+          // 星星
+          ctx.fillStyle = '#fbbf24'
+          ctx.globalAlpha = 0.7
+          ctx.font = '14px sans-serif'
+          const stars = [[30, 50], [W - 40, 70], [20, 200], [W - 30, 220], [40, H - 120]]
+          stars.forEach(([x, y], i) => {
+            ctx.globalAlpha = 0.3 + (i % 3) * 0.2
+            ctx.fillText('✦', x, y)
+          })
+          ctx.globalAlpha = 1
+
+          // 标题
+          ctx.textAlign = 'center'
+          ctx.fillStyle = '#c4b5fd'
+          ctx.font = 'bold 20px sans-serif'
+          ctx.fillText('我的成就树', W / 2, 60)
+
+          // 绘制树（缩放居中）
+          const treeW = W * 0.8
+          const treeH = treeW * 460 / 360
+          const treeX = (W - treeW) / 2
+          const treeY = 90
+          const sx = treeW / 360
+          const sy = treeH / 460
+          const X = v => treeX + v * sx
+          const Y = v => treeY + v * sy
+
+          // 地面阴影
+          ctx.beginPath()
+          ctx.ellipse(X(180), Y(440), 60 * sx, 8 * sy, 0, 0, Math.PI * 2)
+          ctx.fillStyle = 'rgba(0,0,0,0.4)'
+          ctx.fill()
+
+          // 树干
+          ctx.strokeStyle = '#5d2f0a'
+          ctx.lineCap = 'round'
+          ctx.lineWidth = 16 * sx
+          ctx.beginPath()
+          ctx.moveTo(X(175), Y(440))
+          ctx.quadraticCurveTo(X(178), Y(380), X(180), Y(320))
+          ctx.quadraticCurveTo(X(182), Y(270), X(180), Y(220))
+          ctx.stroke()
+
+          // 树枝
+          ctx.lineWidth = 6 * sx
+          ctx.beginPath(); ctx.moveTo(X(180), Y(280)); ctx.quadraticCurveTo(X(150), Y(260), X(130), Y(245)); ctx.stroke()
+          ctx.beginPath(); ctx.moveTo(X(180), Y(280)); ctx.quadraticCurveTo(X(215), Y(255), X(240), Y(235)); ctx.stroke()
+          ctx.lineWidth = 5 * sx
+          ctx.beginPath(); ctx.moveTo(X(180), Y(240)); ctx.quadraticCurveTo(X(155), Y(215), X(145), Y(195)); ctx.stroke()
+          ctx.beginPath(); ctx.moveTo(X(180), Y(240)); ctx.quadraticCurveTo(X(205), Y(220), X(220), Y(200)); ctx.stroke()
+
+          // 树冠
+          const crownGrad = ctx.createRadialGradient(X(180), Y(150), 10, X(180), Y(150), 120 * sx)
+          crownGrad.addColorStop(0, 'rgba(167,139,250,0.5)')
+          crownGrad.addColorStop(1, 'rgba(59,7,100,0.2)')
+          ctx.beginPath()
+          ctx.ellipse(X(180), Y(150), 120 * sx, 95 * sy, 0, 0, Math.PI * 2)
+          ctx.fillStyle = crownGrad
+          ctx.fill()
+
+          // 果实
+          const slots = this.data.fruitSlots || []
+          slots.forEach((slot, i) => {
+            const cx = X(slot.x)
+            const cy = Y(slot.y)
+            const r = 24 * sx
+            if (slot.code) {
+              const colors = this.FRUIT_SLOT_CONFIG[i].colors
+              const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r)
+              g.addColorStop(0, colors[0])
+              g.addColorStop(0.5, colors[1])
+              g.addColorStop(1, colors[2])
+              ctx.beginPath()
+              ctx.arc(cx, cy, r, 0, Math.PI * 2)
+              ctx.fillStyle = g
+              ctx.fill()
+              ctx.font = `${20 * sx}px sans-serif`
+              ctx.textAlign = 'center'
+              ctx.textBaseline = 'middle'
+              ctx.fillText(slot.icon, cx, cy)
+            } else {
+              ctx.beginPath()
+              ctx.arc(cx, cy, r, 0, Math.PI * 2)
+              ctx.fillStyle = 'rgba(255,255,255,0.06)'
+              ctx.fill()
+              ctx.strokeStyle = 'rgba(167,139,250,0.3)'
+              ctx.setLineDash([4, 4])
+              ctx.stroke()
+              ctx.setLineDash([])
+              ctx.globalAlpha = 0.4
+              ctx.font = `${16 * sx}px sans-serif`
+              ctx.fillText('🔒', cx, cy)
+              ctx.globalAlpha = 1
+            }
+          })
+
+          // 底部数据
+          const statY = treeY + treeH + 30
+          ctx.fillStyle = '#c4b5fd'
+          ctx.font = '13px sans-serif'
+          ctx.textAlign = 'left'
+          ctx.fillText(`🏆 已挂上 ${this.data.pinnedFruits.length} 颗果实`, 40, statY)
+
+          // 三列数据
+          const cols = [
+            { label: '成就点', value: String(this.data.points), color: '#fbbf24' },
+            { label: '部门排名', value: this.data.rankText, color: '#a78bfa' },
+            { label: '完成率', value: `${this.data.completionRate || 0}%`, color: '#32d583' }
+          ]
+          const colW = (W - 80) / 3
+          cols.forEach((col, i) => {
+            const cx = 40 + colW * (i + 0.5)
+            ctx.fillStyle = col.color
+            ctx.font = 'bold 22px sans-serif'
+            ctx.textAlign = 'center'
+            ctx.fillText(col.value, cx, statY + 40)
+            ctx.fillStyle = 'rgba(255,255,255,0.5)'
+            ctx.font = '11px sans-serif'
+            ctx.fillText(col.label, cx, statY + 58)
+          })
+
+          // 底部 slogan
+          ctx.fillStyle = 'rgba(255,255,255,0.4)'
+          ctx.font = '11px sans-serif'
+          ctx.textAlign = 'center'
+          ctx.fillText('来「我值一点」，一起种出属于你的成就树 🌳', W / 2, H - 30)
+
+          // 转图片
+          wx.canvasToTempFilePath({
+            canvas,
+            success: (r) => resolve(r.tempFilePath),
+            fail: reject
+          })
+        })
+    })
   },
 
   closeShareModal() {

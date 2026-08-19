@@ -1,6 +1,6 @@
 // pages/profile-edit/profile-edit.js - 编辑个人资料（昵称 + 头像）
 const { checkLogin, getCurrentUser, setProfile } = require('../../utils/auth')
-const { uploadFile } = require('../../utils/cloud')
+const { uploadFile, extractSafeExt, compressImageIfNeeded } = require('../../utils/cloud')
 
 Page({
   data: {
@@ -28,34 +28,51 @@ Page({
 
   onNicknameInput(e) {
     this.setData({ nickname: e.detail.value })
+    // 受控 input 须 return 值，否则部分安卓机型中文输入法组合被打断（吞字）
+    return e.detail.value
   },
 
   chooseAvatar() {
     wx.chooseMedia({
       count: 1,
       mediaType: ['image'],
+      // 强制压缩：安卓/鸿蒙默认返回原图，头像场景完全不需要
+      sizeType: ['compressed'],
       sourceType: ['album', 'camera'],
       success: (res) => {
-        const tempPath = res.tempFiles[0].tempFilePath
+        const file = res.tempFiles[0]
+        const tempPath = file.tempFilePath
         // 先展示本地预览，随后异步上传
         this.setData({ avatarUrl: tempPath })
-        this.uploadAvatar(tempPath)
+        this.uploadAvatar(tempPath, file.size || 0)
+      },
+      fail: (err) => {
+        const msg = (err && err.errMsg) || ''
+        if (msg.indexOf('cancel') > -1) return
+        wx.showToast({ title: '选择图片失败，请重试', icon: 'none' })
       }
     })
   },
 
-  async uploadAvatar(filePath) {
+  async uploadAvatar(filePath, fileSize) {
+    const prevAvatar = this.data.avatarFileID
     try {
-      wx.showLoading({ title: '上传头像...' })
-      const ext = filePath.split('.').pop() || 'png'
+      wx.showLoading({ title: '上传头像...', mask: true })
+      // 安全扩展名：部分机型临时路径无扩展名，直接 split('.') 会把整段路径
+      // 拼进 cloudPath（含 : / 等非法字符）导致上传必然失败
+      const ext = extractSafeExt(filePath, ['jpg', 'jpeg', 'png', 'gif', 'webp'], 'jpg')
+      const finalPath = await compressImageIfNeeded(filePath, fileSize || 0)
       const user = getCurrentUser()
       const cloudPath = `avatars/${user.userId}/${Date.now()}.${ext}`
-      const { fileID } = await uploadFile(cloudPath, filePath)
+      const { fileID } = await uploadFile(cloudPath, finalPath, { fileLabel: '头像' })
       wx.hideLoading()
       this.setData({ avatarFileID: fileID })
     } catch (err) {
       wx.hideLoading()
-      wx.showToast({ title: '头像上传失败', icon: 'none' })
+      // 失败时回退预览到旧头像，避免「看着换好了其实没传上」
+      this.setData({ avatarUrl: prevAvatar })
+      const msg = (err && err.message) || '头像上传失败'
+      wx.showToast({ title: msg, icon: 'none', duration: 2500 })
       console.error('[uploadAvatar] error:', err)
     }
   },

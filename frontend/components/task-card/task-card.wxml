@@ -32,11 +32,11 @@
   <!-- 描述 -->
   <view class="task-desc text-secondary">{{task.description}}</view>
 
-  <!-- V0.1.0 奖励标签行：分类 / 悬赏 / 成长值 -->
+  <!-- V0.1.0 奖励标签行：分类 / 悬赏 / 经验 -->
   <view class="reward-tags" wx:if="{{categoryInfo || rewardAmountText || rewardExpText}}">
     <view class="reward-tag reward-tag--category" wx:if="{{categoryInfo}}">{{categoryInfo.emoji}} {{categoryInfo.label}}</view>
     <view class="reward-tag reward-tag--bounty" wx:if="{{rewardAmountText}}">💰 悬赏 {{rewardAmountText}}</view>
-    <view class="reward-tag reward-tag--exp" wx:if="{{rewardExpText}}">🌱 {{rewardExpText}} 成长值</view>
+    <view class="reward-tag reward-tag--exp" wx:if="{{rewardExpText}}">🌱 {{rewardExpText}} 经验</view>
   </view>
 
   <!-- 底行：日期 + 认领状态 -->

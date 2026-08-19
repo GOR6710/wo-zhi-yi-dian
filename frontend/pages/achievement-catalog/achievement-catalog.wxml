@@ -92,4 +92,5 @@
 <!-- 加载中 -->
 <view class="loading-tip" wx:if="{{loading}}">加载中...</view>
 
-<view class="safe-bottom" style="height: 48rpx;"></view>
+<view class="safe-bottom" style="height: 48rpx;">  <float-xiaozhi />
+</view>

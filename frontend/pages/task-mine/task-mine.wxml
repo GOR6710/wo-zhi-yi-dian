@@ -61,4 +61,5 @@
       <button class="btn-primary" bindtap="onPublish">＋ 发布任务</button>
     </view>
   </block>
+  <float-xiaozhi />
 </view>

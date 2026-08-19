@@ -3,7 +3,7 @@
 // 入口：成长页「写笔记」、成长页快捷提交区（?taskId=xx 预选任务）、启程引导任务
 const { checkLogin } = require('../../utils/auth')
 const { taskApi, notesApi } = require('../../services/api')
-const { uploadFile } = require('../../utils/cloud')
+const { uploadFile, extractSafeExt } = require('../../utils/cloud')
 const logger = require('../../utils/logger')
 
 // ============ V1.1 发布相关可调参数 ============
@@ -26,10 +26,13 @@ Page({
   data: {
     noteContent: '',
     noteImages: [],
-    noteAudio: '',           // 录音/音频文件（本地临时路径）
+    noteAudio: '',           // 已确认的录音/音频文件（本地临时路径）
     noteAudioExt: 'mp3',     // 音频扩展名：录音固定 mp3，上传文件取原扩展名
     isRecording: false,      // 是否正在录音
-    recordingTime: 0,        // 录音/音频时长（秒）
+    recordingTime: 0,        // 已确认录音/音频时长（秒）
+    pendingAudio: '',        // 待确认的录音（刚录完，等用户选用/重录）
+    pendingAudioTime: 0,     // 待确认录音时长（秒）
+    isPlayingPending: false, // 是否正在播放待确认录音
     noteTaskIndex: 0,        // 0 = 不关联（自由笔记）
     taskPickerList: [{ id: '', title: '不关联（记为自由笔记）' }],
     submittingNote: false,
@@ -37,7 +40,10 @@ Page({
     // 【V1.1 值圈】可见范围：org=值圈公开（默认） | private=仅自己可见
     visibility: 'private',
     // 发布来源：circle=值圈 | task=任务关联 | growth=成长页（默认）
-    source: ''
+    source: '',
+    // 系统状态栏高度 + 底部安全区（自定义导航栏 / 吸底按钮用）
+    statusBarHeight: 20,
+    safeAreaBottom: 0
   },
 
   onLoad(options) {
@@ -47,9 +53,19 @@ Page({
       wx.redirectTo({ url: '/pages/login/login' })
       return
     }
+
+    // 读取系统状态栏高度 + 底部安全区
+    const sysInfo = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
+    const statusBarHeight = sysInfo.statusBarHeight || 20
+    const safeAreaBottom = sysInfo.safeArea
+      ? Math.max(0, sysInfo.screenHeight - sysInfo.safeArea.bottom)
+      : 0
+
     // 从值圈进入发布 → 默认公开到值圈；其余入口默认仅自己（保持原「我的笔记」私密行为）
     const source = (options && options.source) || ''
     this.setData({
+      statusBarHeight,
+      safeAreaBottom,
       source,
       visibility: source === 'circle' ? 'org' : 'private',
       presetTaskId: (options && options.taskId) || ''
@@ -60,6 +76,43 @@ Page({
   // 【V1.1】切换可见范围（值圈公开 / 仅自己可见）
   onVisibilityChange(e) {
     this.setData({ visibility: e.currentTarget.dataset.vis })
+  },
+
+  // V1.2：开关式切换可见范围
+  onVisibilityToggle() {
+    const next = this.data.visibility === 'org' ? 'private' : 'org'
+    this.setData({ visibility: next })
+    wx.vibrateShort && wx.vibrateShort({ type: 'light' })
+  },
+
+  // V1.2：触发任务 picker（通过隐藏的 picker 组件）
+  openTaskPicker() {
+    // picker 组件本身就在 WXML 中，通过选择器获取并调用 tap 不现实
+    // 这里换一种方案：手动创建 picker 选项目前没有原生 API，
+    // 改用 wx.showActionSheet 作为备选方案 —— 但任务列表可能很多，
+    // 我们直接复用原 picker 思路：把 picker 覆盖在卡片上不可见即可。
+    // 实际上 WXML 中的 picker 用了 display:none，必须让它能被点击。
+    // 改由自定义 picker 实现，见下方 openTaskSheet。
+    this.openTaskSheet()
+  },
+
+  // V1.2：用 ActionSheet 形式选择关联任务（更现代、不依赖原生 picker 外观）
+  openTaskSheet() {
+    const list = this.data.taskPickerList || []
+    if (list.length <= 1) {
+      wx.showToast({ title: '暂无可用任务', icon: 'none' })
+      return
+    }
+    const labels = list.map(item => item.title)
+    wx.showActionSheet({
+      itemList: labels,
+      success: (res) => {
+        const idx = res.tapIndex
+        if (idx !== undefined && idx >= 0) {
+          this.setData({ noteTaskIndex: idx })
+        }
+      }
+    })
   },
 
   // 加载我已认领的任务作为关联选项（过滤已取消）
@@ -105,6 +158,8 @@ Page({
 
   onNoteInput(e) {
     this.setData({ noteContent: e.detail.value })
+    // 受控 input 须 return 值，否则部分安卓机型中文输入法组合被打断（吞字）
+    return e.detail.value
   },
 
   onNoteTaskChange(e) {
@@ -208,11 +263,12 @@ Page({
         wx.showToast({ title: '录音时间太短', icon: 'none' })
         return
       }
+      // 进入待确认状态，不直接保存，让用户选择选用或重录
       this.setData({
-        noteAudio: res.tempFilePath,
-        recordingTime: Math.round(res.duration / 1000)
+        pendingAudio: res.tempFilePath,
+        pendingAudioTime: Math.round(res.duration / 1000),
+        isPlayingPending: false
       })
-      wx.showToast({ title: '录音完成', icon: 'success' })
     })
     rm.onError((err) => {
       this.clearRecordingTimer()
@@ -272,6 +328,10 @@ Page({
       wx.showToast({ title: '请先完成录音', icon: 'none' })
       return
     }
+    // 上传文件直接覆盖当前状态（包括待确认录音）
+    if (this.pendingAudioCtx) {
+      this.pendingAudioCtx.stop()
+    }
     wx.chooseMessageFile({
       count: 1,
       type: 'file',
@@ -283,8 +343,17 @@ Page({
           wx.showToast({ title: '音频不能超过 20MB', icon: 'none' })
           return
         }
-        const ext = ((file.name || '').split('.').pop() || 'mp3').toLowerCase()
-        this.setData({ noteAudio: file.path, noteAudioExt: ext, recordingTime: 0 })
+        // 安全提取扩展名：文件名无扩展名时 split('.') 会拿到整段文件名，
+        // 拼进 cloudPath 会引入空格/特殊字符导致上传失败
+        const ext = extractSafeExt(file.name, ['mp3', 'm4a', 'aac', 'wav', 'amr'], 'mp3')
+        this.setData({
+          noteAudio: file.path,
+          noteAudioExt: ext,
+          recordingTime: 0,
+          pendingAudio: '',
+          pendingAudioTime: 0,
+          isPlayingPending: false
+        })
         this.readAudioDuration(file.path)
       },
       fail: (err) => {
@@ -329,6 +398,63 @@ Page({
   // 删除录音
   removeRecording() {
     this.setData({ noteAudio: '', noteAudioExt: 'mp3', recordingTime: 0 })
+  },
+
+  // 播放待确认录音（试听）
+  playPendingAudio() {
+    if (!this.data.pendingAudio) return
+    if (!this.pendingAudioCtx) {
+      this.pendingAudioCtx = wx.createInnerAudioContext()
+      this.pendingAudioCtx.onEnded(() => {
+        this.setData({ isPlayingPending: false })
+      })
+      this.pendingAudioCtx.onStop(() => {
+        this.setData({ isPlayingPending: false })
+      })
+      this.pendingAudioCtx.onError((err) => {
+        console.error('[playPendingAudio] error:', err)
+        this.setData({ isPlayingPending: false })
+        wx.showToast({ title: '播放失败', icon: 'none' })
+      })
+    }
+    if (this.data.isPlayingPending) {
+      this.pendingAudioCtx.stop()
+      this.setData({ isPlayingPending: false })
+    } else {
+      this.pendingAudioCtx.src = this.data.pendingAudio
+      this.pendingAudioCtx.play()
+      this.setData({ isPlayingPending: true })
+    }
+  },
+
+  // 确认选用录音
+  confirmAudio() {
+    if (!this.data.pendingAudio) return
+    // 停止试听播放
+    if (this.pendingAudioCtx) {
+      this.pendingAudioCtx.stop()
+    }
+    this.setData({
+      noteAudio: this.data.pendingAudio,
+      noteAudioExt: 'mp3',
+      recordingTime: this.data.pendingAudioTime,
+      pendingAudio: '',
+      pendingAudioTime: 0,
+      isPlayingPending: false
+    })
+    wx.showToast({ title: '已选用录音', icon: 'success' })
+  },
+
+  // 重新录制：清除待确认录音，回到初始态
+  retryRecording() {
+    if (this.pendingAudioCtx) {
+      this.pendingAudioCtx.stop()
+    }
+    this.setData({
+      pendingAudio: '',
+      pendingAudioTime: 0,
+      isPlayingPending: false
+    })
   },
 
   // ==================== 发布笔记（V1.1 重构）====================
@@ -399,7 +525,8 @@ Page({
         wx.showLoading({ title: '上传录音…', mask: true })
         const ext = this.data.noteAudioExt || 'mp3'
         const res = await uploadFile(this.buildCloudPath(ext), this.data.noteAudio, {
-          timeout: PUBLISH_CONFIG.UPLOAD_TIMEOUT
+          timeout: PUBLISH_CONFIG.UPLOAD_TIMEOUT,
+          fileLabel: '录音'
         })
         audio = res.fileID
       }
@@ -419,7 +546,7 @@ Page({
       wx.hideLoading()
       // 通知成长页 / 值圈强制刷新（其 onShow 有 30s 缓存节流）
       wx.setStorageSync('notesDirty', Date.now())
-      wx.showToast({ title: taskId ? '笔记发布 +8 成长值' : '笔记发布成功', icon: 'none' })
+      wx.showToast({ title: taskId ? '笔记发布 +8 经验' : '笔记发布成功', icon: 'none' })
       setTimeout(() => this.goBack(), 800)
     } catch (err) {
       wx.hideLoading()
@@ -544,6 +671,10 @@ Page({
     if (this.audioCtx) {
       this.audioCtx.destroy()
       this.audioCtx = null
+    }
+    if (this.pendingAudioCtx) {
+      this.pendingAudioCtx.destroy()
+      this.pendingAudioCtx = null
     }
   }
 })

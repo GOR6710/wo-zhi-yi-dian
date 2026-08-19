@@ -74,4 +74,5 @@
     <button class="btn-ghost" bindtap="prevStep">上一步</button>
   </block>
 
+  <float-xiaozhi />
 </view>

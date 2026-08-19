@@ -1,93 +1,176 @@
-<!-- pages/note-publish/note-publish.wxml · 笔记上传页（自由笔记 / 关联已认领任务） -->
-<view class="page-content">
-  <view class="form-card">
-    <view class="form-label">关联任务（可选）</view>
-    <picker
-      class="note-picker"
-      mode="selector"
-      range="{{taskPickerList}}"
-      range-key="title"
-      value="{{noteTaskIndex}}"
-      bindchange="onNoteTaskChange"
-    >
-      <view class="note-picker-value">{{taskPickerList[noteTaskIndex].title}}</view>
-    </picker>
-    <view class="form-tip">💡 只能关联已认领且审批通过的任务；关联任务的笔记可获得 8 成长值奖励</view>
-
-    <!-- 【V1.1 值圈】可见范围选择 -->
-    <view class="form-label">可见范围</view>
-    <view class="vis-seg">
-      <view class="vis-item {{visibility === 'org' ? 'vis-item--active' : ''}}" data-vis="org" bindtap="onVisibilityChange">值圈公开</view>
-      <view class="vis-item {{visibility === 'private' ? 'vis-item--active' : ''}}" data-vis="private" bindtap="onVisibilityChange">仅自己可见</view>
-    </view>
-    <view class="form-tip" wx:if="{{visibility === 'org'}}">📣 发布到「值圈」，同公司同事都能看到这条笔记</view>
-    <view class="form-tip" wx:if="{{visibility === 'private'}}">🔒 仅自己可见，不会出现在值圈动态流</view>
-
-    <view class="form-label">笔记内容</view>
-    <!-- cursor-spacing 防止安卓/鸿蒙键盘遮挡输入区；show-confirm-bar=false 去掉安卓的"完成"横条，
-         避免它盖住下方发布按钮导致「点了没反应」 -->
-    <textarea
-      class="note-textarea"
-      placeholder="记录今天的学习收获…"
-      maxlength="2000"
-      value="{{noteContent}}"
-      bindinput="onNoteInput"
-      auto-height
-      cursor-spacing="120"
-      show-confirm-bar="{{false}}"
-      adjust-position="{{true}}"
-      hold-keyboard="{{false}}"
-    ></textarea>
-
-    <view class="form-label">图片（最多 3 张，可选）</view>
-    <view class="note-img-picker">
-      <view class="note-img-item" wx:for="{{noteImages}}" wx:key="*this">
-        <image class="note-img-preview" src="{{item}}" mode="aspectFill"></image>
-        <view class="note-img-remove" data-index="{{index}}" bindtap="removeNoteImage">✕</view>
+<!-- pages/note-publish/note-publish.wxml · 笔记发布页（V1.2 视觉重构） -->
+<view class="np-page">
+  <!-- 自定义导航栏 -->
+  <view class="np-nav" style="padding-top: {{statusBarHeight}}px;">
+    <view class="np-nav-inner">
+      <view class="np-nav-back" bindtap="goBack">
+        <text class="np-nav-back-icon">‹</text>
       </view>
-      <view class="note-img-add" wx:if="{{noteImages.length < 3}}" bindtap="chooseNoteImage">＋</view>
+      <view class="np-nav-title">写笔记</view>
+      <view class="np-nav-right">
+        <text class="np-nav-count">{{noteContent.length}}/2000</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="np-body">
+    <!-- 内容输入区（主卡） -->
+    <view class="np-card np-card-main">
+      <textarea
+        class="np-textarea"
+        placeholder="记录今天的学习收获、思考、或任务进展…"
+        placeholder-class="np-textarea-placeholder"
+        maxlength="2000"
+        value="{{noteContent}}"
+        bindinput="onNoteInput"
+        auto-height
+        cursor-spacing="120"
+        show-confirm-bar="{{false}}"
+        adjust-position="{{true}}"
+        hold-keyboard="{{false}}"
+      ></textarea>
     </view>
 
-    <view class="form-label">录音（可选）</view>
-    <view class="note-audio-picker">
-      <view class="note-audio-record" wx:if="{{!noteAudio}}">
-        <view class="note-audio-btns">
-          <button
-            class="btn-record {{isRecording ? 'recording' : ''}}"
+    <!-- 可见范围 -->
+    <view class="np-card np-card-row">
+      <view class="np-row-icon">
+        <text class="np-icon-eye">{{visibility === 'org' ? '🌐' : '🔒'}}</text>
+      </view>
+      <view class="np-row-body">
+        <view class="np-row-title">可见范围</view>
+        <view class="np-row-sub">{{visibility === 'org' ? '发布到值圈，同公司同事可见' : '仅自己可见，私密保存'}}</view>
+      </view>
+      <view class="np-vis-switch" bindtap="onVisibilityToggle">
+        <view class="np-vis-track {{visibility === 'org' ? 'np-vis-track--on' : ''}}">
+          <view class="np-vis-thumb {{visibility === 'org' ? 'np-vis-thumb--on' : ''}}"></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 关联任务 -->
+    <view class="np-card np-card-row" bindtap="openTaskSheet">
+      <view class="np-row-icon">
+        <text class="np-icon-task">📋</text>
+      </view>
+      <view class="np-row-body">
+        <view class="np-row-title">关联任务 <text class="np-tag-optional">可选</text></view>
+        <view class="np-row-sub {{noteTaskIndex > 0 ? 'np-row-sub--value' : ''}}">
+          {{taskPickerList[noteTaskIndex].title}}
+        </view>
+      </view>
+      <view class="np-row-arrow">›</view>
+    </view>
+
+    <!-- 图片上传 -->
+    <view class="np-card np-card-media">
+      <view class="np-media-header">
+        <text class="np-icon-img">🖼️</text>
+        <text class="np-media-title">图片</text>
+        <text class="np-media-count">{{noteImages.length}}/3</text>
+      </view>
+      <view class="np-img-grid">
+        <view class="np-img-item" wx:for="{{noteImages}}" wx:key="*this">
+          <image class="np-img-preview" src="{{item}}" mode="aspectFill"></image>
+          <view class="np-img-remove" data-index="{{index}}" catchtap="removeNoteImage">
+            <text class="np-img-remove-x">×</text>
+          </view>
+        </view>
+        <view class="np-img-add" wx:if="{{noteImages.length < 3}}" bindtap="chooseNoteImage">
+          <text class="np-img-add-icon">＋</text>
+          <text class="np-img-add-text">添加图片</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 录音 -->
+    <view class="np-card np-card-media">
+      <view class="np-media-header">
+        <text class="np-icon-mic">🎙️</text>
+        <text class="np-media-title">录音</text>
+        <text class="np-media-tag">可选</text>
+      </view>
+
+      <!-- 初始态：无录音 -->
+      <view class="np-audio-record" wx:if="{{!noteAudio && !pendingAudio}}">
+        <view class="np-audio-btns">
+          <view class="np-audio-btn np-audio-btn--upload" bindtap="chooseAudioFile">
+            <text class="np-audio-btn-icon">📎</text>
+            <text class="np-audio-btn-text">上传录音</text>
+          </view>
+          <view
+            class="np-audio-btn np-audio-btn--record {{isRecording ? 'np-audio-btn--recording' : ''}}"
             bindtouchstart="startRecording"
             bindtouchend="stopRecording"
             bindtouchcancel="stopRecording"
           >
-            {{isRecording ? '松开停止' : '按住录音'}}
-          </button>
-          <button class="btn-audio-upload" bindtap="chooseAudioFile">＋</button>
+            <text class="np-audio-btn-icon">{{isRecording ? '⏹' : '🎙'}}</text>
+            <text class="np-audio-btn-text">{{isRecording ? '松开停止' : '按住录音'}}</text>
+          </view>
         </view>
-        <view class="note-recording-time" wx:if="{{isRecording}}">{{recordingTime}}s</view>
+        <view class="np-recording-tip" wx:if="{{isRecording}}">
+          <view class="np-recording-dot"></view>
+          <text class="np-recording-time">正在录音 {{recordingTime}}s</text>
+        </view>
       </view>
-      <view class="note-audio-preview" wx:else>
-        <view class="note-audio-info">
-          <view class="note-audio-icon">🎵</view>
-          <view class="note-audio-duration">{{recordingTime > 0 ? recordingTime + '秒录音' : '音频文件'}}</view>
+
+      <!-- 待确认态 -->
+      <view class="np-audio-pending" wx:elif="{{pendingAudio}}">
+        <view class="np-pending-main" bindtap="playPendingAudio">
+          <view class="np-pending-play">
+            <text class="np-pending-play-icon">{{isPlayingPending ? '⏸' : '▶'}}</text>
+          </view>
+          <view class="np-pending-info">
+            <view class="np-pending-title">录音 · {{pendingAudioTime}} 秒</view>
+            <view class="np-pending-bar">
+              <view class="np-pending-bar-fill"></view>
+            </view>
+          </view>
         </view>
-        <view class="note-audio-actions">
-          <button class="btn-audio-action" bindtap="playRecording">播放</button>
-          <button class="btn-audio-action btn-audio-delete" bindtap="removeRecording">删除</button>
+        <view class="np-pending-actions">
+          <view class="np-pending-btn np-pending-btn--retry" bindtap="retryRecording">重新录制</view>
+          <view class="np-pending-btn np-pending-btn--confirm" bindtap="confirmAudio">选用录音</view>
+        </view>
+      </view>
+
+      <!-- 已确认态 -->
+      <view class="np-audio-preview" wx:else>
+        <view class="np-preview-main" bindtap="playRecording">
+          <view class="np-preview-play">
+            <text class="np-preview-play-icon">▶</text>
+          </view>
+          <view class="np-preview-info">
+            <view class="np-preview-title">{{recordingTime > 0 ? recordingTime + ' 秒录音' : '音频文件'}}</view>
+            <view class="np-preview-sub">点击播放</view>
+          </view>
+        </view>
+        <view class="np-preview-delete" bindtap="removeRecording">
+          <text class="np-preview-delete-icon">🗑</text>
         </view>
       </view>
     </view>
 
-    <!-- catchtap 阻止冒泡，避免父层手势拦截；hover-class 给出明确的按下反馈，
-         让用户在弱网等待时确信「已经点到了」 -->
+    <!-- 底部占位，避开吸底按钮 -->
+    <view class="np-bottom-spacer"></view>
+  </view>
+
+  <!-- 吸底发布按钮 -->
+  <view class="np-submit-bar" style="padding-bottom: {{safeAreaBottom}}px;">
     <button
-      class="btn-primary note-submit"
+      class="np-submit-btn {{submittingNote ? 'np-submit-btn--loading' : ''}}"
       catchtap="submitNote"
-      hover-class="btn-primary-hover"
+      hover-class="np-submit-btn--hover"
       hover-stay-time="120"
       disabled="{{submittingNote}}"
     >
-      {{submittingNote ? '发布中…' : '发布笔记'}}
+      <view class="np-submit-content">
+        <text wx:if="{{!submittingNote}}" class="np-submit-text">发布笔记</text>
+        <view wx:else class="np-submit-loading">
+          <view class="np-submit-spinner"></view>
+          <text class="np-submit-loading-text">发布中…</text>
+        </view>
+      </view>
     </button>
   </view>
-  <!-- 底部安全留白：安卓/鸿蒙键盘顶起页面时保证按钮不被遮挡 -->
-  <view class="note-bottom-safe"></view>
+
+  <float-xiaozhi />
 </view>

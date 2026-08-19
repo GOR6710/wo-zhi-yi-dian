@@ -32,6 +32,9 @@ Page({
   },
 
   // 输入：统一转大写、过滤非法字符、限长
+  // 注意：受控 input 必须 return 处理后的值，让框架直接同步输入框显示；
+  // 仅靠 setData 回写 value 会在部分安卓机型上打断输入法组合（拼音上不了屏，
+  // 表现为「输入不进去」），这是微信官方文档明确的机型兼容坑。
   onInput(e) {
     const raw = (e.detail.value || '')
       .toUpperCase()
@@ -42,6 +45,7 @@ Page({
     if (raw.length === CODE_LENGTH) {
       this.handleVerify()
     }
+    return raw
   },
 
   // 点击分格区域重新聚焦输入

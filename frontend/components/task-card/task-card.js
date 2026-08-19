@@ -80,7 +80,7 @@ Component({
         project: { label: '项目', emoji: '📁' },
         learn: { label: '学习', emoji: '📚' }
       }
-      // V0.1.0：分类 / 悬赏金 / 成长值
+      // V0.1.0：分类 / 悬赏金 / 经验
       const categoryInfo = CATEGORY_MAP[task.category] || null
       const rewardAmountText = (task.rewardAmount || 0) > 0 ? `¥${task.rewardAmount}` : ''
       const rewardExpText = (task.rewardExp || 0) > 0 ? `+${task.rewardExp}` : ''
@@ -112,11 +112,11 @@ Component({
       }
 
       // ===== V10 模式数据 =====
-      // 奖励盒：优先成长值，其次悬赏金，兜底积分
+      // 奖励盒：优先经验，其次悬赏金，兜底积分
       let v10RewardNum, v10RewardLabel, v10BoxClass
       if ((task.rewardExp || 0) > 0) {
         v10RewardNum = `+${task.rewardExp}`
-        v10RewardLabel = '成长值'
+        v10RewardLabel = '经验'
         v10BoxClass = ''
       } else if ((task.rewardAmount || 0) > 0) {
         v10RewardNum = `¥${task.rewardAmount}`
@@ -162,7 +162,7 @@ Component({
     updateV10Button() {
       const task = this.data.task || {}
       let v10BtnText = '去看看'
-      let v10BtnClass = 'v10-btn--plain'
+      let v10BtnClass = 'v10-btn--accent'
       // V1.1 任务5：多人任务满员 → 按钮置灰为「已满员」，优先级高于 canClaim
       if (this.data.isMultiClaim && this.data.isFull && task.status !== 'completed') {
         v10BtnText = '已满员'
@@ -175,10 +175,10 @@ Component({
         v10BtnClass = 'v10-btn--muted'
       } else if (task.status === 'in_progress') {
         v10BtnText = '进行中'
-        v10BtnClass = 'v10-btn--plain'
+        v10BtnClass = 'v10-btn--accent'
       } else if (task.status === 'pending') {
         v10BtnText = '待认证'
-        v10BtnClass = 'v10-btn--plain'
+        v10BtnClass = 'v10-btn--accent'
       }
       this.setData({ v10BtnText, v10BtnClass })
     },

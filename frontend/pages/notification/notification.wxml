@@ -53,4 +53,5 @@
       <view class="empty-desc">任务审批动态会第一时间通知你</view>
     </view>
   </block>
+  <float-xiaozhi />
 </view>

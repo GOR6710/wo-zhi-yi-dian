@@ -6,42 +6,48 @@
 
   <!-- ========== Step 0: 欢迎页 ========== -->
   <view class="step-container" hidden="{{currentStep !== 0}}">
-    <view class="hero-wrap">
-      <view class="hero-glow"></view>
-      <text class="sparkle" style="top: 20%; left: 16%; width: 16rpx; height: 16rpx; animation-delay: 0s;"></text>
-      <text class="sparkle" style="top: 28%; right: 14%; width: 12rpx; height: 12rpx; animation-delay: 0.6s;"></text>
-      <text class="sparkle" style="bottom: 20%; left: 20%; width: 10rpx; height: 10rpx; animation-delay: 1.2s;"></text>
-      <text class="sparkle" style="bottom: 26%; right: 20%; width: 14rpx; height: 14rpx; animation-delay: 0.9s;"></text>
-      <text class="sparkle" style="top: 10%; left: 52%; width: 10rpx; height: 10rpx; animation-delay: 1.5s;"></text>
-      <image class="hero-image" src="/assets/onboarding-xiaozhi-main.jpg" mode="aspectFit" />
+    <view class="scene-hero scene-hero--welcome">
+      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-welcome.jpg" mode="aspectFill" />
+      <view class="scene-scrim scene-scrim--light"></view>
+      <view class="scene-sparkles">
+        <text class="sparkle" style="top: 16%; left: 14%; width: 16rpx; height: 16rpx; animation-delay: 0s;"></text>
+        <text class="sparkle" style="top: 24%; right: 16%; width: 12rpx; height: 12rpx; animation-delay: 0s;"></text>
+        <text class="sparkle" style="top: 40%; left: 18%; width: 10rpx; height: 10rpx; animation-delay: 0s;"></text>
+        <text class="sparkle" style="top: 34%; right: 20%; width: 14rpx; height: 14rpx; animation-delay: 0s;"></text>
+        <text class="sparkle" style="top: 12%; left: 54%; width: 10rpx; height: 10rpx; animation-delay: 0s;"></text>
+      </view>
+      <view class="scene-text scene-text--bottom-center">
+        <view class="welcome-badge">✨ 你的专属成长伙伴</view>
+      </view>
     </view>
 
-    <view class="welcome-section">
-      <view class="welcome-badge">✨ 你的专属成长伙伴</view>
-      <view class="welcome-heading">你好呀，我是小值！</view>
-      <view class="welcome-subtitle">接下来我会陪你一起，开启「我值一点」的成长之旅</view>
-    </view>
+    <view class="content-sheet">
+      <view class="welcome-section">
+        <view class="welcome-heading">你好呀，我是小值！</view>
+        <view class="welcome-subtitle">接下来我会陪你一起，开启「我值一点」的成长之旅</view>
+      </view>
 
-    <view class="feature-list">
-      <view class="feature-card">
-        <view class="feature-icon">📅</view>
-        <view class="feature-text">
-          <text class="feature-title">每日打卡</text>
-          <text class="feature-desc">养成好习惯</text>
+      <view class="feature-list">
+        <view class="feature-card">
+          <view class="feature-icon">📅</view>
+          <view class="feature-text">
+            <text class="feature-title">每日打卡</text>
+            <text class="feature-desc">养成好习惯</text>
+          </view>
         </view>
-      </view>
-      <view class="feature-card">
-        <view class="feature-icon">⚡</view>
-        <view class="feature-text">
-          <text class="feature-title">任务冲刺</text>
-          <text class="feature-desc">高效完成目标</text>
+        <view class="feature-card">
+          <view class="feature-icon">⚡</view>
+          <view class="feature-text">
+            <text class="feature-title">任务冲刺</text>
+            <text class="feature-desc">高效完成目标</text>
+          </view>
         </view>
-      </view>
-      <view class="feature-card">
-        <view class="feature-icon">📈</view>
-        <view class="feature-text">
-          <text class="feature-title">成长轨迹</text>
-          <text class="feature-desc">看见每一点进步</text>
+        <view class="feature-card">
+          <view class="feature-icon">📈</view>
+          <view class="feature-text">
+            <text class="feature-title">成长轨迹</text>
+            <text class="feature-desc">看见每一点进步</text>
+          </view>
         </view>
       </view>
     </view>
@@ -49,66 +55,71 @@
 
   <!-- ========== Step 1: 打卡引导 ========== -->
   <view class="step-container" hidden="{{currentStep !== 1}}">
-    <view class="ip-section">
-      <image class="ip-character" src="/assets/onboarding-xiaozhi-checkin.jpg" mode="aspectFit" />
+    <view class="scene-hero scene-hero--checkin">
+      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-checkin.jpg" mode="aspectFill" />
+      <view class="scene-scrim scene-scrim--dark"></view>
+      <view class="scene-text scene-text--bottom-left">
+        <view class="guide-title">小值陪你打卡</view>
+        <view class="guide-subtitle">每天花一分钟，记录你的坚持</view>
+      </view>
+    </view>
+
+    <view class="content-sheet">
       <view class="speech-bubble">每天打卡，养成好习惯！</view>
-    </view>
 
-    <view class="guide-section">
-      <view class="guide-title">小值陪你打卡</view>
-      <view class="guide-subtitle">每天花一分钟，记录你的坚持</view>
-    </view>
-
-    <view class="steps-list">
-      <view class="step-card">
-        <view class="number-badge">1</view>
-        <view class="step-content">
-          <view class="step-icon">📅</view>
-          <view class="step-text">
-            <text class="step-title">选择今日任务</text>
-            <text class="step-desc">从你的任务列表中选择要打卡的任务</text>
+      <view class="steps-list">
+        <view class="step-card">
+          <view class="number-badge">1</view>
+          <view class="step-content">
+            <view class="step-icon">📅</view>
+            <view class="step-text">
+              <text class="step-title">选择今日任务</text>
+              <text class="step-desc">从你的任务列表中选择要打卡的任务</text>
+            </view>
+          </view>
+        </view>
+        <view class="step-card">
+          <view class="number-badge">2</view>
+          <view class="step-content">
+            <view class="step-icon">✅</view>
+            <view class="step-text">
+              <text class="step-title">完成并打卡</text>
+              <text class="step-desc">完成任务后点击打卡按钮，一键记录</text>
+            </view>
+          </view>
+        </view>
+        <view class="step-card">
+          <view class="number-badge">3</view>
+          <view class="step-content">
+            <view class="step-icon">🔥</view>
+            <view class="step-text">
+              <text class="step-title">累积连续天数</text>
+              <text class="step-desc">坚持打卡，连击天数越多奖励越丰富</text>
+            </view>
           </view>
         </view>
       </view>
-      <view class="step-card">
-        <view class="number-badge">2</view>
-        <view class="step-content">
-          <view class="step-icon">✅</view>
-          <view class="step-text">
-            <text class="step-title">完成并打卡</text>
-            <text class="step-desc">完成任务后点击打卡按钮，一键记录</text>
-          </view>
-        </view>
-      </view>
-      <view class="step-card">
-        <view class="number-badge">3</view>
-        <view class="step-content">
-          <view class="step-icon">🔥</view>
-          <view class="step-text">
-            <text class="step-title">累积连续天数</text>
-            <text class="step-desc">坚持打卡，连击天数越多奖励越丰富</text>
-          </view>
-        </view>
-      </view>
-    </view>
 
-    <view class="tip-banner">
-      <text class="tip-icon">💡</text>
-      <text>小值提示：每天固定时间打卡更容易坚持哦～</text>
+      <view class="tip-banner">
+        <text class="tip-icon">💡</text>
+        <text>小值提示：每天固定时间打卡更容易坚持哦～</text>
+      </view>
     </view>
   </view>
 
   <!-- ========== Step 2: 任务冲刺 ========== -->
   <view class="step-container" hidden="{{currentStep !== 2}}">
-    <view class="ip-character-section">
-      <text class="dynamic-label">冲刺时间到！</text>
-      <image class="ip-character" src="/assets/onboarding-xiaozhi-sprint.jpg" mode="aspectFit" />
+    <view class="scene-hero scene-hero--sprint">
+      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-sprint.jpg" mode="aspectFill" />
+      <view class="scene-scrim scene-scrim--dark"></view>
+      <view class="scene-text scene-text--bottom-left">
+        <view class="dynamic-label">冲刺时间到！</view>
+        <view class="guide-title">小值陪你冲刺</view>
+        <view class="guide-subtitle">专注25分钟，高效完成每件事</view>
+      </view>
     </view>
 
-    <view id="sprint-guide">
-      <view class="guide-heading">小值陪你冲刺</view>
-      <view class="guide-subtitle">专注25分钟，高效完成每件事</view>
-
+    <view class="content-sheet content-sheet--compact">
       <view class="sprint-cards">
         <view class="sprint-card">
           <view class="icon-circle">⏱️</view>
@@ -134,23 +145,26 @@
         </view>
         <text class="timer-label">专注中</text>
       </view>
-    </view>
 
-    <view class="motivational-banner">
-      <text>小值会为你加油打气，每一次专注都算数！</text>
+      <view class="motivational-banner">
+        <text>小值会为你加油打气，每一次专注都算数！</text>
+      </view>
     </view>
   </view>
 
   <!-- ========== Step 3: 成长轨迹 ========== -->
   <view class="step-container" hidden="{{currentStep !== 3}}">
-    <view class="ip-section">
-      <image class="ip-image" src="/assets/onboarding-xiaozhi-growth.jpg" mode="aspectFit" />
-      <view class="ip-label">看看你有多棒！</view>
+    <view class="scene-hero scene-hero--growth">
+      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-growth.jpg" mode="aspectFill" />
+      <view class="scene-scrim scene-scrim--dark"></view>
+      <view class="scene-text scene-text--bottom-left">
+        <view class="guide-title">小值会陪你看见自己的成长</view>
+        <view class="guide-subtitle">每一步都算数，每一次都值得被看见</view>
+      </view>
     </view>
 
-    <view id="growth-guide" class="growth-guide-section">
-      <view class="guide-heading">小值会陪你看见自己的成长</view>
-      <view class="guide-subtitle">每一步都算数，每一次都值得被看见</view>
+    <view class="content-sheet content-sheet--compact">
+      <view class="ip-label">看看你有多棒！</view>
 
       <view class="radar-chart">
         <text class="radar-caption">近 30 天</text>
@@ -194,33 +208,37 @@
           <view class="growth-card-desc">收获专属成长徽章</view>
         </view>
       </view>
-    </view>
 
-    <view class="quote-banner">
-      <text>成长不是一蹴而就，而是日积月累的温柔力量。</text>
+      <view class="quote-banner">
+        <text>成长不是一蹴而就，而是日积月累的温柔力量。</text>
+      </view>
     </view>
   </view>
 
   <!-- ========== Step 4: 出发页 ========== -->
   <view class="step-container start-step" hidden="{{currentStep !== 4}}">
-    <view class="hero-section">
-      <view class="hero-glow"></view>
-      <text class="confetti confetti--c1" style="top: 14%; left: 14%; width: 20rpx; height: 20rpx; animation-delay: 0s;"></text>
-      <text class="confetti confetti--c2" style="top: 22%; right: 16%; width: 14rpx; height: 14rpx; animation-delay: 0.4s;"></text>
-      <text class="confetti confetti--c3" style="top: 8%; left: 42%; width: 24rpx; height: 24rpx; animation-delay: 0.2s;"></text>
-      <text class="confetti confetti--c4" style="top: 32%; left: 8%; width: 12rpx; height: 12rpx; animation-delay: 0.9s;"></text>
-      <text class="confetti confetti--c5" style="top: 38%; right: 10%; width: 18rpx; height: 18rpx; animation-delay: 0.6s;"></text>
-      <text class="confetti confetti--c6" style="top: 18%; left: 28%; width: 10rpx; height: 10rpx; animation-delay: 1.2s;"></text>
-      <text class="confetti confetti--c7" style="top: 46%; left: 22%; width: 16rpx; height: 16rpx; animation-delay: 0.5s;"></text>
-      <text class="confetti confetti--c8" style="top: 12%; right: 30%; width: 22rpx; height: 22rpx; animation-delay: 1.5s;"></text>
-      <text class="confetti confetti--c9" style="top: 52%; right: 24%; width: 12rpx; height: 12rpx; animation-delay: 0.8s;"></text>
-      <text class="confetti confetti--c10" style="top: 6%; right: 8%; width: 14rpx; height: 14rpx; animation-delay: 1.8s;"></text>
-      <image class="start-hero-image" src="/assets/onboarding-xiaozhi-start.jpg" mode="aspectFit" />
+    <view class="scene-hero scene-hero--start">
+      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-start.jpg" mode="aspectFill" />
+      <view class="scene-scrim scene-scrim--light"></view>
+      <view class="scene-confetti">
+        <text class="confetti confetti--c1" style="top: 14%; left: 14%; width: 20rpx; height: 20rpx; animation-delay: 0s;"></text>
+        <text class="confetti confetti--c2" style="top: 22%; right: 16%; width: 14rpx; height: 14rpx; animation-delay: 0s;"></text>
+        <text class="confetti confetti--c3" style="top: 8%; left: 42%; width: 24rpx; height: 24rpx; animation-delay: 0s;"></text>
+        <text class="confetti confetti--c4" style="top: 32%; left: 8%; width: 12rpx; height: 12rpx; animation-delay: 0s;"></text>
+        <text class="confetti confetti--c5" style="top: 38%; right: 10%; width: 18rpx; height: 18rpx; animation-delay: 0s;"></text>
+        <text class="confetti confetti--c6" style="top: 18%; left: 28%; width: 10rpx; height: 10rpx; animation-delay: 0s;"></text>
+        <text class="confetti confetti--c7" style="top: 46%; left: 22%; width: 16rpx; height: 16rpx; animation-delay: 0s;"></text>
+        <text class="confetti confetti--c8" style="top: 12%; right: 30%; width: 22rpx; height: 22rpx; animation-delay: 0s;"></text>
+        <text class="confetti confetti--c9" style="top: 52%; right: 24%; width: 12rpx; height: 12rpx; animation-delay: 0s;"></text>
+        <text class="confetti confetti--c10" style="top: 6%; right: 8%; width: 14rpx; height: 14rpx; animation-delay: 0s;"></text>
+      </view>
     </view>
 
-    <view class="main-content">
-      <view class="hero-heading">一起出发吧！</view>
-      <view class="hero-subtitle">小值已经准备好陪你一起成长了</view>
+    <view class="content-sheet">
+      <view class="main-content">
+        <view class="hero-heading">一起出发吧！</view>
+        <view class="hero-subtitle">小值已经准备好陪你一起成长了</view>
+      </view>
 
       <view class="summary-card">
         <view class="card-title">✨ 你的成长工具箱</view>
@@ -264,4 +282,5 @@
     </button>
   </view>
 
+  <float-xiaozhi />
 </view>

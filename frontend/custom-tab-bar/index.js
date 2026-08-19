@@ -1,6 +1,7 @@
 // custom-tab-bar/index.js - V10 自定义底栏（4 Tab + 中央 FAB）
 // 对齐 V10 开发包底栏：📋任务 / 📈成长 / [值圈] / 🏆成就 / 👤我的
 // V1.1：中央 FAB 由「发布任务」改为「值圈」入口（发布任务迁移至任务页，发布笔记在值圈页内）
+// 悬浮小值形象由组件内部读取 frontend/config/features.js 自判断显隐（见 float-xiaozhi 组件）
 Component({
   data: {
     selected: 0,

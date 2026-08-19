@@ -31,4 +31,5 @@
     <view class="empty-text">暂无分析结果</view>
     <view class="empty-desc">点击上方「刷新分析」获取最新 AI 建议</view>
   </view>
+  <float-xiaozhi />
 </view>

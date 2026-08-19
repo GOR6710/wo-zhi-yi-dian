@@ -237,10 +237,10 @@
   font-weight: 600;
 }
 
-/* 高优先级行动按钮：橙色渐变（认领任务） */
+/* 高优先级行动按钮：橙色渐变（对齐 v12 原型 btn-action：#ff6b35 → #ff8c5a） */
 .v10-btn--accent {
-  background: linear-gradient(135deg, #F97316, #FB923C);
-  box-shadow: 0 4rpx 12rpx rgba(249, 115, 22, 0.3);
+  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+  box-shadow: 0 4rpx 12rpx rgba(255, 107, 53, 0.3);
 }
 
 .v10-btn--muted {

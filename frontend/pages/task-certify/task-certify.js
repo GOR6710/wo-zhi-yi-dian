@@ -70,6 +70,8 @@ Page({
 
   onCommentInput(e) {
     this.setData({ comment: e.detail.value })
+    // 受控 input 须 return 值，否则部分安卓机型中文输入法组合被打断（吞字）
+    return e.detail.value
   },
 
   previewImage(e) {
@@ -111,6 +113,7 @@ Page({
 
   onRejectReasonInput(e) {
     this.setData({ rejectReason: e.detail.value })
+    return e.detail.value
   },
 
   handleReject() {

@@ -41,7 +41,7 @@
         <view class="report-item-value">{{activeDays}}<text class="unit">/{{totalDaysInPeriod}}天</text></view>
       </view>
       <view class="report-item">
-        <view class="report-item-label">🌟 累计成长值</view>
+        <view class="report-item-label">🌟 累计经验</view>
         <view class="report-item-value">{{totalExp}}</view>
       </view>
     </view>
@@ -77,4 +77,5 @@
 </block>
 
 <!-- 加载态 -->
-<view class="loading-tip" wx:if="{{loading && !isGuest}}">报告生成中…</view>
+<view class="loading-tip" wx:if="{{loading && !isGuest}}">报告生成中…  <float-xiaozhi />
+</view>

@@ -167,7 +167,7 @@ Page({
     const rewardParts = []
     if (t.rewardAmount > 0) rewardParts.push('¥' + formatNum(t.rewardAmount))
     if (t.rewardPoints > 0) rewardParts.push(t.rewardPoints + ' 积分')
-    if (t.rewardExp > 0) rewardParts.push(t.rewardExp + ' 成长值')
+    if (t.rewardExp > 0) rewardParts.push(t.rewardExp + ' 经验')
 
     return {
       id: t.id,

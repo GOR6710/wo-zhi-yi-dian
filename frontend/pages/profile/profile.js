@@ -2,6 +2,18 @@
 const { checkLogin, getCurrentUser, requireLogin, logout, updateRole } = require('../../utils/auth')
 const { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, notificationApi } = require('../../services/api')
 
+// 团队贡献饼图配色（对齐 v12 原型）
+const DEPT_COLORS = {
+  '产品部': '#7c3aed',
+  '研发部': '#3b82f6',
+  '市场部': '#ec4899',
+  '财务部': '#10b981',
+  '销售部': '#fb923c',
+  '管理层': '#7c3aed',
+  '管理员': '#3b82f6',
+  '员工': '#10b981'
+}
+
 // 等级称号映射
 const LEVEL_TITLES = [
   { min: 1, title: '新手学徒' },
@@ -56,6 +68,12 @@ Page({
     // 消息与发布
     unreadCount: 0,      // 未读消息数
     myRejectedCount: 0,  // 我发布的被驳回任务数
+    // 团队贡献（v12 风格排行榜）
+    teamCompanyName: '',
+    teamTotalScore: 0,
+    teamContribution: [],
+    teamTop3: [],
+    teamRankingLoaded: false,
     // UI
     statsLoadedAt: 0
   },
@@ -113,7 +131,8 @@ Page({
       this.loadExpInfo(),
       this.loadSignInData(),
       this.loadCatalogProgress(),
-      this.loadNotificationStats()
+      this.loadNotificationStats(),
+      this.loadTeamRanking()
     ])
   },
 
@@ -129,6 +148,8 @@ Page({
     await this.loadCatalogProgress()
     // 5. 加载未读消息与被驳回数
     await this.loadNotificationStats()
+    // 6. 加载团队贡献与 TOP3（个人中心「我的」页面）
+    await this.loadTeamRanking()
   },
 
   // 加载未读消息数 + 我发布的被驳回任务数
@@ -146,6 +167,85 @@ Page({
     } catch (err) {
       console.warn('[loadNotificationStats] listMine:', err.message || err)
     }
+  },
+
+  // 加载团队贡献占比 + TOP3 伙伴（v12 风格排行榜）
+  async loadTeamRanking() {
+    try {
+      const res = await authApi.getTeamRanking()
+      if (!res || res.code !== 0) return
+      const data = res.data || {}
+      this.setData({
+        teamCompanyName: data.companyName || '团队',
+        teamTotalScore: data.totalScore || 0,
+        teamContribution: data.teamContribution || [],
+        teamTop3: data.top3 || [],
+        teamRankingLoaded: true
+      })
+      // 数据到位后异步绘制饼图
+      if ((data.teamContribution || []).length > 0) {
+        setTimeout(() => this.drawTeamPieChart(), 100)
+      }
+    } catch (err) {
+      console.warn('[loadTeamRanking] error:', err.message || err)
+    }
+  },
+
+  // 用 canvas 2d 绘制团队贡献饼图
+  drawTeamPieChart() {
+    const query = wx.createSelectorQuery().in(this)
+    query.select('#teamPieCanvas')
+      .fields({ node: true, size: true })
+      .exec((res) => {
+        if (!res || !res[0]) return
+        const canvas = res[0].node
+        const { width, height } = res[0]
+        const dpr = wx.getSystemInfoSync().pixelRatio
+        canvas.width = width * dpr
+        canvas.height = height * dpr
+        const ctx = canvas.getContext('2d')
+        ctx.scale(dpr, dpr)
+
+        const list = this.data.teamContribution || []
+        const total = list.reduce((s, i) => s + (i.value || 0), 0)
+        if (!total) return
+
+        const cx = width / 2
+        const cy = height / 2
+        const radius = Math.min(width, height) / 2 - 8
+        const innerRadius = radius * 0.42
+        let startAngle = -Math.PI / 2
+
+        ctx.clearRect(0, 0, width, height)
+
+        list.forEach(item => {
+          const pct = (item.value || 0) / total
+          const endAngle = startAngle + pct * Math.PI * 2
+          ctx.beginPath()
+          ctx.moveTo(cx, cy)
+          ctx.arc(cx, cy, radius, startAngle, endAngle)
+          ctx.closePath()
+          ctx.fillStyle = item.color || '#94a3b8'
+          ctx.fill()
+          startAngle = endAngle
+        })
+
+        // 中心白洞
+        ctx.beginPath()
+        ctx.arc(cx, cy, innerRadius, 0, Math.PI * 2)
+        ctx.fillStyle = '#ffffff'
+        ctx.fill()
+
+        // 中心文字
+        ctx.fillStyle = '#666666'
+        ctx.font = 'normal 11px sans-serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('总分', cx, cy - 8)
+        ctx.fillStyle = '#7c3aed'
+        ctx.font = 'bold 13px sans-serif'
+        ctx.fillText(String(this.data.teamTotalScore || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ','), cx, cy + 8)
+      })
   },
 
   async loadStats() {
@@ -328,6 +428,12 @@ Page({
 
   goRanking() {
     wx.navigateTo({ url: '/pages/ranking/ranking' })
+  },
+
+  goUserAchievements(e) {
+    const userId = e.currentTarget.dataset.id
+    if (!userId) return
+    wx.navigateTo({ url: `/pages/achievements/achievements?userId=${userId}` })
   },
 
   goAchievementCatalog() {

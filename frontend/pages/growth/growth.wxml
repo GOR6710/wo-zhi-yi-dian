@@ -26,7 +26,32 @@
         <view class="growth-sub">5 维度平均 {{radarAvgGrade}} · {{stageName}}阶段</view>
       </view>
     </view>
-    <view class="growth-score-pill">{{totalExp}} 值分 <text class="growth-toggle-icon">▼</text></view>
+    <view class="growth-score-pill">{{totalExp}} 经验 <text class="growth-toggle-icon">▼</text></view>
+  </view>
+
+  <!-- 值分卡（胜任评估，周更） -->
+  <view class="zhi-card">
+    <view class="zhi-card-left">
+      <view class="zhi-card-num">{{zhiScore}} <text class="zhi-card-unit">值分</text></view>
+      <view class="zhi-card-sub">{{zhiLevelName}} · 积分加成 ×{{zhiPointsBonus}}</view>
+    </view>
+    <view class="zhi-card-badge">胜任评估 · 每周一更新</view>
+  </view>
+
+  <!-- 成长轨迹 · 成就树 8 阶段皮肤（借鉴原型「8 阶段皮肤」） -->
+  <view class="growth-track" wx:if="{{stageName}}">
+    <view class="track-title">🌱 成长轨迹 · 成就树皮肤</view>
+    <scroll-view scroll-x class="track-rail" enhanced show-scrollbar="{{false}}">
+      <view
+        wx:for="{{growthStages}}"
+        wx:key="*this"
+        class="track-node {{item === stageName ? 'track-node--current' : ''}}"
+      >
+        <view class="track-dot"></view>
+        <text class="track-name">{{item}}</text>
+      </view>
+    </scroll-view>
+    <view class="track-current">当前：<text class="track-current-name">{{stageName}}</text> · Lv.{{level}} {{title}}</view>
   </view>
 
   <!-- 折叠区：雷达 + 阶段 + 本周值分（默认折叠，展开时渲染） -->
@@ -56,11 +81,11 @@
         </view>
       </view>
       <view class="stage-axis">
-        <view class="axis-item"><view class="axis-num">0</view><view class="axis-stage">启程</view></view>
-        <view class="axis-item"><view class="axis-num">350</view><view class="axis-stage">进阶</view></view>
-        <view class="axis-item"><view class="axis-num">500</view><view class="axis-stage">优秀</view></view>
-        <view class="axis-item"><view class="axis-num">700</view><view class="axis-stage">卓越</view></view>
-        <view class="axis-item"><view class="axis-num">800</view><view class="axis-stage">顶尖</view></view>
+        <view class="axis-item"><view class="axis-num">0</view><view class="axis-stage">种子</view></view>
+        <view class="axis-item"><view class="axis-num">750</view><view class="axis-stage">幼苗</view></view>
+        <view class="axis-item"><view class="axis-num">2750</view><view class="axis-stage">小树</view></view>
+        <view class="axis-item"><view class="axis-num">16250</view><view class="axis-stage">繁花</view></view>
+        <view class="axis-item"><view class="axis-num">63750</view><view class="axis-stage">万象</view></view>
       </view>
     </view>
   </view>
@@ -81,7 +106,7 @@
         <view class="mytask-stars">{{item.starsText}}</view>
       </view>
       <view class="mytask-meta">
-        <text class="mytask-reward">+{{item.rewardExp || item.rewardPoints}} 成长值</text>
+        <text class="mytask-reward">+{{item.rewardExp || item.rewardPoints}} 经验</text>
         <text class="mytask-status mytask-status--{{item.status}}">{{item.status === 'pending' ? '待认证' : '进行中'}}</text>
       </view>
       <view class="mytask-actions">
@@ -112,7 +137,7 @@
           <view class="mytask-stars">{{item.starsText}}</view>
         </view>
         <view class="mytask-meta">
-          <text class="mytask-reward">+{{item.rewardExp || item.rewardPoints}} 成长值</text>
+          <text class="mytask-reward">+{{item.rewardExp || item.rewardPoints}} 经验</text>
         </view>
         <view class="mytask-actions">
           <view class="mytask-btn mytask-btn--disabled" data-id="{{item.id}}" data-disabled="{{true}}" catchtap="onMyTaskPrimary">已完成</view>
@@ -176,22 +201,12 @@
       {{notesLoadingMore ? '加载中…' : '加载更多'}}
     </view>
 
-    <!-- 成长报告入口 -->
-    <view class="entry-card card-tap" bindtap="goGrowthReport">
-      <view class="entry-icon entry-icon--yellow">📊</view>
-      <view class="entry-info">
-        <view class="entry-title">我的成长报告</view>
-        <view class="entry-sub">周/月维度数据复盘 · AI 定制分析</view>
-      </view>
-      <view class="entry-arrow">›</view>
-    </view>
-
     <!-- 签到入口 -->
     <view class="entry-card card-tap" bindtap="goSignin">
       <view class="entry-icon entry-icon--orange">📅</view>
       <view class="entry-info">
         <view class="entry-title">每日签到</view>
-        <view class="entry-sub">连续签到领成长值与积分奖励</view>
+        <view class="entry-sub">连续签到领经验与积分奖励</view>
       </view>
       <view class="entry-arrow">›</view>
     </view>
@@ -205,8 +220,132 @@
       </view>
       <view class="entry-arrow">›</view>
     </view>
+
+    <!-- 我的成长报告（v12 风格内联，置于页尾） -->
+    <view class="report-block">
+      <view class="report-header">
+        <view class="report-header-left">📊 我的成长报告</view>
+        <view class="report-header-time">每日 06:00 更新</view>
+      </view>
+
+      <!-- 本周成长数据（琥珀色卡） -->
+      <view class="report-card report-card--amber">
+        <view class="report-share-pill" catchtap="onShareReport">🔗 分享</view>
+        <view class="report-card-title">🌱 本周成长数据</view>
+        <view class="report-grid">
+          <view class="report-item">
+            <view class="report-item-label">🔥 连续打卡学习</view>
+            <view class="report-item-value">{{reportConsecutiveDays}} <text class="unit">天</text></view>
+          </view>
+          <view class="report-item">
+            <view class="report-item-label">✅ 本周完成任务</view>
+            <view class="report-item-value">{{reportDoneCount}} <text class="unit">个</text></view>
+          </view>
+          <view class="report-item">
+            <view class="report-item-label">🎯 重要任务推进</view>
+            <view class="report-item-value">{{reportImportantProgress}} <text class="unit">%</text></view>
+          </view>
+          <view class="report-item">
+            <view class="report-item-label">📈 超越同部门</view>
+            <view class="report-item-value">{{reportBeatPercent}} <text class="unit">%</text></view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 挑战激励数据（琥珀色卡） -->
+      <view class="report-card report-card--amber">
+        <view class="report-card-title">💰 成长激励数据</view>
+        <view class="report-grid">
+          <view class="report-item">
+            <view class="report-item-label">💎 本期成长值</view>
+            <view class="report-item-value">{{reportPeriodPoints}}</view>
+          </view>
+          <view class="report-item">
+            <view class="report-item-label">📊 值分</view>
+            <view class="report-item-value">{{zhiScore}}</view>
+          </view>
+          <view class="report-item">
+            <view class="report-item-label">🏅 已获勋章</view>
+            <view class="report-item-value">{{medalUnlocked}}<text class="unit">/{{medalTotal}}</text></view>
+          </view>
+          <view class="report-item">
+            <view class="report-item-label">⭐ 当前等级</view>
+            <view class="report-item-value">Lv.{{level}}</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- AI 管家卡（黄色） -->
+      <view class="ai-card" bindtap="goGrowthReport">
+        <view class="ai-card-title">✨ AI 管家定制化分析</view>
+        <view class="ai-card-content" wx:if="{{reportAiSummary}}">{{reportAiSummary}}</view>
+        <view class="ai-card-content" wx:else>根据您的成长数据，持续完成任务与打卡将稳步提升值分与等级，加油！</view>
+        <view class="ai-arrow">↗</view>
+      </view>
+    </view>
+
+    <!-- 值分构成 / 常见问题 入口（v12 风格） -->
+    <view class="zhi-fen-bar">
+      <view class="zhi-fen-item" bindtap="openZhiFenIntro">值分构成 <text class="zhi-fen-arrow">›</text></view>
+      <view class="zhi-fen-divider"></view>
+      <view class="zhi-fen-item" bindtap="goFaq">常见问题 <text class="zhi-fen-arrow">›</text></view>
+    </view>
   </view>
 </block>
 
 <privacy-popup id="privacy-popup" />
+
+<!-- 值分构成说明弹窗（v12 风格） -->
+<view class="zf-mask" wx:if="{{showZhiFenIntro}}" bindtap="closeZhiFenIntro">
+  <view class="zf-content" catchtap="noop">
+    <view class="zf-head">
+      <view class="zf-title">📊 值分构成</view>
+      <view class="zf-close" bindtap="closeZhiFenIntro">×</view>
+    </view>
+    <view class="zf-body">
+      <scroll-view scroll-y>
+        <view class="zf-scroll-inner">
+          <view class="zf-intro">基于每位用户在我值一点内的成长行为数据，计算并评分；值分只用来衡量成长热情和努力程度。</view>
+          <view class="zf-list">
+            <view class="zf-item">
+              <view class="zf-icon zf-icon--orange">📈</view>
+              <view class="zf-item-body">
+                <view class="zf-item-title">持续性</view>
+                <view class="zf-item-desc">与你坚持完成任务、打卡学习、笔记记录的总天数，以及连续天数相关。</view>
+              </view>
+            </view>
+            <view class="zf-item">
+              <view class="zf-icon zf-icon--blue">📚</view>
+              <view class="zf-item-body">
+                <view class="zf-item-title">学习量</view>
+                <view class="zf-item-desc">与你完成任务的总数和完成度相关（签到、打卡、任务节点等学习形式不限）。</view>
+              </view>
+            </view>
+            <view class="zf-item">
+              <view class="zf-icon zf-icon--purple">✏️</view>
+              <view class="zf-item-body">
+                <view class="zf-item-title">笔记</view>
+                <view class="zf-item-desc">与你笔记的数量相关，也与笔记内容引发的评论、转发、点赞等互动相关。</view>
+              </view>
+            </view>
+            <view class="zf-item">
+              <view class="zf-icon zf-icon--green">🔗</view>
+              <view class="zf-item-body">
+                <view class="zf-item-title">知识分享</view>
+                <view class="zf-item-desc">与你分享、转发动态的次数，以及引发的二次阅读、评论次数相关。</view>
+              </view>
+            </view>
+            <view class="zf-item">
+              <view class="zf-icon zf-icon--pink">🚀</view>
+              <view class="zf-item-body">
+                <view class="zf-item-title">挑战创新</view>
+                <view class="zf-item-desc">与你尝试不同类型、领域、难度任务的广度相关，也与你主动探索和创新的次数相关。</view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+</view>
 </view>

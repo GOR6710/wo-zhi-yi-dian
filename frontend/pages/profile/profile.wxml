@@ -118,6 +118,51 @@
     </view>
   </view>
 
+  <!-- ========== 团队贡献占比 + TOP3（v12 风格） ========== -->
+  <view class="team-ranking-card" wx:if="{{teamRankingLoaded && user.orgId}}">
+    <view class="team-ranking-header">
+      <view class="team-ranking-title">👥 团队贡献占比</view>
+      <view class="team-ranking-total">总 {{teamTotalScore}} 分</view>
+    </view>
+
+    <view class="team-ranking-body">
+      <view class="team-pie-wrap">
+        <canvas type="2d" id="teamPieCanvas" class="team-pie-canvas"></canvas>
+      </view>
+      <view class="team-pie-legend">
+        <view class="team-legend-item" wx:for="{{teamContribution}}" wx:key="name">
+          <view class="team-legend-dot" style="background: {{item.color}};"></view>
+          <text class="team-legend-name">{{item.name}}</text>
+          <text class="team-legend-pct">{{item.percent}}%</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="team-top3" wx:if="{{teamTop3.length > 0}}">
+      <view class="team-top3-title">🏆 TOP3 伙伴 · {{teamCompanyName}}</view>
+      <view
+        wx:for="{{teamTop3}}"
+        wx:key="id"
+        class="team-top3-row"
+        data-id="{{item.id}}"
+        bindtap="goUserAchievements"
+      >
+        <text class="team-top3-rank r{{item.rank}}">{{item.rank}}</text>
+        <view class="team-top3-avatar" style="background: {{item.rank === 1 ? 'linear-gradient(135deg, #fb923c, #f97316)' : item.rank === 2 ? 'linear-gradient(135deg, #a855f7, #7c3aed)' : 'linear-gradient(135deg, #ec4899, #db2777)'}};">{{item.avatar}}</view>
+        <view class="team-top3-info">
+          <text class="team-top3-name">{{item.name}}{{item.isMe ? '（我）' : ''}}</text>
+          <text class="team-top3-dept">{{item.dept}}</text>
+        </view>
+        <text class="team-top3-score">+{{item.score}}</text>
+      </view>
+    </view>
+
+    <view class="team-ranking-more" bindtap="goRanking">
+      <text>查看完整排行榜</text>
+      <text class="team-ranking-more-arrow">›</text>
+    </view>
+  </view>
+
   <!-- ========== 游戏化功能入口 ========== -->
   <view class="feature-grid">
     <view class="feature-item card-tap" bindtap="goGrowth">

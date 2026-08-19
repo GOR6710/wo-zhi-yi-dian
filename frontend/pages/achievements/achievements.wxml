@@ -23,6 +23,14 @@
 
     <!-- 成就摘要卡 -->
     <view class="night-card summary-card">
+      <!-- 闪闪果实装饰 -->
+      <view class="summary-sparkles" aria-hidden="true">
+        <text class="sparkle sparkle-1">✦</text>
+        <text class="sparkle sparkle-2">✧</text>
+        <text class="sparkle sparkle-3">✦</text>
+        <text class="sparkle sparkle-4">✧</text>
+        <text class="sparkle sparkle-5">✦</text>
+      </view>
       <view class="medal-circle">
         <text class="medal-circle-icon">🏆</text>
         <text class="medal-badge" wx:if="{{achievements.length > 0}}">{{achievements.length}}</text>
@@ -40,37 +48,44 @@
       </view>
     </view>
 
-    <!-- V10 成就树 -->
+    <!-- V1.2 成就树（canvas 方案，对齐参考设计视觉） -->
     <view class="tree-section {{treeExpanded ? 'tree-section--open' : ''}}" id="treeSection">
-      <view class="tree-header">
-        <view class="tree-title">我的成就树</view>
-        <view class="tree-sub">{{pinnedFruits.length === 0 ? '长按下方已解锁勋章，拖到树上点亮果实' : '点击果实可取下 · 长按勋章可继续挂树'}}</view>
-      </view>
-      <view class="tree-wrap">
-        <canvas type="2d" id="treeCanvas" class="tree-canvas" bindtap="onTreeTap"></canvas>
-        <view class="tree-hint" wx:if="{{pinnedFruits.length === 0}}">长按下方已解锁勋章，拖到树上点亮果实</view>
-        <view class="tree-hint" wx:else>点击果实可取下 · 长按勋章可继续挂树</view>
-        <view class="tree-share-btn" bindtap="onShareTree">{{shareLoading ? '生成中…' : '📤 一键分享成就树'}}</view>
+      <view class="tree-hero">
+        <view class="tree-hero-moon tree-hero-moon--left">🌙</view>
+        <view class="tree-hero-title">我的成就树</view>
+        <view class="tree-hero-sub">
+          {{pinnedFruits.length === 0 ? '长按下方勋章，拖到树上点亮果实' : '点击果实可取下 · 长按勋章可继续挂树'}}
+        </view>
+        <view class="tree-hero-moon tree-hero-moon--right">🌕</view>
       </view>
 
-      <view class="glass-card stats-card">
-        <view class="stats-header">
-          <text class="stats-header-icon">🏆</text>
-          <text>已解锁 {{pinnedFruits.length}} 颗果实</text>
+      <view class="tree-canvas-wrap">
+        <canvas type="2d" id="treeCanvas" class="tree-canvas" bindtap="onTreeTap"></canvas>
+      </view>
+
+      <!-- 果实统计 + 分享 -->
+      <view class="tree-stats">
+        <view class="tree-stats-title">
+          <text class="tree-stats-icon">🏆</text>
+          <text>已挂上 {{pinnedFruits.length}} 颗果实</text>
         </view>
-        <view class="stats-grid">
-          <view class="stats-cell">
-            <view class="stat-value stat-value-gold">{{points}}</view>
-            <view class="stat-label">成就点</view>
+        <view class="tree-stats-grid">
+          <view class="tree-stat-cell">
+            <view class="tree-stat-value tree-stat-value--gold">{{points}}</view>
+            <view class="tree-stat-label">成就点</view>
           </view>
-          <view class="stats-cell">
-            <view class="stat-value stat-value-purple">{{rankText}}</view>
-            <view class="stat-label">部门排名</view>
+          <view class="tree-stat-cell">
+            <view class="tree-stat-value tree-stat-value--purple">{{rankText}}</view>
+            <view class="tree-stat-label">部门排名</view>
           </view>
-          <view class="stats-cell">
-            <view class="stat-value stat-value-green">{{completionRate || 0}}%</view>
-            <view class="stat-label">完成率</view>
+          <view class="tree-stat-cell">
+            <view class="tree-stat-value tree-stat-value--green">{{completionRate || 0}}%</view>
+            <view class="tree-stat-label">完成率</view>
           </view>
+        </view>
+        <view class="tree-share-btn" bindtap="onShareTree">
+          <text class="tree-share-icon">📤</text>
+          <text>{{shareLoading ? '生成中…' : '一键分享成就树'}}</text>
         </view>
       </view>
     </view>
@@ -193,6 +208,9 @@
       </view>
     </view>
   </block>
+
+  <!-- 分享海报离屏 canvas（屏幕外，仅用于绘制） -->
+  <canvas type="2d" id="shareCanvas" class="share-canvas"></canvas>
 
   <!-- 拖动中的勋章（跟随手指） -->
   <view

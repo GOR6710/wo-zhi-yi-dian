@@ -1,7 +1,7 @@
 // pages/growth/growth.js - V1.0 成长中心
 // 成长分数（雷达 + 本周值分）+ 快捷提交区 + 个人笔记 + 成长报告入口 + 勋章摘要
 const { checkLogin, requireLogin } = require('../../utils/auth')
-const { authApi, expApi, taskApi, notesApi } = require('../../services/api')
+const { authApi, expApi, taskApi, notesApi, zhiScoreApi, reportApi } = require('../../services/api')
 const { timeAgo } = require('../../utils/format')
 const {
   getStageByScore, scoreToGrade, buildRadarScores,
@@ -49,11 +49,18 @@ Page({
     isGuest: true,
     loading: true,
     expanded: false,          // 雷达区折叠状态（默认折叠）
-    totalExp: 0,             // 值分
+    totalExp: 0,             // 累计经验（驱动等级/皮肤阶段）
     level: 1,
     title: '',
-    stageName: '启程',
+    stageName: '种子',
     stageDesc: '',
+    // 成长轨迹：成就树 8 阶段皮肤（借鉴原型「8 阶段皮肤」）
+    growthStages: ['种子', '幼苗', '小树', '青树', '繁花', '金叶', '星辉', '万象'],
+    // 值分（胜任评估，周更）
+    zhiScore: 100,
+    zhiLevelName: '萌芽',
+    zhiLdm: 0.85,
+    zhiPointsBonus: 1.0,
     radarAvgGrade: 'C',
     // 本周值分柱状图
     weekExp: [],
@@ -74,7 +81,18 @@ Page({
     loadedAt: 0,
     // 签到状态
     signedToday: false,
-    signingIn: false
+    signingIn: false,
+    // 我的成长报告（v12 风格内联卡片，接 report 云函数真实数据）
+    reportConsecutiveDays: 0,
+    reportDoneCount: 0,
+    reportBeatPercent: 0,
+    reportImportantProgress: 0,
+    reportPeriodPoints: 0,
+    reportAiSummary: '',
+    reportAiTips: [],
+    reportLoading: false,
+    // 值分构成弹窗
+    showZhiFenIntro: false
   },
 
   onLoad() {
@@ -145,13 +163,23 @@ Page({
       console.warn('[growth] listClaimed skip:', err.message || err)
       return []
     })
+    // 值分（胜任评估，周更；失败不阻塞页面）
+    const zhiP = zhiScoreApi.getZhiScore().catch(err => {
+      console.warn('[growth] getZhiScore skip:', err.message || err)
+      return null
+    })
     // 学习笔记（第 1 页，支持加载更多）
     const notesP = notesApi.listMine(1, 5).catch(err => {
       console.warn('[growth] listMine skip:', err.message || err)
       return { list: [], total: 0 }
     })
+    // 我的成长报告（v12 内联卡片，真实数据）
+    const reportP = reportApi.get('week').catch(err => {
+      console.warn('[growth] getReport skip:', err.message || err)
+      return null
+    })
 
-    return Promise.all([statsP, heatmapP, claimedP, notesP]).then(([stats, heatmap, claimed, notesRes]) => {
+    return Promise.all([statsP, heatmapP, claimedP, notesP, zhiP, reportP]).then(([stats, heatmap, claimed, notesRes, zhi, reportRes]) => {
       const update = { loadedAt: now, loading: false }
 
       // ---- 快捷提交区 & 笔记 ----
@@ -220,15 +248,45 @@ Page({
         update.weekExpTotal = weekExp.reduce((s, d) => s + d.value, 0)
       }
 
+      // ---- 值分（胜任评估，周更） ----
+      if (zhi && zhi.code === 0 && zhi.data) {
+        update.zhiScore = zhi.data.zhiScore
+        update.zhiLevelName = zhi.data.levelName
+        update.zhiLdm = zhi.data.ldm
+        update.zhiPointsBonus = zhi.data.pointsBonus
+      }
+
+      // ---- 我的成长报告（v12 内联卡片） ----
+      const reportData = (reportRes && reportRes.data) || {}
+      update.reportConsecutiveDays = reportData.consecutiveDays || 0
+      update.reportDoneCount = reportData.doneCount || 0
+      update.reportBeatPercent = reportData.beatPercent || 0
+      update.reportPeriodPoints = reportData.periodPoints || 0
+      update.reportAiSummary = reportRes && reportRes.aiSummary ? reportRes.aiSummary : ''
+      update.reportAiTips = reportRes && reportRes.aiTips ? reportRes.aiTips : []
+      // 重要任务推进：后端暂无直接字段，用本地认领任务完成率兜底
+      const totalMyTasks = (update.myTasksActive || []).length + (update.myTasksDone || []).length
+      const completedMyTasks = (update.myTasksDone || []).length
+      update.reportImportantProgress = totalMyTasks > 0
+        ? Math.round(completedMyTasks / totalMyTasks * 100)
+        : 0
+
       this.setData(update)
     })
   },
 
-  // 从热力图 days 构建近 7 天值分（每日活动数）
+  // 从热力图 days 构建近 7 天值分（每日活跃值，综合评判）
   buildWeekExp(days) {
     const map = {}
     days.forEach(d => {
-      map[d.date] = (d.activities || []).reduce((s, a) => s + (a.count || 0), 0)
+      // 优先使用加权活跃值 value，其次用活动次数 count，兼容旧格式 activities 数组
+      if (d.value !== undefined) {
+        map[d.date] = d.value
+      } else if (d.count !== undefined) {
+        map[d.date] = d.count
+      } else {
+        map[d.date] = (d.activities || []).reduce((s, a) => s + (a.count || 0), 0)
+      }
     })
     const labels = ['日', '一', '二', '三', '四', '五', '六']
     const result = []
@@ -481,6 +539,19 @@ Page({
     wx.navigateTo({ url: '/pages/growth-report/growth-report' })
   },
 
+  // 分享成长报告（复制链接占位）
+  onShareReport() {
+    wx.setClipboardData({
+      data: '我值一点 · 我的成长报告',
+      success: () => wx.showToast({ title: '报告链接已复制', icon: 'none' })
+    })
+  },
+
+  // 常见问题（暂用 toast 提示，后续接 FAQ 页）
+  goFaq() {
+    wx.showToast({ title: '常见问题整理中，敬请期待', icon: 'none' })
+  },
+
   goAchievements() {
     wx.switchTab({ url: '/pages/achievements/achievements' })
   },
@@ -492,6 +563,18 @@ Page({
   goLogin() {
     wx.navigateTo({ url: '/pages/login/login' })
   },
+
+  // 值分构成弹窗（v12 风格）
+  openZhiFenIntro() {
+    this.setData({ showZhiFenIntro: true })
+  },
+
+  closeZhiFenIntro() {
+    this.setData({ showZhiFenIntro: false })
+  },
+
+  // 阻止弹窗内容点击冒泡
+  noop() {},
 
   onPullDownRefresh() {
     if (this.data.isGuest) {

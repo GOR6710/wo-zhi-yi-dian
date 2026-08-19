@@ -41,4 +41,5 @@
     <text class="split">|</text>
     <text class="link" bindtap="onExit">退出登录</text>
   </view>
+  <float-xiaozhi />
 </view>

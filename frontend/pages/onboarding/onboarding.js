@@ -36,6 +36,8 @@ Page({
 
   onOrgNameInput(e) {
     this.setData({ orgName: e.detail.value })
+    // 受控 input 须 return 值，否则部分安卓机型中文输入法组合被打断（吞字）
+    return e.detail.value
   },
 
   onJoinKeywordInput(e) {
@@ -43,6 +45,7 @@ Page({
     this.setData({ joinKeyword: keyword, joinList: [] })
     if (this._searchTimer) clearTimeout(this._searchTimer)
     this._searchTimer = setTimeout(() => this.doSearch(keyword), 300)
+    return keyword
   },
 
   async doSearch(keyword) {

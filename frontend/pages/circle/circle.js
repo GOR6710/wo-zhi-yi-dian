@@ -109,9 +109,12 @@ Page({
 
   // 后端 formatNote 返回 -> 卡片视图模型（补充前端展示字段）
   toCard(n, idx) {
+    // 企业徽章（借鉴原型「华胜科技 · 销售部」紫色 pill）：优先用 org/dept，其次 company
+    const company = [n.orgName, n.deptName].filter(Boolean).join(' · ') || (n.company || '')
     return {
       ...n,
       index: idx,
+      company,
       timeText: this.fmtTime(n.createdAt),
       commentCount: n.commentCount || 0
     }
@@ -176,6 +179,18 @@ Page({
           })
           .catch(err => wx.showToast({ title: (err && err.message) || '评论失败', icon: 'none' }))
       }
+    })
+  },
+
+  // 转发：复制链接（后续可替换为唤起分享卡片）
+  onNoteShare(e) {
+    const { id } = e.detail
+    if (!id) return
+    const url = `我值一点·值圈笔记 https://wozhi.app/note/${id}`
+    wx.setClipboardData({
+      data: url,
+      success: () => wx.showToast({ title: '链接已复制', icon: 'none' }),
+      fail: () => wx.showToast({ title: '复制失败', icon: 'none' })
     })
   },
 

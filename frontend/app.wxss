@@ -62,9 +62,9 @@ page {
   --color-tag-pending-text: #B54708;
   --color-danger-bg: #FEF3F2;
 
-  /* 登录页渐变 — 紫橙融合渐变 */
-  --color-login-gradient-start: #F97316;
-  --color-login-gradient-mid: #7A57FF;
+  /* 登录页渐变 — 鲜亮紫珊瑚渐变（减少纯橙，更有朝气） */
+  --color-login-gradient-start: #B095FF;
+  --color-login-gradient-mid: #FF9F7A;
   --color-login-gradient-end: #6D4AFF;
 
   /* ========== 间距系统（8rpx 基准） ========== */
@@ -409,8 +409,19 @@ page {
   color: var(--color-text);
 }
 
+/* 单行 input：显式高度 + 行高，防止 placeholder 文字顶部被截断
+ * （小程序 input 在安卓下默认高度偏小，padding 顶会盖住文字上沿）*/
+input.input-field {
+  height: 96rpx;
+  line-height: 96rpx;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 textarea.input-field {
   min-height: 240rpx;
+  padding-top: 20rpx;
+  padding-bottom: 20rpx;
 }
 
 /* ========== 文件上传区域 ========== */

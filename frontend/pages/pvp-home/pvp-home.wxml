@@ -92,4 +92,5 @@
   </block>
 
   <view class="safe-bottom"></view>
+  <float-xiaozhi />
 </view>

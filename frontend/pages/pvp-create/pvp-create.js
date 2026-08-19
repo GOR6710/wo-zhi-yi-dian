@@ -54,10 +54,13 @@ Page({
 
   onTitleInput(e) {
     this.setData({ taskTitle: e.detail.value })
+    // 受控 input 须 return 值，否则部分安卓机型中文输入法组合被打断（吞字）
+    return e.detail.value
   },
 
   onDescInput(e) {
     this.setData({ taskDescription: e.detail.value })
+    return e.detail.value
   },
 
   async onSubmit() {

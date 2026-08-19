@@ -3,19 +3,46 @@
 // 说明：medals/shop 后端云函数未上线（P2），勋章解锁状态由用户统计本地计算，
 // 后端上线后可切换为 medalApi 数据源，配置结构即数据库 medals 集合契约。
 
-// ========== 成长阶段（按值分=累计成长值划分，对齐 V10 值分轴） ==========
+// ========== 成长阶段（经验皮肤阶段，对齐 v2.0 八阶段成就树） ==========
+// 等级经验公式 threshold(n) = 25 × n × (n+1)，与后端 growth-rules.js / exp 云函数同源
+// 经验皮肤：种子→幼苗→小树→青树→繁花→金叶→星辉→万象（成长轨迹可视化）
+const EXP_LEVEL_MAX = 50
+
+function expLevelThreshold(n) {
+  const lv = Math.max(1, n || 1)
+  return 25 * lv * (lv + 1)
+}
+
+// 累计经验 → 等级（二分查找，对齐后端 growth-rules.expToLevel）
+function expToLevel(totalExp) {
+  const exp = Math.max(0, totalExp || 0)
+  let lo = 1, hi = EXP_LEVEL_MAX
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2)
+    if (expLevelThreshold(mid) <= exp) lo = mid
+    else hi = mid - 1
+  }
+  return lo
+}
+
+// 八阶段，minLevel 为阶段起始等级，minExp 为该等级对应的累计经验阈值
 const GROWTH_STAGES = [
-  { min: 0, name: '启程' },
-  { min: 350, name: '进阶' },
-  { min: 500, name: '优秀' },
-  { min: 700, name: '卓越' },
-  { min: 800, name: '顶尖' }
+  { minLevel: 1,  minExp: 0,     name: '种子', phase: '萌芽期' },
+  { minLevel: 5,  minExp: 750,   name: '幼苗', phase: '萌芽期' },
+  { minLevel: 10, minExp: 2750,  name: '小树', phase: '成长期' },
+  { minLevel: 15, minExp: 6000,  name: '青树', phase: '成长期' },
+  { minLevel: 20, minExp: 10500, name: '繁花', phase: '繁盛期' },
+  { minLevel: 25, minExp: 16250, name: '金叶', phase: '巅峰期' },
+  { minLevel: 30, minExp: 23250, name: '星辉', phase: '巅峰期' },
+  { minLevel: 40, minExp: 41000, name: '万象', phase: '传说期' },
 ]
 
-function getStageByScore(score) {
+// totalExp: 累计经验；返回当前经验皮肤阶段（与后端 users.title、exp.getExpInfo 同源）
+function getStageByScore(totalExp) {
+  const level = expToLevel(totalExp)
   let stage = GROWTH_STAGES[0]
   for (const s of GROWTH_STAGES) {
-    if ((score || 0) >= s.min) stage = s
+    if (level >= s.minLevel) stage = s
   }
   return stage
 }
@@ -75,11 +102,13 @@ function getTodayMotto(date = new Date()) {
   return MOTTOS[dayOfYear % MOTTOS.length]
 }
 
-// ========== 连续签到奖励（对齐 V10：7/30/100 天） ==========
+// ========== 连续签到积分奖励（对齐 v2.0 §3.2：3天+5 / 7天+15 / 15天+30 / 30天+50） ==========
+// 说明：每日基础积分 +8（见后端 growth-rules.calcSignInPoints），以下为连续里程碑额外积分
 const SIGNIN_REWARDS = [
-  { days: 7, medal: '🥉', bonus: '+5', label: '7 天' },
-  { days: 30, medal: '🥈', bonus: '+30', label: '30 天' },
-  { days: 100, medal: '🥇', bonus: '+100', label: '100 天' }
+  { days: 3,  medal: '🌱', bonus: '+5',  label: '3 天' },
+  { days: 7,  medal: '🥉', bonus: '+15', label: '7 天' },
+  { days: 15, medal: '🥈', bonus: '+30', label: '15 天' },
+  { days: 30, medal: '🥇', bonus: '+50', label: '30 天' }
 ]
 
 // ========== 勋章墙（12 枚，对齐 V10「已获勋章 (6/12)」） ==========
@@ -124,7 +153,7 @@ const STARTER_TASKS = [
     id: 'signin',
     icon: '📅',
     title: '完成首次签到',
-    desc: '每日签到领取成长值与积分奖励',
+    desc: '每日签到领取经验与积分奖励',
     page: '/pages/signin/signin',
     navType: 'tab',
     condition: { type: 'totalSignIns', value: 1 },
@@ -194,6 +223,8 @@ function withUnlockState(list, stats = {}) {
 module.exports = {
   GROWTH_STAGES,
   getStageByScore,
+  expToLevel,
+  expLevelThreshold,
   RADAR_DIMENSIONS,
   scoreToGrade,
   buildRadarScores,

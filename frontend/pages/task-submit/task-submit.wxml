@@ -48,6 +48,7 @@
 
   <button class="btn-primary" bindtap="handleSubmit" loading="{{submitting}}">提交审核</button>
 
+  <float-xiaozhi />
 </view>
 
 <!-- 隐私授权弹窗 -->

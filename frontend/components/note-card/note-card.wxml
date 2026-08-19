@@ -6,6 +6,7 @@
     <view class="nc-author">
       <view class="nc-nickname">
         {{note.nickname || '匿名'}}
+        <text class="nc-badge nc-badge--company" wx:if="{{note.company}}">{{note.company}}</text>
         <text class="nc-badge nc-badge--mine" wx:if="{{note.isMine}}">我</text>
         <text class="nc-badge nc-badge--private" wx:if="{{note.visibility === 'private'}}">仅自己可见</text>
       </view>
@@ -57,6 +58,10 @@
     <view class="nc-action" catchtap="onComment">
       <text class="nc-action-icon">💬</text>
       <text class="nc-action-text">{{note.commentCount || 0}}</text>
+    </view>
+    <view class="nc-action" catchtap="onShare">
+      <text class="nc-action-icon">🔗</text>
+      <text class="nc-action-text">转发</text>
     </view>
   </view>
 

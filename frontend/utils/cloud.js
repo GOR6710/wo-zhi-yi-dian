@@ -90,7 +90,7 @@ const call = (name, data = {}, options = {}) => {
  *
  * @param {string} cloudPath 云存储路径
  * @param {string} filePath  本地临时文件路径
- * @param {Object} options   { timeout=60000, retry=true, maxRetries=1, onProgress }
+ * @param {Object} options   { timeout=60000, retry=true, maxRetries=1, onProgress, fileLabel='文件' }
  */
 const uploadFile = (cloudPath, filePath, options = {}) => {
   const app = getApp()
@@ -100,7 +100,7 @@ const uploadFile = (cloudPath, filePath, options = {}) => {
     return Promise.resolve({ fileID: filePath, statusCode: 200 })
   }
 
-  const { timeout = 60000, retry = true, maxRetries = 1, onProgress } = options
+  const { timeout = 60000, retry = true, maxRetries = 1, onProgress, fileLabel = '文件' } = options
 
   return new Promise((resolve, reject) => {
     let retryCount = 0
@@ -129,7 +129,7 @@ const uploadFile = (cloudPath, filePath, options = {}) => {
         } else {
           finish(reject, {
             code: 'UPLOAD_TIMEOUT',
-            message: '图片上传超时，请检查网络后重试',
+            message: `${fileLabel}上传超时，请检查网络后重试`,
             errMsg: 'uploadFile:fail timeout',
             stage: 'upload'
           })
@@ -144,7 +144,7 @@ const uploadFile = (cloudPath, filePath, options = {}) => {
           if (!res || !res.fileID) {
             finish(reject, {
               code: 'UPLOAD_NO_FILEID',
-              message: '图片上传失败（未返回文件标识）',
+              message: `${fileLabel}上传失败（未返回文件标识）`,
               errMsg: JSON.stringify(res || {}),
               stage: 'upload'
             })
@@ -161,7 +161,7 @@ const uploadFile = (cloudPath, filePath, options = {}) => {
           } else {
             finish(reject, {
               code: 'UPLOAD_FAIL',
-              message: mapUploadError(err),
+              message: mapUploadError(err, fileLabel),
               errMsg: (err && err.errMsg) || String(err),
               stage: 'upload'
             })
@@ -183,15 +183,61 @@ const uploadFile = (cloudPath, filePath, options = {}) => {
 
 /**
  * 上传错误 → 用户可读提示（安卓/鸿蒙的 errMsg 文案与 iOS 不同，统一归类）
+ * @param {Object} err 原始错误
+ * @param {string} fileLabel 文件类型文案（图片/录音/文件…），默认「文件」
  */
-const mapUploadError = (err) => {
+const mapUploadError = (err, fileLabel = '文件') => {
   const msg = ((err && err.errMsg) || '').toLowerCase()
-  if (msg.indexOf('exceed') > -1 || msg.indexOf('size') > -1) return '图片过大，请换一张或重新拍摄'
+  if (msg.indexOf('exceed') > -1 || msg.indexOf('size') > -1) return `${fileLabel}过大，请压缩后重试`
   if (msg.indexOf('timeout') > -1) return '上传超时，请检查网络后重试'
-  if (msg.indexOf('network') > -1 || msg.indexOf('fail') > -1) return '网络不稳定，图片上传失败'
+  if (msg.indexOf('network') > -1 || msg.indexOf('fail') > -1) return `网络不稳定，${fileLabel}上传失败`
   if (msg.indexOf('permission') > -1 || msg.indexOf('denied') > -1) return '没有存储权限，请检查小程序权限设置'
   if (msg.indexOf('abort') > -1) return '上传已中断，请重试'
-  return '图片上传失败，请重试'
+  return `${fileLabel}上传失败，请重试`
+}
+
+/**
+ * 从本地临时路径安全提取扩展名。
+ * 微信 chooseMedia/chooseMessageFile 在不同机型上返回的临时路径差异很大：
+ * 安卓常见 wxfile://tmp_xxx.jpg，部分机型无扩展名，鸿蒙可能带 query 串。
+ * 直接 split('.').pop() 在无扩展名时会拿到整段路径，拼进 cloudPath 后
+ * 含 : / ? 等非法字符，上传必然失败 —— 这里统一做白名单校验。
+ * @param {string} path 本地临时路径
+ * @param {string[]} allowed 允许的扩展名（小写），为空则不限制
+ * @param {string} fallback 提取失败时的兜底扩展名
+ */
+const extractSafeExt = (path, allowed, fallback = 'jpg') => {
+  const clean = String(path || '').split('?')[0]
+  const seg = clean.split('.')
+  const ext = seg.length > 1 ? (seg.pop() || '').toLowerCase() : ''
+  // 扩展名只能是字母数字且长度合理，防止把路径片段当扩展名
+  if (!ext || !/^[a-z0-9]{1,8}$/.test(ext)) return fallback
+  if (Array.isArray(allowed) && allowed.length && allowed.indexOf(ext) === -1) return fallback
+  return ext
+}
+
+/**
+ * 大图二次压缩；压缩不可用/失败时静默回退原路径，绝不阻断流程。
+ * 安卓/鸿蒙 chooseMedia 默认返回原图（单张 5-12MB），弱网上传极易超时。
+ * @param {string} path 本地图片路径
+ * @param {number} size 文件字节数（chooseMedia 的 tempFiles[].size）
+ * @param {Object} options { threshold=1.5MB, quality=80 }
+ */
+const compressImageIfNeeded = (path, size, options = {}) => {
+  const { threshold = 1.5 * 1024 * 1024, quality = 80 } = options
+  if (!path || !size || size <= threshold) return Promise.resolve(path)
+  if (typeof wx.compressImage !== 'function') return Promise.resolve(path)
+  return new Promise((resolve) => {
+    wx.compressImage({
+      src: path,
+      quality,
+      success: (res) => resolve((res && res.tempFilePath) || path),
+      fail: (err) => {
+        console.warn('[cloud] compressImage 失败，使用原图:', err && err.errMsg)
+        resolve(path)
+      }
+    })
+  })
 }
 
 /**
@@ -276,4 +322,4 @@ const requestSubscribeMessage = (tmplIds = []) => {
   })
 }
 
-module.exports = { call, uploadFile, mapUploadError, batch, requestSubscribeMessage, isNotificationGranted, markNotificationGranted }
+module.exports = { call, uploadFile, mapUploadError, extractSafeExt, compressImageIfNeeded, batch, requestSubscribeMessage, isNotificationGranted, markNotificationGranted }

@@ -30,5 +30,6 @@
     </button>
   </view>
 
+  <float-xiaozhi />
 </view>
 <privacy-popup id="privacy-popup" />

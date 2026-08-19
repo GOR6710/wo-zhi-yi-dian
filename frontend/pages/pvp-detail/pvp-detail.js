@@ -1,7 +1,7 @@
 // pages/pvp-detail/pvp-detail.js - 对战详情（接受/提交/裁判/结算）
 const { checkLogin } = require('../../utils/auth')
 const { pvpApi } = require('../../services/api')
-const { uploadFile } = require('../../utils/cloud')
+const { uploadFile, extractSafeExt, compressImageIfNeeded } = require('../../utils/cloud')
 
 Page({
   data: {
@@ -93,25 +93,46 @@ Page({
   },
   onContentInput(e) {
     this.setData({ submitContent: e.detail.value })
+    // 受控 input 须 return 值，否则部分安卓机型中文输入法组合被打断（吞字）
+    return e.detail.value
   },
   async onChooseImage() {
-    const { tempFiles } = await wx.chooseMedia({ count: 3, mediaType: ['image'] }).catch(() => ({ tempFiles: [] }))
+    const remaining = 3 - this.data.submitImages.length
+    if (remaining <= 0) return
+    // sizeType: ['compressed'] —— 安卓/鸿蒙默认返回原图（单张 5-12MB），弱网必超时
+    const { tempFiles } = await wx.chooseMedia({
+      count: remaining,
+      mediaType: ['image'],
+      sizeType: ['compressed']
+    }).catch(() => ({ tempFiles: [] }))
     if (!tempFiles || tempFiles.length === 0) return
-    wx.showLoading({ title: '上传中...' })
+
+    let finished = 0
+    const total = tempFiles.length
+    const updateTip = () => wx.showLoading({ title: `上传图片 ${finished}/${total}`, mask: true })
+    updateTip()
+
     try {
-      const uploaded = []
-      for (const f of tempFiles) {
-        const ext = (f.tempFilePath.split('.').pop() || 'png')
-        const cloudPath = `pvp/${Date.now()}_${Math.random().toString(36).substr(2, 6)}.${ext}`
-        const r = await uploadFile(cloudPath, f.tempFilePath)
-        uploaded.push(r.fileID)
-      }
+      // 并发上传 + 大图二次压缩 + 安全扩展名（部分机型临时路径无扩展名，
+      // 直接 split('.') 会把整段路径拼进 cloudPath 导致上传必然失败）
+      const uploaded = await Promise.all(tempFiles.map(async (f) => {
+        const path = f.tempFilePath
+        const ext = extractSafeExt(path, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic'], 'jpg')
+        const finalPath = await compressImageIfNeeded(path, f.size || 0)
+        const cloudPath = `pvp/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`
+        const r = await uploadFile(cloudPath, finalPath, { fileLabel: '图片' })
+        finished++
+        updateTip()
+        return r.fileID
+      }))
       this.setData({ submitImages: [...this.data.submitImages, ...uploaded] })
       wx.hideLoading()
     } catch (err) {
       wx.hideLoading()
       console.error('[pvp-detail] upload error:', err)
-      wx.showToast({ title: '图片上传失败', icon: 'none' })
+      // 展示具体原因（超时/过大/网络），不再是笼统的「上传失败」
+      const msg = (err && err.message) || '图片上传失败，请重试'
+      wx.showToast({ title: msg, icon: 'none', duration: 2500 })
     }
   },
   removeImage(e) {

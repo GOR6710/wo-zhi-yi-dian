@@ -53,13 +53,16 @@ Page({
     try {
       const res = await expApi.getHeatmap(this.data.year)
       if (res) {
-        this.buildHeatmapGrid(res.days || res.heatmap || [])
+        // days 格式：{ date, count, value, level, types: { sign_in:1, ... } }
+        const days = res.days || res.heatmap || []
+        this.buildHeatmapGrid(days)
         this.setData({
           activeDays: res.activeDays || 0,
           totalActivities: res.totalActivities || 0,
           maxStreak: res.maxStreak || 0,
-          activityTypes: this.formatActivityTypes(res.activityTypes || {}),
-          monthlyTrend: this.formatMonthlyTrend(res.monthlyTrend || res.months || [])
+          activityTypes: res.activityTypes || this.formatActivityTypes((res.summary && res.summary.typeBreakdown) || {}),
+          monthlyTrend: this.formatMonthlyTrend(res.monthlyTrend || res.months || []),
+          monthlyMax: res.monthlyMax || 1
         })
       }
     } catch (err) {
@@ -199,13 +202,26 @@ Page({
     const item = e.currentTarget.dataset.item
     if (!item || item.empty || item.count === 0) return
 
+    const TYPE_LABELS = {
+      sign_in: '签到',
+      task_create: '发布任务',
+      task_claim: '认领任务',
+      task_submit: '提交任务',
+      checkin: '打卡',
+      certify: '认证通过',
+      note: '写笔记',
+      achievement: '成就解锁'
+    }
+
     const typeText = item.types
-      ? Object.entries(item.types).map(([k, v]) => `${k}: ${v}`).join('\n')
+      ? Object.entries(item.types)
+          .map(([k, v]) => `${TYPE_LABELS[k] || k}: ${v} 次`)
+          .join('\n')
       : ''
 
     wx.showModal({
       title: item.date,
-      content: `活动数: ${item.count}${typeText ? '\n\n' + typeText : ''}`,
+      content: `活跃值: ${item.value || item.count}\n活动次数: ${item.count}${typeText ? '\n\n' + typeText : ''}`,
       showCancel: false,
       confirmText: '知道了'
     })

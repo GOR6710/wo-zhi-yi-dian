@@ -88,7 +88,8 @@
   </view>
 </view>
 
-<view class="loading-tip" wx:if="{{loading}}">加载中...</view>
+<view class="loading-tip" wx:if="{{loading}}">加载中...  <float-xiaozhi />
+</view>
 
 <!-- 隐私授权弹窗 -->
 <privacy-popup id="privacy-popup" />

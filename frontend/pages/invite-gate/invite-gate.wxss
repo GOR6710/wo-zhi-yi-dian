@@ -83,14 +83,19 @@
   background: rgba(255, 107, 107, 0.18);
 }
 
-/* 隐形输入框覆盖整个分格区，点击即可唤起键盘 */
+/* 隐形输入框覆盖整个分格区，点击即可唤起键盘。
+   注意：不能用 opacity: 0 —— 部分安卓/鸿蒙机型会把完全透明的原生组件
+   优化掉而不派发触摸事件，导致「点击输入框没反应」。0.01 视觉上同样不可见，
+   但原生组件保持可交互；同时文字/光标透明兜底。 */
 .code-input {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 108rpx;
-  opacity: 0;
+  opacity: 0.01;
+  color: transparent;
+  caret-color: transparent;
   z-index: 2;
 }
 

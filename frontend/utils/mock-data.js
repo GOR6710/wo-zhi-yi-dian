@@ -1682,47 +1682,95 @@ function handleExp(data, db) {
     }
 
     case 'getHeatmap': {
-      // 模拟热力图数据
+      // 模拟热力图数据 —— 格式与后端 getHeatmap 对齐
+      const WEIGHTS = { sign_in: 1, task_create: 2, task_claim: 1, task_submit: 3, checkin: 2, certify: 5, note: 2 }
+      const LABELS = { sign_in: '签到', task_create: '发布任务', task_claim: '认领任务', task_submit: '提交任务', checkin: '打卡', certify: '认证通过', note: '写笔记' }
+      const LEVEL_THRESHOLDS = [0, 2, 5, 10, 20]
+
       const year = data.year || new Date().getFullYear()
       const days = []
       const today = new Date()
       const streak = currentUser.consecutiveDays || 0
+      const typeBreakdown = {}
+      const monthLabels = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
+      const monthlyCounts = new Array(12).fill(0)
 
-      // 模拟最近 90 天的活跃数据
-      for (let i = 0; i < 90; i++) {
+      // 模拟最近 120 天的活跃数据（覆盖多种活动类型）
+      for (let i = 0; i < 120; i++) {
         const d = new Date(today)
         d.setDate(d.getDate() - i)
         const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-        if (i < streak) {
-          // 签到日
-          const activities = [{ type: 'sign_in', count: 1 }]
-          if (i % 3 === 0) activities.push({ type: 'task_submit', count: 1 })
-          days.push({ date: dateStr, level: activities.length >= 3 ? 3 : 2, activities })
-        } else if (Math.random() > 0.5) {
-          const count = Math.floor(Math.random() * 5) + 1
-          const activities = [{ type: 'task_submit', count: Math.ceil(count / 2) }]
-          if (count > 2) activities.push({ type: 'certify', count: 1 })
-          days.push({ date: dateStr, level: count <= 2 ? 1 : count <= 5 ? 2 : 3, activities })
+        const types = {}
+        // 签到：连续天数内必有
+        if (i < streak) types.sign_in = 1
+        // 其他活动：随机生成
+        const r = Math.random()
+        if (r > 0.55) {
+          const pool = ['task_submit', 'checkin', 'note', 'task_claim', 'certify', 'task_create']
+          const numTypes = Math.floor(Math.random() * 3) + 1
+          for (let j = 0; j < numTypes; j++) {
+            const t = pool[Math.floor(Math.random() * pool.length)]
+            types[t] = (types[t] || 0) + Math.floor(Math.random() * 2) + 1
+          }
         }
+
+        const count = Object.values(types).reduce((s, v) => s + v, 0)
+        if (count === 0) continue
+
+        let value = 0
+        for (const t in types) value += types[t] * (WEIGHTS[t] || 1)
+        let level = 0
+        for (let li = LEVEL_THRESHOLDS.length - 1; li >= 0; li--) {
+          if (value >= LEVEL_THRESHOLDS[li]) { level = li; break }
+        }
+
+        days.push({ date: dateStr, count, value, level, types })
+
+        // 汇总
+        for (const t in types) typeBreakdown[t] = (typeBreakdown[t] || 0) + types[t]
+        const m = parseInt(dateStr.slice(5, 7), 10) - 1
+        monthlyCounts[m] += count
       }
 
+      days.sort((a, b) => a.date.localeCompare(b.date))
+
       const activeDays = days.length
-      const totalActivities = days.reduce((s, d) => s + d.activities.reduce((ss, a) => ss + a.count, 0), 0)
-      const typeBreakdown = {}
-      days.forEach(d => d.activities.forEach(a => {
-        typeBreakdown[a.type] = (typeBreakdown[a.type] || 0) + a.count
-      }))
+      const totalActivities = days.reduce((s, d) => s + d.count, 0)
+
+      // 最长连续天数
+      let maxStreak = 0, cur = 0, prev = null
+      for (const day of days) {
+        if (prev) {
+          const diff = (new Date(day.date) - new Date(prev)) / 86400000
+          diff === 1 ? cur++ : (cur = 1)
+        } else cur = 1
+        maxStreak = Math.max(maxStreak, cur)
+        prev = day.date
+      }
+
+      // 活动类型分布
+      const activityTypes = Object.entries(typeBreakdown)
+        .map(([type, count]) => ({
+          type, label: LABELS[type] || type, count,
+          percent: totalActivities > 0 ? Math.round((count / totalActivities) * 100) : 0
+        }))
+        .sort((a, b) => b.count - a.count)
+
+      // 月度趋势
+      const monthlyTrend = monthLabels.map((label, i) => ({ label, count: monthlyCounts[i] }))
+      const monthlyMax = Math.max(...monthlyCounts, 1)
 
       return {
         year,
         days,
-        summary: {
-          activeDays,
-          totalActivities,
-          maxStreak: Math.max(streak, 12),
-          typeBreakdown
-        }
+        activeDays,
+        totalActivities,
+        maxStreak: Math.max(maxStreak, streak),
+        activityTypes,
+        monthlyTrend,
+        monthlyMax,
+        summary: { activeDays, totalActivities, maxStreak, typeBreakdown }
       }
     }
 
@@ -2176,7 +2224,7 @@ function handleEnterprise(data, db) {
         { id: 1, type: 'analysis', title: '任务完成情况分析', content: `本组织共发布 ${db.tasks.length} 个任务，整体完成率良好，建议持续激励。` },
         { id: 2, type: 'analysis', title: '团队活跃度分析', content: `组织共 ${db.users.length} 人，活跃度稳定，保持当前激励节奏。` },
         { id: 3, type: 'suggestion', title: '审批效率建议', content: '及时处理待审批任务，避免阻塞员工任务推进与积分结算。' },
-        { id: 4, type: 'suggestion', title: '任务分布优化建议', content: '建议将大目标拆分为更小的里程碑任务，并适当提高悬赏金与成长值以提升积极性。' }
+        { id: 4, type: 'suggestion', title: '任务分布优化建议', content: '建议将大目标拆分为更小的里程碑任务，并适当提高悬赏金与经验以提升积极性。' }
       ]
       return { adviceList }
     }
@@ -2247,7 +2295,7 @@ function handleNotes(data, db) {
       }
       db.notes.unshift(note)
 
-      // 关联任务奖励成长值（对齐后端：+8 EXP）
+      // 关联任务奖励经验（对齐后端：+8 EXP）
       if (data.taskId) {
         currentUser.exp = (currentUser.exp || 0) + 8
         currentUser.totalExp = (currentUser.totalExp || 0) + 8
@@ -2398,7 +2446,7 @@ function buildMockReport(user, db, period) {
     parts.push(`${periodText}还没有完成任务认证，认领一个任务并提交成果，就能点亮这份报告`)
   }
   if (beatPercent) parts.push(`周期积分超越了 ${beatPercent}% 的同事`)
-  parts.push(`当前处于「${stageName}」阶段，累计成长值 ${totalExp}`)
+  parts.push(`当前处于「${stageName}」阶段，累计经验 ${totalExp}`)
 
   const aiTips = []
   if ((user.consecutiveDays || 0) < 3) aiTips.push('连续签到 3 天起就有额外积分奖励，先定一个小目标')

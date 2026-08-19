@@ -21,9 +21,15 @@
     <view class="tab-label">成长</view>
   </view>
 
-  <!-- 中央 FAB：值圈入口（V1.1 由「发布任务」改为「值圈」）-->
-  <view class="tab-fab {{circleActive ? 'tab-fab--active' : ''}}" bindtap="onFabTap">
-    <text class="fab-label">值圈</text>
+  <!-- 中央 Tab：值圈入口（与其他四个 tab 平齐）-->
+  <view
+    class="tab-item tab-item--circle {{circleActive ? 'tab-item--active' : ''}}"
+    bindtap="onFabTap"
+  >
+    <view class="tab-icon-wrap">
+      <text class="tab-circle-icon">值</text>
+    </view>
+    <view class="tab-label">值圈</view>
   </view>
 
   <view
@@ -36,14 +42,17 @@
     </view>
     <view class="tab-label">成就</view>
   </view>
-  <view
-    class="tab-item {{selected === 3 ? 'tab-item--active' : ''}}"
-    data-path="/pages/profile/profile"
-    bindtap="switchTab"
-  >
-    <view class="tab-icon-wrap">
-      <image class="tab-icon" src="/assets/icons/tab-profile{{selected === 3 ? '-active' : ''}}.png" mode="aspectFit"></image>
-    </view>
-    <view class="tab-label">我的</view>
-  </view>
+      <view
+        class="tab-item {{selected === 3 ? 'tab-item--active' : ''}}"
+        data-path="/pages/profile/profile"
+        bindtap="switchTab"
+      >
+        <view class="tab-icon-wrap">
+          <image class="tab-icon" src="/assets/icons/tab-profile{{selected === 3 ? '-active' : ''}}.png" mode="aspectFit"></image>
+        </view>
+        <view class="tab-label">我的</view>
+      </view>
+
+  <!-- 悬浮小值形象（显隐开关见 frontend/config/features.js；组件内部自判断，position:fixed 锚定视口，不影响底栏布局）-->
+  <float-xiaozhi />
 </view>

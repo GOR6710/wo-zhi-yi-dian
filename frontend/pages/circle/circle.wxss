@@ -23,7 +23,7 @@
 .seg-item {
   min-width: 140rpx;
   text-align: center;
-  font-size: 28rpx;
+  font-size: 31rpx;
   font-weight: 500;
   color: #8e8a9e;
   padding: 12rpx 28rpx;
@@ -37,7 +37,7 @@
 }
 .circle-sub {
   margin-top: 14rpx;
-  font-size: 22rpx;
+  font-size: 25rpx;
   color: #a39db5;
 }
 
@@ -53,7 +53,7 @@
 
 .circle-tip {
   text-align: center;
-  font-size: 24rpx;
+  font-size: 27rpx;
   color: #a39db5;
   padding: 24rpx 0;
 }
@@ -70,13 +70,13 @@
 }
 .circle-empty-text {
   margin-top: 20rpx;
-  font-size: 30rpx;
+  font-size: 33rpx;
   font-weight: 600;
   color: #4b4760;
 }
 .circle-empty-sub {
   margin-top: 10rpx;
-  font-size: 24rpx;
+  font-size: 27rpx;
   color: #a39db5;
 }
 
@@ -90,13 +90,13 @@
 }
 .circle-outer-title {
   margin-top: 20rpx;
-  font-size: 32rpx;
+  font-size: 34rpx;
   font-weight: 700;
   color: #4b4760;
 }
 .circle-outer-sub {
   margin-top: 12rpx;
-  font-size: 24rpx;
+  font-size: 27rpx;
   color: #a39db5;
   padding: 0 80rpx;
 }
@@ -109,13 +109,13 @@
 .circle-guest-emoji { font-size: 100rpx; }
 .circle-guest-title {
   margin-top: 20rpx;
-  font-size: 32rpx;
+  font-size: 34rpx;
   font-weight: 700;
   color: #4b4760;
 }
 .circle-guest-sub {
   margin-top: 12rpx;
-  font-size: 24rpx;
+  font-size: 27rpx;
   color: #a39db5;
 }
 .circle-guest-btn {
@@ -141,10 +141,10 @@
 .circle-fab:active {
   transform: scale(0.95);
 }
-.circle-fab-icon { font-size: 36rpx; }
+.circle-fab-icon { font-size: 38rpx; }
 .circle-fab-text {
   color: #fff;
-  font-size: 28rpx;
+  font-size: 31rpx;
   font-weight: 600;
 }
 

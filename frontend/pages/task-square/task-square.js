@@ -68,6 +68,11 @@ Page({
     achievementCount: 0,
     points: 0,
     totalExp: 0,
+    claimedCount: 0,
+    taskCreateUsed: 0,
+    taskCreateLimit: 5,
+    taskCreateRemaining: 5,
+    taskProgress: 0,
     // V0.1.0 启程任务（新手引导，自成就页迁入）
     starterTasks: [],
     starterDoneCount: 0,
@@ -137,7 +142,11 @@ Page({
           totalSignIns: stats.totalSignIns || 0,
           achievementCount: stats.achievementCount || 0,
           points: stats.points || 0,
-          totalExp: stats.totalExp || 0
+          totalExp: stats.totalExp || 0,
+          claimedCount: stats.claimedCount || 0,
+          taskCreateUsed: stats.taskCreateUsed || 0,
+          taskCreateLimit: stats.taskCreateLimit || 5,
+          taskCreateRemaining: stats.taskCreateRemaining || 5
         })
       })
       .catch(err => console.warn('[loadHeaderStats] skip:', err.message || err))
@@ -306,7 +315,14 @@ Page({
       .then(([tasks, pending, mine, claimed]) => {
         this._openTasks = tasks || []
         this._claimedTasks = (claimed || []).filter(t => t && t.status !== 'cancelled')
-        const update = {}
+        const completedCount = this._claimedTasks.filter(t => t.status === 'completed').length
+        const taskProgress = this._claimedTasks.length > 0
+          ? Math.round((completedCount / this._claimedTasks.length) * 100)
+          : 0
+        const update = {
+          taskProgress,
+          completedCount
+        }
         if (pending !== null && Array.isArray(pending)) update.pendingCount = pending.length
         update.myPublishedCount = (mine || []).length
         update.myClaimedCount = this._claimedTasks.length
