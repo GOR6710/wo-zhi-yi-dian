@@ -1,0 +1,42 @@
+/*
+ * InviteCodeManagement 页面自定义样式
+ *
+ * 大部分样式已通过 styled-components 写在 tsx 中（便于每一处样式旁边都有中文注释），
+ * 这里仅补充 antd 组件覆盖样式（无法通过 styled-components 简单覆盖的部分）。
+ */
+
+/* 邀请码管理页：整体边距和其它页面保持一致（h1 下方留出 24px） */
+.page-invite-code-management {
+  padding: 0;
+}
+
+/*
+ * antd Table 中邀请码列的点击复制提示 hover 背景色
+ * 用 !important 保证覆盖 antd 默认的 cell 背景，避免与主题色冲突
+ */
+.ant-table-tbody > tr > td .code-cell:hover {
+  background-color: #f0ebff !important;
+}
+
+/*
+ * 统计卡 Statistic 块：让 4 个统计数字在移动端 / 小屏幕下也能一行撑满（默认 antd 没问题，这里仅兜底）
+ */
+.invite-stats-row .ant-statistic {
+  text-align: left;
+}
+
+/*
+ * 生成 Modal 中"复制全部邀请码"的 code 预览列表：
+ * 让每一行邀请码高度一致，便于视觉对齐批量复制
+ */
+.invite-gen-result .ant-table-tbody > tr > td {
+  padding: 8px 12px;
+}
+
+/*
+ * 回收 Modal 中的使用者列表：
+ * 悬停行背景色和选中状态（已勾选时红色背景）更协调
+ */
+.revoke-user-row:hover {
+  background-color: #fafafa;
+}

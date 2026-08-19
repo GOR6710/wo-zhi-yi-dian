@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Layout as AntdLayout, Menu, Dropdown, Avatar } from 'antd'
 import {
   DashboardOutlined,
@@ -11,7 +11,8 @@ import {
   PartitionOutlined,
   HistoryOutlined,
   LogoutOutlined,
-  UserAddOutlined
+  UserAddOutlined,
+  GiftOutlined
 } from '@ant-design/icons'
 import { styled } from 'styled-components'
 import './index.css'
@@ -34,7 +35,14 @@ const StyledHeader = styled(Header)`
 `
 
 const StyledSider = styled(Sider)`
-  background-color: #1E1A2E;
+  // ============================================================
+  // 原背景 #1E1A2E 是深紫黑，在 antd 6.x dark Menu 下图标/文字对比度极低（几乎看不见）。
+  // 改为浅色主题 #fff：和顶部 Header 白色一致，符合主流 B 端后台"白侧栏 + 主色高亮"风格，
+  // 可读性立刻提升；Menu theme 同步改 light 让图标/文字默认用深色。
+  // ============================================================
+  background-color: #fff;
+  // 右侧一条 1px 浅灰色分割线，把侧栏和右侧浅紫色内容区分开
+  border-right: 1px solid #EFEBF7;
 `
 
 const StyledContent = styled(Content)`
@@ -43,15 +51,23 @@ const StyledContent = styled(Content)`
   padding: 24px;
 `
 
-const Logo = styled.div`
+// ============================================================
+// 原 Sider 顶部还有一个紫色 Logo 块，和 Header 里的「我值一点」完全重复，
+// 导致截图里顶部出现两个"我值一点"。这里保留高度对齐（64px）即可，不做独立 Logo，
+// 让视觉更简洁。折叠时高度不变（还是 64px）保持上下对齐。
+// ============================================================
+const SiderPlaceholder = styled.div`
   height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  // 用极淡的紫色底作为折叠/展开的视觉区，不会和 Header Logo 重复抢视觉
+  background-color: #F6F2FF;
+  color: #6D4AFF;
   font-size: 18px;
   font-weight: 600;
-  background-color: #6D4AFF;
+  // 底部一条和 Sider 相同的分割线，和 Menu 区域平滑衔接
+  border-bottom: 1px solid #EFEBF7;
 `
 
 const UserMenu = styled.div`
@@ -63,6 +79,8 @@ const UserMenu = styled.div`
 const Layout: React.FC<LayoutProps> = ({ onLogout }) => {
   const [collapsed, setCollapsed] = useState(false)
   const location = useLocation()
+  // useNavigate：点击左侧菜单跳转路由（原 handleMenuClick 是空函数，这才是正确做法）
+  const navigate = useNavigate()
 
   const menuItems = [
     {
@@ -91,6 +109,11 @@ const Layout: React.FC<LayoutProps> = ({ onLogout }) => {
       label: '积分管理',
     },
     {
+      key: '/invite-codes',
+      icon: <GiftOutlined />,
+      label: '邀请码管理',
+    },
+    {
       key: '/config',
       icon: <SettingOutlined />,
       label: '系统配置',
@@ -107,8 +130,9 @@ const Layout: React.FC<LayoutProps> = ({ onLogout }) => {
     },
   ]
 
-  const handleMenuClick = (_: { key: string }) => {
-    // 路由跳转已通过 react-router 处理
+  // 点击菜单项跳转：调用 useNavigate()，支持菜单点击真正切换页面
+  const handleMenuClick = (info: { key: string }) => {
+    navigate(info.key)
   }
 
   const userDropdownMenu = {
@@ -143,19 +167,25 @@ const Layout: React.FC<LayoutProps> = ({ onLogout }) => {
       <AntdLayout>
         <StyledSider
           width={200}
-          theme="dark"
+          // ============================================================
+          // theme 从 dark 改成 light：
+          //   - dark 模式下图标/文字默认浅色，在 #1E1A2E 深背景下 antd 6.x 实际渲染几乎看不见
+          //   - light 模式下图标/文字默认深灰，配白色侧栏对比度 10/10，一眼能看清
+          // ============================================================
+          theme="light"
           collapsed={collapsed}
           onCollapse={(value) => setCollapsed(value)}
         >
-          <Logo>
-            {collapsed ? '我' : '我值一点'}
-          </Logo>
+          <SiderPlaceholder>
+            {/* 折叠时只显示第一个字，展开时显示缩写（不写和 Header 一样的全名，防重复） */}
+            {collapsed ? '值' : '我值一点 · 后台'}
+          </SiderPlaceholder>
           <Menu
             mode="inline"
             selectedKeys={[location.pathname]}
             onClick={handleMenuClick}
             items={menuItems}
-            style={{ height: '100%', borderRight: 0 }}
+            style={{ height: 'calc(100% - 64px)', borderRight: 0 }}
           />
         </StyledSider>
         <StyledContent>

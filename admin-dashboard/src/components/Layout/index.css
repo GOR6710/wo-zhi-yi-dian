@@ -1,40 +1,106 @@
+/* admin-dashboard 全局样式：Layout Header / Sider / Menu 的全局覆盖
+   注意：本文件和 antd 样式一起加载，优先级更高，用于覆盖 antd 默认行为。 */
+
+/* antd Layout 根节点：撑满整个视口高度（否则在内容很少时侧栏会塌缩） */
 .ant-layout {
   min-height: 100vh;
 }
 
+/* antd Layout Header：和 StyledHeader 的 padding/行高对齐，避免子元素和父容器指定值冲突 */
 .ant-layout-header {
   padding: 0 24px;
   line-height: 64px;
 }
 
+/* ============================================================
+   侧栏 Sider：浅色主题（白背景 + 右侧分割线）
+   ============================================================
+   之前是深紫黑 (#1E1A2E) + dark Menu，图标/文字对比度极低（用户反馈看不见）。
+   改为纯白背景，配合 Menu theme="light"，文字/图标默认深灰色，阅读舒适。
+   如果未来想换回深色主题，只要把 background 改回 #1E1A2E，并把 Layout 里的
+   Sider theme 改回 "dark" 即可回滚。 */
 .ant-layout-sider {
-  background-color: #1E1A2E;
+  background-color: #fff;
+  border-right: 1px solid #EFEBF7;
 }
 
+/* ============================================================
+   侧栏内 Menu：浅色模式，让菜单项和白色侧栏融合
+   ============================================================
+   transparent 背景：继承 Sider 白色背景，右侧不画分割线（Sider 自己已经画了） */
 .ant-menu {
   background-color: transparent;
   border-right: 0;
 }
 
+/* 单个菜单项：上下间距 0，选中时右侧出现紫色高亮条；未选中保持默认无边框 */
 .ant-menu-item {
   margin: 0;
   border-right: 3px solid transparent;
+  /* 圆角：轻微圆角，点击区域更现代 */
+  border-radius: 0 6px 6px 0;
 }
 
+/* ============================================================
+   选中的菜单项：紫色渐变背景 + 左边 3px 主色条（替代之前右边框）
+   ============================================================
+   旧实现：background=#6D4AFF 全紫 + 右边框白 → 在浅色侧栏里过于扎眼。
+   新实现：淡紫背景 (#F1EBFF) + 左侧主色实线条 (#6D4AFF)，
+           和飞书/钉钉等后台一致，既突出又不刺眼；
+           文字颜色用主色，和图标统一；!important 提升到比 antd 默认高。 */
 .ant-menu-item-selected {
-  background-color: #6D4AFF !important;
-  border-right-color: #fff;
+  background-color: #F1EBFF !important;
+  color: #6D4AFF !important;
+  border-right: 0;
+  /* 伪元素方式在左侧画 3px 主色条（不占 border 盒模型，内部内容不变形） */
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10%;
+    bottom: 10%;
+    width: 3px;
+    border-radius: 0 4px 4px 0;
+    background-color: #6D4AFF;
+  }
+}
+/* 选中项的图标也用主色（antd 6.x 菜单项里图标 color 默认继承父级 color，
+   但部分场景不继承，这里额外强制一次） */
+.ant-menu-item-selected > .anticon {
+  color: #6D4AFF !important;
 }
 
+/* ============================================================
+   Hover 菜单项：浅紫底，文字/图标用主色
+   ============================================================
+   旧实现 color:#fff 在白背景下会变成"看不见"，这里改成和选中项协调的淡紫底 + 主色字。 */
 .ant-menu-item:hover {
-  color: #fff;
+  color: #6D4AFF !important;
+  background-color: #F9F6FF !important;
+}
+/* Hover 时图标同步主色 */
+.ant-menu-item:hover > .anticon {
+  color: #6D4AFF !important;
 }
 
+/* 选中 + Hover 叠加时保持选中的颜色，不被 hover 覆盖 */
 .ant-menu-item-selected:hover {
-  color: #fff;
+  color: #6D4AFF !important;
+  background-color: #F1EBFF !important;
 }
 
-/* 响应式设计 */
+/* ============================================================
+   折叠/展开触发区：让 Sider 触发按钮在浅色背景下不显得突兀
+   ============================================================
+   用极淡的紫 + 圆角，和 SiderPlaceholder 视觉一致。 */
+.ant-layout-sider-trigger {
+  background-color: #F6F2FF !important;
+  color: #6D4AFF !important;
+  border-top: 1px solid #EFEBF7;
+}
+
+/* 响应式设计：768px 以下把 Sider 固定在左侧（移动端抽屉式） */
 @media (max-width: 768px) {
   .ant-layout-sider {
     position: fixed;
@@ -42,6 +108,8 @@
     top: 64px;
     bottom: 0;
     z-index: 999;
+    /* 移动端阴影：拉开和内容区的层级差 */
+    box-shadow: 4px 0 16px rgba(109, 74, 255, 0.08);
   }
 
   .ant-layout-content {
