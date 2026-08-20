@@ -94,10 +94,36 @@ Page({
     }
     // 每次显示时重新判断登录状态（从登录页返回后可能是已登录状态）
     this.initForCurrentUser()
-    // 任务详情页完成认领/取消认领后回跳：强制刷新，让「我领取的」筛选立即生效
+
+    // ===== 【性能优化】场景化刷新判断 =====
+    // 区分三种「回到本页」的场景，分别处理：
+    //   场景 A：任务变更标记 tasksDirty = true（从任务详情/认领页返回）
+    //            → 只失效 tasks:* 类缓存，不刷统计类（统计类用缓存，延迟 60 秒再刷）
+    //   场景 B：从其他 Tab 切回本页
+    //            → 完全不强制刷新，让 cache.fetch 自己判断 TTL
+    //   场景 C：首次进入（loadedAt 为 0）或从登录/邀请门禁等页回来
+    //            → 走常规 refreshData(false) 逻辑
+    const cache = getApp().globalData.cache
     const tasksDirty = wx.getStorageSync('tasksDirty')
-    if (tasksDirty) wx.removeStorageSync('tasksDirty')
-    this.refreshData(!!tasksDirty)
+
+    if (tasksDirty) {
+      // ===== 场景 A：有任务变更标记（从认领/取消/提交页面返回）=====
+      wx.removeStorageSync('tasksDirty')
+      // 只失效任务相关缓存（用通配符 tasks:* 一次清空所有 tasks 前缀的缓存）
+      // 统计类（auth:getStats、exp:getSignInCalendar）不动，它们有 60 秒 TTL 自然过期
+      cache.invalidate('tasks:*')
+      // 另外也失效图鉴进度缓存（完成任务可能解锁新成就）
+      cache.invalidate('catalog:getProgress')
+      // 只重新加载任务列表（不调 loadHeaderStats/loadSignInData，节省 2 个云函数）
+      this.setData({ loading: true })
+      this.loadPublicTasks()
+      // 启程任务单独重新计算（可能完成了新的启程任务）——getStats 走缓存，不发请求
+      this.loadStarterTasks()
+      return
+    }
+
+    // ===== 场景 B/C：交给 refreshData(force=false)，它内部会根据 loadedAt/缓存 判断 =====
+    this.refreshData(false)
   },
 
   /**
@@ -132,9 +158,16 @@ Page({
 
   /**
    * V10 Header 统计（等级/签到/成就/积分/值分）
+   * 【性能优化】接入全局缓存：cache.fetch('auth:getStats', loader)
+   *   - 缓存命中时直接返回，跳过云函数调用
+   *   - 同一时刻多个调用复用同一个 Promise（在途去重）
+   *   - TTL 60 秒（由 dataCache.js DEFAULT_TTL 配置）
    */
   loadHeaderStats() {
-    authApi.getStats()
+    // 从 app 实例拿到全局缓存对象（dataCache.js 的导出 API）
+    const cache = getApp().globalData.cache
+    // 使用 cache.fetch：命中缓存 → 直接返回，未命中 → 调 loader 并写入缓存
+    cache.fetch('auth:getStats', function () { return authApi.getStats() })
       .then(stats => {
         if (!stats) return
         this.setData({
@@ -148,7 +181,7 @@ Page({
           taskCreateLimit: stats.taskCreateLimit || 5,
           taskCreateRemaining: stats.taskCreateRemaining || 5
         })
-      })
+      }.bind(this))
       .catch(err => console.warn('[loadHeaderStats] skip:', err.message || err))
   },
 
@@ -212,31 +245,46 @@ Page({
    * 按当前分类取任务列表
    * 登录用户：'all' 用 listOpen（兼容旧行为），具体分类用 listByCategory
    * 游客：listOpen 后客户端筛选（游客调用失败时保持空态）
+   * 【性能优化】listOpen / listByCategory 接入缓存（TTL 15 秒）
+   *   - 任务列表变化快，TTL 较短；但切 Tab 时仍能复用
+   *   - 不同分类用不同缓存键，避免覆盖
    */
   fetchTasksByCategory() {
+    // 获取全局缓存实例
+    const cache = getApp().globalData.cache
     const category = this.data.activeCategory
     console.log('fetchTasksByCategory, category:', category, 'isGuest:', this.data.isGuest)
     if (!this.data.isGuest && category !== 'all') {
-      return taskApi.listByCategory(category).then(data => {
-        console.log('listByCategory returned:', data)
-        return data
+      // 具体分类：缓存键 tasks:listByCategory:{categoryCode}
+      const cacheKey = 'tasks:listByCategory:' + category
+      return cache.fetch(cacheKey, function () {
+        return taskApi.listByCategory(category).then(data => {
+          console.log('listByCategory returned:', data)
+          return data
+        })
       })
     }
-    return taskApi.listOpen().then(tasks => {
-      console.log('listOpen returned:', tasks)
-      if (category === 'all') return tasks
-      const filtered = (tasks || []).filter(t => (t.category || 'basic') === category)
-      console.log('filtered tasks:', filtered)
-      return filtered
+    // 全部分类（或游客）：缓存键 tasks:listOpen
+    return cache.fetch('tasks:listOpen', function () {
+      return taskApi.listOpen().then(tasks => {
+        console.log('listOpen returned:', tasks)
+        if (category === 'all') return tasks
+        const filtered = (tasks || []).filter(t => (t.category || 'basic') === category)
+        console.log('filtered tasks:', filtered)
+        return filtered
+      })
     })
   },
 
   /**
    * 加载公开任务列表（登录/未登录均可）
    * 登录用户额外合并「我认领的」任务，支撑领取状态筛选
+   * 【性能优化】taskApi.listClaimed 接入缓存（TTL 30 秒）
    */
   loadPublicTasks() {
     this.setData({ loading: true })
+    // 获取全局缓存实例
+    const cache = getApp().globalData.cache
     this.fetchTasksByCategory()
       .then(tasks => {
         this._openTasks = tasks || []
@@ -245,7 +293,10 @@ Page({
           this.applyFiltersAndRender()
           return null
         }
-        return taskApi.listClaimed()
+        // listClaimed 接入缓存，切 Tab 时不再重复请求
+        return cache.fetch('tasks:listClaimed', function () {
+          return taskApi.listClaimed()
+        })
           .catch(err => {
             console.warn('[loadPublicTasks] listClaimed skip:', err.message || err)
             return []
@@ -264,16 +315,23 @@ Page({
   /**
    * 刷新数据：公开任务 + 登录用户专属数据
    */
-  // 加载签到状态
+  /**
+   * 加载签到状态
+   * 【性能优化】接入全局缓存：exp:getSignInCalendar（TTL 60 秒）
+   *   4 个 Tab 页都调用了此接口，缓存后只在第一个 Tab 发一次云函数请求
+   */
   loadSignInData() {
-    expApi.getSignInCalendar()
+    // 获取全局缓存实例
+    const cache = getApp().globalData.cache
+    // cache.fetch：先查缓存，未命中才调用 loader
+    cache.fetch('exp:getSignInCalendar', function () { return expApi.getSignInCalendar() })
       .then(res => {
         if (res) {
           this.setData({
             signedToday: res.signedToday || false
           })
         }
-      })
+      }.bind(this))
       .catch(err => {
         console.warn('[loadSignInData] skip:', err.message || err)
       })
@@ -297,19 +355,30 @@ Page({
     this.loadStarterTasks() // 启程引导任务
     this.setData({ loading: true })
 
+    // 获取全局缓存实例
+    const cache = getApp().globalData.cache
+
     const mainPromise = this.fetchTasksByCategory()
-    const pendingPromise = (this.data.role === 'leader' ? taskApi.listPending() : Promise.resolve(null)).catch(err => {
-      console.warn('[refreshData] listPending skip:', err.message || err)
-      return null
-    })
-    const minePromise = taskApi.listMine().catch(err => {
-      console.warn('[refreshData] listMine skip:', err.message || err)
-      return []
-    })
-    const claimedPromise = taskApi.listClaimed().catch(err => {
-      console.warn('[refreshData] listClaimed skip:', err.message || err)
-      return []
-    })
+    // 【性能优化】listPending 接入缓存（TTL 15 秒）——管理者视角
+    const pendingPromise = (this.data.role === 'leader'
+      ? cache.fetch('tasks:listPending', function () { return taskApi.listPending() })
+      : Promise.resolve(null)).catch(err => {
+        console.warn('[refreshData] listPending skip:', err.message || err)
+        return null
+      })
+    // 【性能优化】listMine 接入缓存（TTL 30 秒）——我发布的任务
+    const minePromise = cache.fetch('tasks:listMine', function () { return taskApi.listMine() })
+      .catch(err => {
+        console.warn('[refreshData] listMine skip:', err.message || err)
+        return []
+      })
+    // 【性能优化】listClaimed 接入缓存（TTL 30 秒）——我领取的任务
+    // 注意：loadPublicTasks 里也调了这个，但由于在途去重，同一时刻只发 1 次请求
+    const claimedPromise = cache.fetch('tasks:listClaimed', function () { return taskApi.listClaimed() })
+      .catch(err => {
+        console.warn('[refreshData] listClaimed skip:', err.message || err)
+        return []
+      })
 
     Promise.all([mainPromise, pendingPromise, minePromise, claimedPromise])
       .then(([tasks, pending, mine, claimed]) => {
@@ -338,12 +407,21 @@ Page({
   /**
    * 启程引导任务（自成就页迁入）：本地配置 + 用户统计计算完成态
    * 全部完成后 wxml 自动隐藏
+   * 【性能优化】authApi.getStats 走缓存（与 loadHeaderStats 复用同一个 Promise/缓存）
+   *   notesApi.listMine 也接入缓存，避免重复请求
    */
   loadStarterTasks() {
     if (this.data.isGuest) return
+    // 获取全局缓存实例
+    const cache = getApp().globalData.cache
     Promise.all([
-      authApi.getStats().catch(err => { console.warn('[loadStarterTasks] getStats:', err.message || err); return null }),
-      notesApi.listMine(1, 1).catch(err => { console.warn('[loadStarterTasks] notes:', err.message || err); return { total: 0 } })
+      // 走 cache.fetch，而不是直接调用 authApi.getStats()
+      // 这样会和 loadHeaderStats() 里的调用复用同一个 Promise（在途去重）或缓存值
+      cache.fetch('auth:getStats', function () { return authApi.getStats() })
+        .catch(err => { console.warn('[loadStarterTasks] getStats:', err.message || err); return null }),
+      // 笔记列表也接入缓存（TTL 30 秒）——启程任务只查第 1 页的 1 条，看有没有发布过
+      cache.fetch('notes:listMine', function () { return notesApi.listMine(1, 1) })
+        .catch(err => { console.warn('[loadStarterTasks] notes:', err.message || err); return { total: 0 } })
     ]).then(([stats, notesRes]) => {
       if (!stats) return
       const user = getCurrentUser() || {}
@@ -362,7 +440,7 @@ Page({
         starterTasks,
         starterDoneCount: starterTasks.filter(t => t.done).length
       })
-    })
+    }.bind(this))
   },
 
   onStarterTaskTap(e) {
@@ -443,9 +521,15 @@ Page({
 
   /**
    * 签到按钮点击事件（V10）
+   * 【性能优化】签到成功后手动失效相关缓存：
+   *   - 签到日历（下次获取会重新拉取）
+   *   - 用户统计（totalSignIns / points / level 可能都变了）
+   *   - 成就进度（连续签到可能解锁新成就）
    */
   handleSignIn() {
     const { expApi } = require('../../services/api')
+    // 获取全局缓存实例（签到成功后要失效相关缓存）
+    const cache = getApp().globalData.cache
     this.setData({ signingIn: true })
     expApi.signIn()
       .then(data => {
@@ -455,7 +539,14 @@ Page({
           icon: 'success',
           duration: 1500
         })
-        // 更新签到状态
+        // ===== 签到成功：失效相关缓存，保证下次访问拿最新数据 =====
+        // 精确失效签到日历
+        cache.invalidate('exp:getSignInCalendar')
+        // 精确失效用户统计（签到会影响 totalSignIns / points / level）
+        cache.invalidate('auth:getStats')
+        // 精确失效成就进度（可能解锁连续签到成就）
+        cache.invalidate('catalog:getProgress')
+        // 更新签到状态（此处直接写入本地 UI，下次切 Tab 时用缓存即可）
         this.setData({
           signedToday: true,
           signingIn: false

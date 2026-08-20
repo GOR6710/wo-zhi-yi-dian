@@ -26,15 +26,16 @@ function expToLevel(totalExp) {
 }
 
 // 八阶段，minLevel 为阶段起始等级，minExp 为该等级对应的累计经验阈值
+// 对齐《积分体系方案 v2.0》§4.2 等级阶梯：金叶 Lv.30 / 星辉 Lv.40 / 万象 Lv.50
 const GROWTH_STAGES = [
   { minLevel: 1,  minExp: 0,     name: '种子', phase: '萌芽期' },
   { minLevel: 5,  minExp: 750,   name: '幼苗', phase: '萌芽期' },
   { minLevel: 10, minExp: 2750,  name: '小树', phase: '成长期' },
   { minLevel: 15, minExp: 6000,  name: '青树', phase: '成长期' },
   { minLevel: 20, minExp: 10500, name: '繁花', phase: '繁盛期' },
-  { minLevel: 25, minExp: 16250, name: '金叶', phase: '巅峰期' },
-  { minLevel: 30, minExp: 23250, name: '星辉', phase: '巅峰期' },
-  { minLevel: 40, minExp: 41000, name: '万象', phase: '传说期' },
+  { minLevel: 30, minExp: 23250, name: '金叶', phase: '巅峰期' },
+  { minLevel: 40, minExp: 41000, name: '星辉', phase: '巅峰期' },
+  { minLevel: 50, minExp: 63750, name: '万象', phase: '传说期' },
 ]
 
 // totalExp: 累计经验；返回当前经验皮肤阶段（与后端 users.title、exp.getExpInfo 同源）
@@ -45,6 +46,64 @@ function getStageByScore(totalExp) {
     if (level >= s.minLevel) stage = s
   }
   return stage
+}
+
+// ========== 值分段位（6 阶，值分驱动，决定成就树「本体形态」） ==========
+// ⚠️ 与后端 growth-rules.ZHI_SCORE_STAGES 严格同源，依据《成就树皮肤双成长体系调和》文档。
+// ⚠️ 务必与上方 GROWTH_STAGES 区分：
+//    · 段位（本文件下方 6 阶，值分驱动）→ 决定成就树本体形态，慢变化、稀缺、有仪式感
+//    · 品阶（上方 GROWTH_STAGES 8 阶，经验驱动）→ 决定装饰特效丰富度，快反馈
+// 本地定义仅作 zhiScore 接口失败时的兜底；正常以后端返回的 stage/stages 为准。
+const ZHI_SCORE_STAGES = [
+  { index: 1, name: '新种', key: 'seed',   min: 0,   form: '一颗种子',          eta: '注册即得' },
+  { index: 2, name: '萌芽', key: 'sprout', min: 100, form: '破土嫩芽 / 小树苗', eta: '约 1-3 个月' },
+  { index: 3, name: '扎根', key: 'root',   min: 140, form: '有主干的小树',      eta: '约 6-9 个月' },
+  { index: 4, name: '茁壮', key: 'strong', min: 200, form: '枝繁叶茂的青年树',  eta: '约 1.5-2.5 年' },
+  { index: 5, name: '繁茂', key: 'lush',   min: 300, form: '开花结果的盛年树',  eta: '约 3-4.5 年' },
+  { index: 6, name: '参天', key: 'sky',    min: 450, form: '行业标杆的大树',    eta: '约 5 年以上' },
+]
+
+// 值分 → 当前段位进度（结构与后端 growth-rules.getZhiStageProgress 一致）
+function getZhiStage(zhiScore) {
+  const z = Math.max(0, Number(zhiScore) || 0)
+  let idx = 0
+  for (let i = 0; i < ZHI_SCORE_STAGES.length; i++) {
+    if (z >= ZHI_SCORE_STAGES[i].min) idx = i
+  }
+  const stage = ZHI_SCORE_STAGES[idx]
+  const nextStage = ZHI_SCORE_STAGES[idx + 1] || null
+  const nextMin = nextStage ? nextStage.min : null
+  const span = nextMin !== null ? (nextMin - stage.min) : 0
+  const progress = nextMin === null
+    ? 100
+    : Math.max(0, Math.min(100, Math.round(((z - stage.min) / span) * 100)))
+  return {
+    index: stage.index,
+    name: stage.name,
+    key: stage.key,
+    form: stage.form,
+    eta: stage.eta,
+    min: stage.min,
+    nextMin,
+    nextName: nextStage ? nextStage.name : null,
+    nextEta: nextStage ? nextStage.eta : null,
+    toNext: nextMin === null ? 0 : Math.max(0, nextMin - z),
+    progress,
+  }
+}
+
+// 构建 6 段位轨道渲染数据（附 state：done 已达成 / current 当前 / locked 未解锁）
+// stages 可传后端返回的 ZHI_SCORE_STAGES，缺省用本地兜底
+function buildZhiRail(zhiScore, curIndex, stages) {
+  const list = (stages && stages.length === 6) ? stages : ZHI_SCORE_STAGES
+  const cur = Number(curIndex) || getZhiStage(zhiScore).index
+  return list.map((s, i) => ({
+    index: s.index || (i + 1),
+    name: s.name,
+    key: s.key,
+    min: s.min,
+    state: (s.index || i + 1) < cur ? 'done' : ((s.index || i + 1) === cur ? 'current' : 'locked'),
+  }))
 }
 
 // ========== 成长雷达 5 维（对齐 V10：打卡量/持续性/完成任务/分享积极性/挑战创新） ==========
@@ -225,6 +284,9 @@ module.exports = {
   getStageByScore,
   expToLevel,
   expLevelThreshold,
+  ZHI_SCORE_STAGES,
+  getZhiStage,
+  buildZhiRail,
   RADAR_DIMENSIONS,
   scoreToGrade,
   buildRadarScores,

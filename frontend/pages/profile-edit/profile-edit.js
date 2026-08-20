@@ -1,6 +1,6 @@
 // pages/profile-edit/profile-edit.js - 编辑个人资料（昵称 + 头像）
 const { checkLogin, getCurrentUser, setProfile } = require('../../utils/auth')
-const { uploadFile, extractSafeExt, compressImageIfNeeded } = require('../../utils/cloud')
+const { uploadFile, extractSafeExt, compressImageIfNeeded, showPermissionGuide } = require('../../utils/cloud')
 
 Page({
   data: {
@@ -49,7 +49,13 @@ Page({
       fail: (err) => {
         const msg = (err && err.errMsg) || ''
         if (msg.indexOf('cancel') > -1) return
-        wx.showToast({ title: '选择图片失败，请重试', icon: 'none' })
+        console.error('[chooseAvatar] error:', err)
+        if (msg.indexOf('auth') > -1 || msg.indexOf('permission') > -1 || msg.indexOf('deny') > -1) {
+          // 相册权限被拒：分步骤引导 + 一键跳设置
+          showPermissionGuide({ type: 'album' })
+        } else {
+          wx.showToast({ title: '选择图片失败，请重试', icon: 'none' })
+        }
       }
     })
   },

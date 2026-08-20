@@ -1,6 +1,7 @@
 {
   "usingComponents": {
-    "privacy-popup": "/components/privacy-popup/privacy-popup"
+    "privacy-popup": "/components/privacy-popup/privacy-popup",
+    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi"
   },
   "navigationBarTitleText": "成就详情",
   "navigationBarBackgroundColor": "#2a1f4e",

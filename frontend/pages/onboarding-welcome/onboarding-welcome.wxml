@@ -113,41 +113,47 @@
       <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-sprint.jpg" mode="aspectFill" />
       <view class="scene-scrim scene-scrim--dark"></view>
       <view class="scene-text scene-text--bottom-left">
-        <view class="dynamic-label">冲刺时间到！</view>
-        <view class="guide-title">小值陪你冲刺</view>
-        <view class="guide-subtitle">专注25分钟，高效完成每件事</view>
+        <view class="dynamic-label">任务时间到！</view>
+        <view class="guide-title">小值陪你做任务</view>
+        <view class="guide-subtitle">发布与完成任务，每一次努力都有「值」</view>
       </view>
     </view>
 
     <view class="content-sheet content-sheet--compact">
       <view class="sprint-cards">
         <view class="sprint-card">
-          <view class="icon-circle">⏱️</view>
+          <view class="icon-circle">📢</view>
           <view class="card-content">
-            <view class="card-title">番茄冲刺</view>
-            <view class="card-desc">25分钟专注 + 5分钟休息，保持高效节奏</view>
+            <view class="card-title">发布 / 完成任务</view>
+            <view class="card-desc">在任务广场发布任务，或认领任务并完成，收获「值」与成就</view>
           </view>
         </view>
         <view class="sprint-card">
-          <view class="icon-circle">🎯</view>
+          <view class="icon-circle">✅</view>
           <view class="card-content">
-            <view class="card-title">目标拆解</view>
-            <view class="card-desc">大任务拆成小步骤，逐个击破更有成就感</view>
+            <view class="card-title">审核认证</view>
+            <view class="card-desc">成果由发布者审核确认，真实可信，努力看得见</view>
           </view>
         </view>
       </view>
 
-      <view class="timer-mockup-wrapper">
-        <view class="timer-mockup">
-          <view class="timer-center">
-            <text class="timer-time">25:00</text>
-          </view>
+      <view class="mock-task">
+        <view class="mock-task-head">
+          <view class="mock-task-icon">📋</view>
+          <text class="mock-task-title">整理月度运营数据</text>
+          <view class="mock-task-reward">+50 值</view>
         </view>
-        <text class="timer-label">专注中</text>
+        <view class="mock-task-flow">
+          <text class="flow-node">认领任务</text>
+          <text class="flow-arrow">→</text>
+          <text class="flow-node">提交成果</text>
+          <text class="flow-arrow">→</text>
+          <text class="flow-node flow-done">审核通过 ✓</text>
+        </view>
       </view>
 
       <view class="motivational-banner">
-        <text>小值会为你加油打气，每一次专注都算数！</text>
+        <text>每完成一个任务，都是在为自己的价值充值！</text>
       </view>
     </view>
   </view>

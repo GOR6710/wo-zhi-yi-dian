@@ -2,5 +2,8 @@
   "navigationBarTitleText": "活动热力图",
   "navigationBarBackgroundColor": "#4A6CF7",
   "navigationBarTextStyle": "white",
-  "backgroundColor": "#F5F6FA"
+  "backgroundColor": "#F5F6FA",
+  "usingComponents": {
+    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi"
+  }
 }

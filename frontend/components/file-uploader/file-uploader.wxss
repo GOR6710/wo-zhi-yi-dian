@@ -1,0 +1,280 @@
+/* components/file-uploader/file-uploader.wxss —— 统一混合上传组件样式 */
+
+/* 整体容器 */
+.fu-wrap {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ================ 图片网格 ================ */
+.fu-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+
+/* —— 图片项：方形圆角卡片 —— */
+.fu-item--image {
+  position: relative;
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 20rpx;
+  overflow: hidden;
+  background: var(--color-bg, #f6f4fc);
+  border: 2rpx solid var(--color-border, #ece8f6);
+}
+
+.fu-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 上传进度遮罩：半透明黑底 + 进度条 + 百分比 */
+.fu-mask {
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16rpx;
+  box-sizing: border-box;
+  gap: 10rpx;
+}
+
+.fu-mask--error {
+  background: rgba(255, 71, 87, 0.78);
+}
+
+.fu-progress-bar {
+  width: 100%;
+  height: 10rpx;
+  border-radius: 5rpx;
+  background: rgba(255,255,255,0.25);
+  overflow: hidden;
+}
+
+.fu-progress-fill {
+  height: 100%;
+  background: var(--color-primary, #6d4aff);
+  border-radius: 5rpx;
+  transition: width 0.2s ease;
+}
+
+.fu-progress-text,
+.fu-err-text {
+  color: #fff;
+  font-size: 22rpx;
+  text-align: center;
+  line-height: 1.3;
+  white-space: pre-line;
+}
+
+/* 右上角删除按钮 */
+.fu-remove {
+  position: absolute;
+  top: -6rpx;
+  right: -6rpx;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+.fu-remove-x {
+  color: #fff;
+  font-size: 32rpx;
+  line-height: 1;
+  margin-top: -4rpx;
+}
+
+/* ================ 文档项：横向卡片 ================ */
+.fu-item--doc {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  padding: 20rpx 24rpx;
+  background: var(--color-bg, #f6f4fc);
+  border: 2rpx solid var(--color-border, #ece8f6);
+  border-radius: 20rpx;
+  margin-bottom: 16rpx;
+  box-sizing: border-box;
+  gap: 20rpx;
+}
+
+.fu-doc-icon {
+  width: 80rpx;
+  height: 80rpx;
+  flex-shrink: 0;
+  border-radius: 16rpx;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44rpx;
+  box-shadow: 0 4rpx 12rpx rgba(109, 74, 255, 0.08);
+}
+
+.fu-doc-info {
+  flex: 1;
+  min-width: 0; /* 关键：让文件名超出截断，不会撑破布局 */
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.fu-doc-name {
+  font-size: 28rpx;
+  color: var(--color-text, #2a2340);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fu-doc-meta {
+  font-size: 22rpx;
+  color: var(--color-text-secondary, #7a6e99);
+}
+
+/* 状态标签配色 */
+.fu-status--ok      { color: #22c55e; }
+.fu-status--ing     { color: var(--color-primary, #6d4aff); }
+.fu-status--pending { color: #a78bfa; }
+.fu-status--err     { color: #ff4757; }
+
+/* 右侧按钮组 */
+.fu-doc-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  flex-shrink: 0;
+}
+
+.fu-btn {
+  min-width: 110rpx;
+  padding: 10rpx 20rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--color-primary, #6d4aff);
+  background: #fff;
+  border: 2rpx solid var(--color-primary, #6d4aff);
+  border-radius: 12rpx;
+  line-height: 1.2;
+}
+
+.fu-btn--danger {
+  color: #ff4757;
+  border-color: #ff4757;
+  background: #fff;
+}
+
+.fu-btn:active {
+  opacity: 0.7;
+}
+
+/* ================ 添加按钮区（已有文件时才显示 ================ */
+.fu-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-bottom: 16rpx;
+}
+
+.fu-add-btn {
+  flex: 1;
+  min-width: 280rpx;
+  height: 120rpx;
+  border: 4rpx dashed var(--color-border, #e1dbf0);
+  border-radius: 20rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  background: #fff;
+  transition: all 0.18s ease;
+}
+
+.fu-add-btn:active {
+  border-color: var(--color-primary, #6d4aff);
+  background: var(--color-primary-light, #f3efff);
+  transform: scale(0.98);
+}
+
+.fu-add-icon {
+  font-size: 40rpx;
+}
+.fu-add-text {
+  font-size: 24rpx;
+  color: var(--color-text-secondary, #7a6e99);
+}
+
+/* ================ 空态（0 个文件时的大入口 ================ */
+.fu-empty {
+  width: 100%;
+  padding: 48rpx 32rpx;
+  border: 4rpx dashed var(--color-border, #e1dbf0);
+  border-radius: 24rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+  background: #fff;
+  transition: all 0.18s ease;
+  margin-bottom: 16rpx;
+  box-sizing: border-box;
+}
+
+.fu-empty:active {
+  border-color: var(--color-primary, #6d4aff);
+  background: var(--color-primary-light, #f3efff);
+}
+
+.fu-empty-icon {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: var(--color-primary-light, #f3efff);
+  color: var(--color-primary, #6d4aff);
+  font-size: 72rpx;
+  line-height: 92rpx;
+  text-align: center;
+  font-weight: 200;
+}
+
+.fu-empty-text {
+  font-size: 28rpx;
+  color: var(--color-text, #2a2340);
+  font-weight: 500;
+}
+
+.fu-empty-sub {
+  font-size: 22rpx;
+  color: var(--color-text-placeholder, #b6acd1);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.fu-required {
+  color: #ff4757;
+  margin-left: 4rpx;
+}
+
+/* ================ 底部格式说明 ================ */
+.fu-tip {
+  margin-top: 8rpx;
+  padding: 16rpx 20rpx;
+  background: var(--color-primary-light, #f3efff);
+  border-radius: 12rpx;
+  font-size: 22rpx;
+  color: var(--color-primary-dark, #5b3ed9);
+  line-height: 1.6;
+}

@@ -1,5 +1,7 @@
 {
   "navigationBarTitleText": "内测邀请",
   "navigationStyle": "custom",
-  "usingComponents": {}
+  "usingComponents": {
+    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi"
+  }
 }

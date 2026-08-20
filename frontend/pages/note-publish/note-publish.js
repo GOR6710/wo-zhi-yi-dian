@@ -3,7 +3,7 @@
 // 入口：成长页「写笔记」、成长页快捷提交区（?taskId=xx 预选任务）、启程引导任务
 const { checkLogin } = require('../../utils/auth')
 const { taskApi, notesApi } = require('../../services/api')
-const { uploadFile, extractSafeExt } = require('../../utils/cloud')
+const { uploadFile, extractSafeExt, showPermissionGuide } = require('../../utils/cloud')
 const logger = require('../../utils/logger')
 
 // ============ V1.1 发布相关可调参数 ============
@@ -207,16 +207,13 @@ Page({
         }
       },
       fail: (err) => {
-        // 用户取消不提示；权限被拒时给出可操作指引
+        // 用户取消不提示；权限被拒时给出分步骤操作指引 + 一键跳设置
         const msg = (err && err.errMsg) || ''
         if (msg.indexOf('cancel') > -1) return
         console.error('[chooseNoteImage] error:', err)
-        if (msg.indexOf('auth') > -1 || msg.indexOf('permission') > -1) {
-          wx.showModal({
-            title: '需要相册权限',
-            content: '请在「设置 - 隐私」中允许访问相册后重试',
-            showCancel: false
-          })
+        if (msg.indexOf('auth') > -1 || msg.indexOf('permission') > -1 || msg.indexOf('deny') > -1) {
+          // 替换为统一引导弹窗：分步骤说明 + 「去设置」按钮
+          showPermissionGuide({ type: 'album' })
         } else {
           wx.showToast({ title: '选择图片失败，请重试', icon: 'none' })
         }
@@ -307,11 +304,8 @@ Page({
         })
       },
       fail: () => {
-        wx.showModal({
-          title: '需要录音权限',
-          content: '请在设置中开启录音权限',
-          showCancel: false
-        })
+        // 录音权限被拒：给出分步骤操作指引 + 一键跳设置
+        showPermissionGuide({ type: 'record' })
       }
     })
   },
@@ -544,8 +538,27 @@ Page({
       // ---------- 4. 成功 ----------
       step = 'done'
       wx.hideLoading()
+      // ===== 【性能优化】笔记发布成功：notesDirty + tasksDirty + 失效缓存 =====
       // 通知成长页 / 值圈强制刷新（其 onShow 有 30s 缓存节流）
       wx.setStorageSync('notesDirty', Date.now())
+      // 如果笔记是绑定任务的，也触发任务缓存失效（任务统计/状态可能变了）
+      const taskIndex = this.data.noteTaskIndex
+      const taskId = taskIndex > 0 ? (this.data.taskPickerList[taskIndex] || {}).id : undefined
+      if (taskId) {
+        wx.setStorageSync('tasksDirty', Date.now())
+      }
+      // 主动失效相关缓存（切 Tab 后不用等 TTL 过期）
+      const cache = getApp().globalData.cache
+      if (cache) {
+        cache.invalidate(/^notes:/)               // 所有笔记相关缓存（正则匹配前缀）
+        cache.invalidate('auth:getStats')        // 用户统计（noteCount 变了）
+        cache.invalidate('exp:getExpInfo')       // 经验等级（发布笔记 +8EXP）
+        cache.invalidate('catalog:getProgress') // 图鉴进度（可能解锁成就）
+        cache.invalidate('medals:listMedals')   // 勋章列表（可能解锁新勋章）
+        if (taskId) {
+          cache.invalidate('tasks:*')            // 绑定任务时也失效任务缓存
+        }
+      }
       wx.showToast({ title: taskId ? '笔记发布 +8 经验' : '笔记发布成功', icon: 'none' })
       setTimeout(() => this.goBack(), 800)
     } catch (err) {

@@ -8,29 +8,18 @@
     <view class="task-summary-meta text-secondary" wx:if="{{task.pointsReward}}">积分奖励：{{task.pointsReward}} 分</view>
   </view>
 
-  <!-- 上传文件 -->
+  <!-- 上传完成凭证：使用 file-uploader 统一组件（图片 ≤3 + 文档 ≤2，共 4 个 -->
   <view class="input-group">
-    <text class="input-label">上传文件</text>
-    <view class="upload-area" bindtap="chooseImage">
-      <view class="upload-icon">+</view>
-      <view class="upload-hint">点击上传或选择文件</view>
-      <view class="upload-sub text-placeholder">支持 PDF、Word、图片等格式</view>
-    </view>
-    <!-- 已选图片预览 -->
-    <view class="image-grid" wx:if="{{images.length > 0}}">
-      <image
-        wx:for="{{images}}"
-        wx:key="index"
-        src="{{item}}"
-        mode="aspectFill"
-        class="upload-img"
-        bindtap="previewImage"
-        data-index="{{index}}"
-      ></image>
-      <view class="upload-add" bindtap="chooseImage" wx:if="{{images.length < 3}}">
-        <text class="upload-add-icon">+</text>
-      </view>
-    </view>
+    <text class="input-label">上传完成凭证 <text class="checkin-required">必传</text></text>
+    <file-uploader
+      id="uploader"
+      scene="task-submit"
+      maxImages="{{3}}"
+      maxDocuments="{{2}}"
+      required="{{true}}"
+      bind:change="onFilesChange"
+      bind:error="onFilesError"
+    />
   </view>
 
   <!-- 完成说明 -->

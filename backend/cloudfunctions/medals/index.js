@@ -96,7 +96,12 @@ async function getUserMedalStats(user) {
   ] = await Promise.all([
     db.collection('achievements').where({ user_id: user._id }).count().catch(() => ({ total: 0 })),
     db.collection('notes').where({ user_id: user._id }).count().catch(() => ({ total: 0 })),
-    db.collection('tasks').where({ user_id: user._id }).count().catch(() => ({ total: 0 }))
+    // 认领数：多人任务的认领者存在 claimers 数组里，需 or 命中（与 auth getStats 的查询对齐）；
+    // tasks 集合没有 user_id 字段，直接查 user_id 会恒为 0
+    db.collection('tasks').where(_.or([
+      { claimer_id: user._id },
+      { 'claimers.user_id': user._id }
+    ])).count().catch(() => ({ total: 0 }))
   ])
 
   // 判断用户是否完善了个人资料

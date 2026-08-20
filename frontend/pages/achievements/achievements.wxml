@@ -48,15 +48,18 @@
       </view>
     </view>
 
-    <!-- V1.2 成就树（canvas 方案，对齐参考设计视觉） -->
-    <view class="tree-section {{treeExpanded ? 'tree-section--open' : ''}}" id="treeSection">
+    <!-- 星愿树（TreeScene canvas：星空 + 动效） -->
+    <view class="tree-section {{treeExpanded ? 'tree-section--open' : ''}} {{dragOverTree ? 'tree-section--droppable' : ''}}" id="treeSection">
       <view class="tree-hero">
-        <view class="tree-hero-moon tree-hero-moon--left">🌙</view>
         <view class="tree-hero-title">我的成就树</view>
+        <view class="tree-stage-row">
+          <view class="tree-stage-badge tree-stage-badge--{{skinKey}}">{{skinName}}</view>
+          <text class="tree-stage-info">Lv.{{level}} · {{skinUnlimited ? '果实不限量' : '可挂 ' + slotCap + ' 颗果实'}}</text>
+        </view>
         <view class="tree-hero-sub">
           {{pinnedFruits.length === 0 ? '长按下方勋章，拖到树上点亮果实' : '点击果实可取下 · 长按勋章可继续挂树'}}
         </view>
-        <view class="tree-hero-moon tree-hero-moon--right">🌕</view>
+        <view class="tree-stage-next" wx:if="{{nextStageText}}">{{nextStageText}}</view>
       </view>
 
       <view class="tree-canvas-wrap">
@@ -91,7 +94,7 @@
     </view>
 
     <!-- 勋章墙 -->
-    <view class="glass-card section-card">
+    <view class="section-card badge-panel">
       <view class="section-header">
         <view class="section-title">
           <text class="section-title-icon">🏅</text>
@@ -111,10 +114,23 @@
           catchtouchmove="onMedalDragMove"
           bindtouchend="onMedalDragEnd"
         >
-          <view class="badge-pinned-badge" wx:if="{{item.pinned}}">🌳</view>
-          <view class="badge-icon badge-icon--{{item.gradient || 'gray'}}">
-            <text wx:if="{{item.unlocked}}">{{item.icon}}</text>
-            <text wx:else class="badge-icon-lock">🔒</text>
+          <view class="badge-medal badge-medal--{{item.gradient || 'gray'}} {{item.unlocked ? '' : 'badge-medal--locked'}}">
+            <view class="badge-medal-ribbon">
+              <view class="badge-medal-ribbon-half badge-medal-ribbon-half--l"></view>
+              <view class="badge-medal-ribbon-half badge-medal-ribbon-half--r"></view>
+            </view>
+            <view class="badge-medal-ring">
+              <view class="badge-medal-teeth"></view>
+              <view class="badge-medal-disc">
+                <text wx:if="{{item.unlocked}}" class="badge-medal-icon">{{item.icon}}</text>
+                <view wx:else class="badge-css-lock"></view>
+                <view wx:if="{{item.unlocked}}" class="badge-medal-shine"></view>
+              </view>
+            </view>
+            <view class="badge-tree-tag" wx:if="{{item.pinned}}">
+              <view class="badge-tree-tag-leaf"></view>
+              <text>在树上</text>
+            </view>
           </view>
           <view class="badge-name">{{item.name}}</view>
           <view class="badge-status {{item.unlocked ? 'badge-status--unlocked' : 'badge-status--locked'}}">
@@ -212,18 +228,31 @@
   <!-- 分享海报离屏 canvas（屏幕外，仅用于绘制） -->
   <canvas type="2d" id="shareCanvas" class="share-canvas"></canvas>
 
-  <!-- 拖动中的勋章（跟随手指） -->
+  <!-- 拖动中的勋章（跟随手指，金属勋章视觉） -->
   <view
     class="drag-ghost"
     wx:if="{{draggingMedal}}"
-    style="left: {{dragX - 40}}px; top: {{dragY - 40}}px;"
-  >{{draggingMedal.icon}}</view>
+    style="left: {{dragX - 32}}px; top: {{dragY - 60}}px;"
+  >
+    <view class="badge-medal badge-medal--{{draggingMedal.gradient || 'gray'}} badge-medal--ghost">
+      <view class="badge-medal-ribbon">
+        <view class="badge-medal-ribbon-half badge-medal-ribbon-half--l"></view>
+        <view class="badge-medal-ribbon-half badge-medal-ribbon-half--r"></view>
+      </view>
+      <view class="badge-medal-ring">
+        <view class="badge-medal-teeth"></view>
+        <view class="badge-medal-disc">
+          <text class="badge-medal-icon">{{draggingMedal.icon}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
 
   <!-- 成就树分享弹窗 -->
   <view class="share-mask" wx:if="{{showShareModal}}" bindtap="closeShareModal">
     <view class="share-panel" catchtap="">
       <view class="share-title">🌳 分享我的成就树</view>
-      <image class="share-image" src="{{shareImagePath}}" mode="widthFix"></image>
+      <image class="share-image" src="{{shareImagePath}}" mode="aspectFit"></image>
       <view class="share-desc">{{pinnedFruits.length}} 颗果实已挂上枝头</view>
       <view class="share-actions">
         <button class="share-btn share-btn--primary" open-type="share">发送给朋友</button>

@@ -1,4 +1,6 @@
 {
   "navigationBarTitleText": "隐私政策",
-  "usingComponents": {}
+  "usingComponents": {
+    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi"
+  }
 }

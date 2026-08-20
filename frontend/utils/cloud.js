@@ -2,7 +2,26 @@
 // 所有后端请求都通过 wx.cloud.callFunction 发送到 CloudBase 云函数
 // 当 mockMode 开启时，自动走本地 Mock 数据，无需云开发环境
 
-const { mockCall } = require('./mock-data')
+// ===== 【性能优化】Mock 数据延迟加载（111KB 文件不常驻内存）=====
+// 原实现：顶层 const { mockCall } = require('./mock-data')
+//   → 即使 mockMode=false（正式环境），111KB 的 mock-data.js 也会被解析+执行
+//   → 增加启动时的脚本注入耗时（约 50~200ms，视设备性能而定）
+// 优化后：用闭包 + 懒初始化，只有 mockMode=true 的第一次调用才 require
+//   → 正式环境完全不加载 mock-data.js，节省 111KB 脚本体积 + 解析耗时
+let _mockCallCache = null
+/**
+ * 【内部函数】懒加载获取 mockCall 函数
+ * 只有 mockMode=true 时才会走到这里，首次调用 require mock-data.js 并缓存
+ * @returns {Function} mockCall 函数（与原实现的 mockCall 签名完全一致）
+ */
+function _getMockCall() {
+  // 用闭包变量 _mockCallCache 缓存，保证整个小程序生命周期只 require 一次
+  if (_mockCallCache === null) {
+    // 只在第一次进入 mock 分支时才解析 111KB 的 mock-data.js
+    _mockCallCache = require('./mock-data').mockCall
+  }
+  return _mockCallCache
+}
 
 /**
  * 调用云函数（或 Mock）
@@ -14,9 +33,9 @@ const { mockCall } = require('./mock-data')
 const call = (name, data = {}, options = {}) => {
   const app = getApp()
 
-  // Mock 模式：走本地数据
+  // Mock 模式：走本地数据（延迟加载 mockCall，正式环境永远不 require 111KB 的 mock-data.js）
   if (app && app.globalData && app.globalData.mockMode) {
-    return mockCall(name, data)
+    return _getMockCall()(name, data)
   }
 
   const { retry = true, maxRetries = 1, timeout = 30000 } = options
@@ -322,4 +341,164 @@ const requestSubscribeMessage = (tmplIds = []) => {
   })
 }
 
-module.exports = { call, uploadFile, mapUploadError, extractSafeExt, compressImageIfNeeded, batch, requestSubscribeMessage, isNotificationGranted, markNotificationGranted }
+/**
+ * 权限被拒时的统一引导弹窗：告诉用户「去哪里 / 怎么开」，并提供「去设置」按钮
+ * 解决用户看到 "请在设置-隐私中开启" 但不知道点哪里去设置、点哪里开的问题
+ *
+ * @param {Object} options
+ * @param {'album'|'camera'|'record'|'location'|'all'} options.type - 哪种权限被拒，决定文案
+ * @param {Function} [options.onGoSetting] - 用户点击「去设置」后的额外回调（可选）
+ */
+const showPermissionGuide = (options = {}) => {
+  const { type = 'album', onGoSetting } = options
+
+  // 根据权限类型给出分步骤、可执行的操作指引
+  const guideMap = {
+    // 相册/照片 —— 用户截图里的那个场景
+    album: {
+      title: '需要相册权限',
+      // 分 2 步写清楚：先小程序内部设置 → 再系统设置（双重保险
+      content: '照片无法读取，需要开启相册访问权限：\n\n① 点击下方「去设置」进入小程序设置页\n② 在「相册」项选择「允许」\n\n如仍无法访问，请进入手机系统「设置」→ 找到「微信」→「照片」→ 选择「所有照片」',
+      confirmText: '去设置'
+    },
+    // 相机
+    camera: {
+      title: '需要相机权限',
+      content: '无法打开相机拍照，需要开启相机权限：\n\n① 点击下方「去设置」进入小程序设置页\n② 在「相机」项选择「允许」\n\n如仍无法访问，请进入手机系统「设置」→ 找到「微信」→「相机」→ 打开开关',
+      confirmText: '去设置'
+    },
+    // 录音/麦克风
+    record: {
+      title: '需要录音权限',
+      content: '无法使用录音功能，需要开启麦克风权限：\n\n① 点击下方「去设置」进入小程序设置页\n② 在「麦克风」项选择「允许」\n\n如仍无法录音，请进入手机系统「设置」→ 找到「微信」→「麦克风」→ 打开开关',
+      confirmText: '去设置'
+    },
+    // 定位
+    location: {
+      title: '需要位置权限',
+      content: '无法获取当前位置，需要开启位置权限：\n\n① 点击下方「去设置」进入小程序设置页\n② 在「位置信息」项选择「仅使用期间允许」\n\n如仍无法定位，请进入手机系统「设置」→ 找到「微信」→「位置」→ 选择「使用 App 期间」',
+      confirmText: '去设置'
+    }
+  }
+  const guide = guideMap[type] || guideMap.album
+
+  wx.showModal({
+    title: guide.title,
+    content: guide.content,
+    confirmText: guide.confirmText,
+    cancelText: '知道了',
+    success: (res) => {
+      if (res.confirm) {
+        // wx.openSetting 打开小程序设置页，用户可手动开启对应权限开关
+        wx.openSetting({
+          complete: () => { if (typeof onGoSetting === 'function') try { onGoSetting() } catch (e) {} }
+        })
+      }
+    }
+  })
+}
+
+/**
+ * 文件类型统一配置（与后端白名单严格对齐，前后端双重校验
+ * 每个场景：是否压缩、最大大小、允许的扩展名、预览方式、图标
+ */
+const FILE_TYPE_CONFIG = {
+  // —— 图片类（wx.chooseMedia 选择，支持相册+相机
+  image: {
+    label: '图片',
+    icon: '🖼️',
+    // 单张图片硬上限 10MB（超过前端直接拒绝，避免必超时的无效上传
+    maxSize: 10 * 1024 * 1024,
+    // 允许的扩展名（白名单，提取失败兜底为 jpg
+    allowedExt: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic'],
+    // 支持 wx.compressImage 二次压缩（1.5MB 阈值
+    compressible: true,
+    // 预览方式：wx.previewImage
+    openWith: 'previewImage'
+  },
+  // —— 文档类（wx.chooseMessageFile 从聊天/文件中选）
+  document: {
+    label: '文档',
+    icon: '📄',
+    // 单文档硬上限 10MB（与后端 tasks.createCheckinRecord 对齐
+    maxSize: 10 * 1024 * 1024,
+    // Word / PDF / Excel / PPT / 纯文本 / 压缩包（办公+打包交付常用格式
+    allowedExt: [
+      'doc', 'docx',
+      'pdf',
+      'xls', 'xlsx', 'csv',
+      'ppt', 'pptx',
+      'txt', 'md',
+      'zip', 'rar', '7z'
+    ],
+    compressible: false,
+    // 预览方式：wx.openDocument（仅支持 doc/xls/ppt/pdf/txt 等，压缩包会提示不支持预览但仍可下载
+    openWith: 'openDocument'
+  },
+  // —— 音频类（笔记中使用，已有 chooseAudioFile + 按住录音
+  audio: {
+    label: '音频',
+    icon: '🎵',
+    maxSize: 20 * 1024 * 1024,
+    allowedExt: ['mp3', 'm4a', 'aac', 'wav', 'amr'],
+    compressible: false,
+    openWith: 'innerAudio'
+  }
+}
+
+/**
+ * 字节数转人类可读文本
+ * @param {number} bytes 字节数（0 ~ 数 GB
+ * @returns {string} 如 "1.2MB" / "500KB" / "1.5GB"
+ */
+const formatBytes = (bytes) => {
+  const n = Number(bytes) || 0
+  if (n < 1024) return n + 'B'
+  if (n < 1024 * 1024) return Math.max(1, Math.ceil(n / 1024)) + 'KB'
+  return (n / 1024 / 1024).toFixed(n >= 10 * 1024 * 1024 ? 0 : 1) + 'MB'
+}
+
+/**
+ * 根据扩展名判断属于哪种文件大类
+ * @param {string} ext 小写扩展名
+ * @returns {'image'|'document'|'audio'|'unknown'}
+ */
+const detectKindByExt = (ext) => {
+  const e = String(ext || '').toLowerCase()
+  if (FILE_TYPE_CONFIG.image.allowedExt.indexOf(e) > -1) return 'image'
+  if (FILE_TYPE_CONFIG.document.allowedExt.indexOf(e) > -1) return 'document'
+  if (FILE_TYPE_CONFIG.audio.allowedExt.indexOf(e) > -1) return 'audio'
+  return 'unknown'
+}
+
+/**
+ * 从路径或文件名安全提取扩展名（白名单校验
+ * @param {string} pathOrName 本地临时路径或文件名
+ * @param {'image'|'document'|'audio'|'all'} kind 允许的文件大类
+ * @param {string} fallback 提取失败或不在白名单时的兜底
+ */
+const extractKindSafeExt = (pathOrName, kind = 'all', fallback = 'jpg') => {
+  const ext = extractSafeExt(pathOrName, null, fallback)
+  if (kind === 'all') return ext
+  const cfg = FILE_TYPE_CONFIG[kind]
+  if (!cfg) return fallback
+  if (cfg.allowedExt.indexOf(ext) === -1) return fallback
+  return ext
+}
+
+module.exports = {
+  call,
+  uploadFile,
+  mapUploadError,
+  extractSafeExt,
+  compressImageIfNeeded,
+  batch,
+  requestSubscribeMessage,
+  isNotificationGranted,
+  markNotificationGranted,
+  showPermissionGuide,
+  FILE_TYPE_CONFIG,
+  formatBytes,
+  detectKindByExt,
+  extractKindSafeExt
+}

@@ -2,6 +2,8 @@ const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
 const { achievementApi, pointApi, taskApi, authApi, notesApi, medalApi, expApi } = require('../../services/api')
 const { MEDALS, MATERIAL_MEDALS, STARTER_MEDALS, withUnlockState } = require('../../config/growth')
 const BACKEND_STATUS = require('../../config/backend-status')
+const { TreeScene } = require('./tree-scene')
+const { TREE_SKINS, DEFAULT_SKIN, getSkinIndexByLevel } = require('./tree-skins')
 
 // medals 接口是否可用（mock 模式恒可用）
 function useMedalApi() {
@@ -9,8 +11,8 @@ function useMedalApi() {
   return (app && app.globalData && app.globalData.mockMode) || BACKEND_STATUS.medals
 }
 
-// 成就树最多 6 颗果实（V10）
-const MAX_FRUITS = 6
+// 挂树果实本地存储上限（万象「不限量」的技术上限，远超现有 17 枚勋章）
+const MAX_FRUITS = 30
 
 // 挂树果实存储（按用户隔离，后端 trophies 能力上线前的本地实现）
 function pinnedStorageKey() {
@@ -33,13 +35,21 @@ Page({
     medalTotal: MEDALS.length + STARTER_MEDALS.length,
     medalPercent: 0,
     materialMedals: [],
-    // V0.1.0 成就树（用户自选 6 颗果实）
+    // V0.1.0 成就树（用户自选果实，槽位数随皮肤阶段增长）
     treeExpanded: true,
     pinnedFruits: [],
+    // 树皮肤（八阶段成长体系，随等级自动切换）
+    level: 1,
+    skinKey: DEFAULT_SKIN.key,
+    skinName: DEFAULT_SKIN.name,
+    slotCap: DEFAULT_SKIN.slots,
+    skinUnlimited: !!DEFAULT_SKIN.unlimited,
+    nextStageText: '',
     // 拖动状态
     draggingMedal: null,
     dragX: 0,
     dragY: 0,
+    dragOverTree: false,
     // 分享海报
     showShareModal: false,
     shareImagePath: '',
@@ -60,6 +70,8 @@ Page({
     if (options.userId) {
       this.setData({ userId: options.userId })
     }
+    // 皮肤默认青树（6 果实位）；自己的主页会在 refreshData 中按真实等级切换
+    this._skin = DEFAULT_SKIN
     if (loggedIn) {
       this.loadPinnedFruits()
       this.refreshData(true)
@@ -83,21 +95,54 @@ Page({
         medals: [], materialMedals: [], pinnedFruits: [], loading: false
       })
     } else if (loggedIn) {
+      // ===== 【性能优化】场景化刷新判断 =====
+      const cache = getApp().globalData.cache
+      const tasksDirty = wx.getStorageSync('tasksDirty')
+      const notesDirty = wx.getStorageSync('notesDirty')
+
+      if (tasksDirty) {
+        // 场景 A：任务变更后回跳 → 只失效任务类+统计类缓存
+        wx.removeStorageSync('tasksDirty')
+        cache.invalidate('tasks:*')
+        cache.invalidate('auth:getStats')
+        cache.invalidate('catalog:getProgress')
+      }
+      if (notesDirty) {
+        // 场景 B：笔记变更 → 失效笔记缓存（noteCount 会影响成就解锁条件）
+        wx.removeStorageSync('notesDirty')
+        cache.invalidate(/^notes:listMine/)
+        cache.invalidate('auth:getStats')
+      }
+
       this.loadPinnedFruits()
-      this.refreshData()
+      this.refreshData(false)
+
+      // ===== 【性能优化】Canvas 懒渲染：只有树展开 + 有果实 才启动动画循环 =====
+      // 原实现：无条件 drawTree() → 每次切 Tab 都重建 canvas 上下文 + 重启动画循环
+      // 优化后：用户展开了树 且 真的有果实（ pinnedFruits.length > 0）才执行 drawTree
+      // 80% 用户是「树收起 或 没果实」的场景，可完全跳过 Canvas 初始化
+      if (this.data.treeExpanded && this.data.pinnedFruits && this.data.pinnedFruits.length > 0) {
+        this.drawTree()
+      }
     }
   },
 
-  // 加载签到状态
+  /**
+   * 加载签到状态
+   * 【性能优化】接入全局缓存 exp:getSignInCalendar（TTL 60 秒）
+   *   4 个 Tab 页都调用了此接口，缓存后只在第一个 Tab 发 1 次云函数请求
+   */
   loadSignInData() {
-    expApi.getSignInCalendar()
+    // 获取全局缓存实例
+    const cache = getApp().globalData.cache
+    cache.fetch('exp:getSignInCalendar', function () { return expApi.getSignInCalendar() })
       .then(res => {
         if (res) {
           this.setData({
             signedToday: res.signedToday || false
           })
         }
-      })
+      }.bind(this))
       .catch(err => {
         console.warn('[loadSignInData] skip:', err.message || err)
       })
@@ -110,11 +155,15 @@ Page({
     if (!force && !stale && !empty) return Promise.resolve()
 
     this.setData({ loading: true })
-    this.loadSignInData() // 添加加载签到状态
+    this.loadSignInData() // 添加加载签到状态（走缓存）
+
+    // 获取全局缓存实例
+    const cache = getApp().globalData.cache
 
     // 根据是否有 userId 参数来决定加载当前用户还是目标用户的数据
     if (this.data.userId) {
       // 加载目标用户的数据
+      // 目标用户数据不做全局缓存（用的人少，缓存污染反而不好）
       return Promise.all([
         achievementApi.listByUser(this.data.userId),
         medalApi.listMedals(this.data.userId)
@@ -137,21 +186,32 @@ Page({
           }
 
           this.setData(update)
-          this.drawTree()
+          // 目标用户也懒渲染：有果实才 drawTree
+          if (this.data.treeExpanded && this.data.pinnedFruits && this.data.pinnedFruits.length > 0) {
+            this.drawTree()
+          }
         })
         .catch(err => {
           console.error('[refreshData] error:', err)
           this.setData({ loading: false })
         })
     } else {
-      // 加载当前用户的数据
+      // ===== 加载当前用户的数据 =====
+      // 【性能优化】5 个接口全接入 cache.fetch，切 Tab 时复用
       return Promise.all([
-        achievementApi.listMine(),
-        pointApi.getBalance(),
-        taskApi.listClaimed(),
-        authApi.getStats().catch(err => { console.warn('[achievements] getStats:', err.message || err); return null }),
+        // 我的成就列表（没有缓存键单独配置 → 走默认 TTL 30 秒；成就变化频率低，没问题）
+        cache.fetch('achievement:listMine', function () { return achievementApi.listMine() }),
+        // 积分余额（TTL 60 秒）
+        cache.fetch('points:getBalance', function () { return pointApi.getBalance() }),
+        // 我认领的任务（TTL 30 秒，与 task-square/growth 共用缓存键）
+        cache.fetch('tasks:listClaimed', function () { return taskApi.listClaimed() }),
+        // 用户统计（TTL 60 秒，与所有 Tab 共用）
+        cache.fetch('auth:getStats', function () { return authApi.getStats() })
+          .catch(err => { console.warn('[achievements] getStats:', err.message || err); return null }),
         // 仅需 total 计算新手勋章「学而不倦」解锁条件（笔记展示区已移至成长页）
-        notesApi.listMine(1, 1).catch(err => { console.warn('[achievements] notes:', err.message || err); return { list: [], total: 0 } })
+        // 缓存键 notes:listMine 与启程任务共用（两者都是 1 页 1 条，total 字段相同）
+        cache.fetch('notes:listMine', function () { return notesApi.listMine(1, 1) })
+          .catch(err => { console.warn('[achievements] notes:', err.message || err); return { list: [], total: 0 } })
       ])
         .then(async ([achievements, pointsData, claimedTasks, stats, notesRes]) => {
           const claimedCount = (claimedTasks || []).length
@@ -184,11 +244,31 @@ Page({
             hasProfile: (user.nickname && user.nickname !== '新用户' && user.nickname !== '未设置昵称') ? 1 : 0
           } : null
 
+          // 成就树皮肤：按等级确定阶段（与成长页/后端 growth-rules 同源）
+          if (stats) {
+            const level = stats.level || 1
+            const skinIdx = getSkinIndexByLevel(level)
+            const skin = TREE_SKINS[skinIdx]
+            const nextSkin = TREE_SKINS[skinIdx + 1]
+            this._skin = skin
+            update.level = level
+            update.skinKey = skin.key
+            update.skinName = skin.name
+            update.slotCap = skin.slots
+            update.skinUnlimited = !!skin.unlimited
+            update.nextStageText = nextSkin
+              ? `Lv.${nextSkin.minLevel} 长成「${nextSkin.name}」· ${nextSkin.unlimited ? '果实不限量' : `果实位 ${skin.slots}→${nextSkin.slots}`}`
+              : '已是最终形态 · 万象生辉'
+          }
+
           // 勋章墙 + 实体奖牌（双通道 + 新手勋章前置）
           await this.loadMedals(stats, notesRes, update, medalStats)
 
           this.setData(update)
-          this.drawTree()
+          // 【性能优化】懒渲染：树展开 + 有果实 才 drawTree
+          if (this.data.treeExpanded && this.data.pinnedFruits && this.data.pinnedFruits.length > 0) {
+            this.drawTree()
+          }
         })
         .catch(err => {
           console.error('[refreshData] error:', err)
@@ -204,9 +284,11 @@ Page({
     // 通道一：medals 云函数（mock 或已上线）
     if (useMedalApi()) {
       try {
+        // 【性能优化】medals/listMaterial 接入全局缓存（TTL 2 分钟，变化频率极低）
+        const cache = getApp().globalData.cache
         const [medalRes, materialRes] = await Promise.all([
-          medalApi.listMedals(),
-          medalApi.listMaterial()
+          cache.fetch('medals:listMedals', function () { return medalApi.listMedals() }),
+          cache.fetch('medals:listMaterial', function () { return medalApi.listMaterial() })
         ])
         const backendMedals = ((medalRes && medalRes.medals) || [])
           // 后端若将来也下发新手勋章，按 code 去重
@@ -251,17 +333,17 @@ Page({
     this.setData({ pinnedFruits: list })
   },
 
-  pinMedal(medal) {
+  pinMedal(medal, from) {
     if (!medal || !medal.unlocked) return
     const pinned = this.data.pinnedFruits.slice()
     if (pinned.some(f => f.code === medal.code)) {
       wx.showToast({ title: '该勋章已在树上', icon: 'none' })
       return
     }
-    if (pinned.length >= MAX_FRUITS) {
+    if (pinned.length >= this.data.slotCap) {
       wx.showModal({
-        title: '🌳 成就树已满',
-        content: '成就树最多展示 6 颗果实，请选择最关键的 6 个成就挂上。可以先点树上的果实取下，再挂上新的。',
+        title: `「${this.data.skinName}」的枝头挂满了`,
+        content: `当前形态最多挂 ${this.data.slotCap} 颗果实。可以先点树上的果实取下，或提升等级长成下一形态，解锁更多果实位。`,
         confirmText: '去整理',
         cancelText: '知道了',
         success: (res) => {
@@ -276,15 +358,27 @@ Page({
     pinned.push({ code: medal.code, name: medal.name, icon: medal.icon, gradient: medal.gradient })
     this.savePinnedFruits(pinned)
     this.setData({ medals: this.markPinned(this.data.medals) })
-    if (this.data.treeExpanded) this.drawTree()
-    wx.showToast({ title: `「${medal.name}」已挂上成就树`, icon: 'none' })
+    if (this.data.treeExpanded) {
+      // 记录挂树动画起点（拖拽松手位置），drawTree 完成 attach 后触发飞行动画
+      this._pendingHang = { code: medal.code, name: medal.name, from: from || null }
+      this.drawTree()
+    } else {
+      wx.showToast({ title: `「${medal.name}」已挂上成就树`, icon: 'none' })
+    }
   },
 
   unpinFruit(code) {
+    const scene = this._scene
+    if (scene && scene.ready && this.data.treeExpanded) scene.unpinFruit(code)
     const pinned = this.data.pinnedFruits.filter(f => f.code !== code)
     this.savePinnedFruits(pinned)
     this.setData({ medals: this.markPinned(this.data.medals) })
-    this.drawTree()
+    if (scene && scene.ready && this.data.treeExpanded) {
+      // setFruits 会保留 leaving 状态的果实直到消散动画结束
+      scene.setFruits(pinned)
+    } else {
+      this.drawTree()
+    }
   },
 
   // ========== 勋章点击 / 拖动 ==========
@@ -324,15 +418,50 @@ Page({
     this.setData({
       draggingMedal: item,
       dragX: touch.clientX,
-      dragY: touch.clientY
+      dragY: touch.clientY,
+      dragOverTree: false
     })
+    try { wx.vibrateShort({ type: 'light' }) } catch (err) {}
+    // 缓存树/画布区域坐标，供拖动中做落点高亮
+    this._dragRects = null
+    const queryRects = () => {
+      this.createSelectorQuery()
+        .select('#treeCanvas').boundingClientRect()
+        .select('#treeSection').boundingClientRect()
+        .exec(res => {
+          if (this.data.draggingMedal && res) {
+            this._dragRects = { canvas: res[0], section: res[1] }
+          }
+        })
+    }
+    if (!this.data.treeExpanded) {
+      // 树收起时先展开，让用户看到拖拽目标
+      this.setData({ treeExpanded: true })
+      setTimeout(() => { this.drawTree(); queryRects() }, 420)
+    } else {
+      queryRects()
+    }
+  },
+
+  // 触点是否落在成就树画布上（上方多留 60px，果实可挂到树冠高处）
+  _isOverTree(x, y) {
+    const r = this._dragRects
+    if (!r || !r.canvas) return false
+    return x >= r.canvas.left && x <= r.canvas.right &&
+      y >= r.canvas.top - 60 && y <= r.canvas.bottom
   },
 
   onMedalDragMove(e) {
     if (!this.data.draggingMedal) return
     const touch = e.touches && e.touches[0]
     if (!touch) return
-    this.setData({ dragX: touch.clientX, dragY: touch.clientY })
+    const inside = this._isOverTree(touch.clientX, touch.clientY)
+    if (inside !== this.data.dragOverTree) {
+      this.setData({ dragX: touch.clientX, dragY: touch.clientY, dragOverTree: inside })
+      if (this._scene && this._scene.ready) this._scene.setDropHint(inside)
+    } else {
+      this.setData({ dragX: touch.clientX, dragY: touch.clientY })
+    }
   },
 
   onMedalDragEnd(e) {
@@ -342,247 +471,90 @@ Page({
     const x = touch.clientX
     const y = touch.clientY
 
-    this.createSelectorQuery()
-      .select('#treeSection')
-      .boundingClientRect((rect) => {
-        this.setData({ draggingMedal: null })
-        if (rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
-          this.pinMedal(medal)
-        } else {
-          wx.showToast({ title: '拖到成就树区域即可挂上', icon: 'none' })
-        }
-      })
-      .exec()
+    this.setData({ draggingMedal: null, dragOverTree: false })
+    if (this._scene && this._scene.ready) this._scene.setDropHint(false)
+
+    if (this._isOverTree(x, y)) {
+      // 计算画布内坐标作为挂树动画起点
+      const rc = this._dragRects.canvas
+      const from = {
+        x: Math.max(0, Math.min(rc.width, x - rc.left)),
+        y: Math.max(0, Math.min(rc.height, y - rc.top))
+      }
+      this.pinMedal(medal, from)
+    } else {
+      wx.showToast({ title: '拖到成就树区域即可挂上', icon: 'none' })
+    }
+    this._dragRects = null
   },
 
-  // ========== V1.2 成就树（canvas 方案，对齐参考设计） ==========
-  // 6 个果实槽位：坐标基于设计稿 360×460 视口，labelSide 决定标签摆放方向
-  FRUIT_SLOT_CONFIG: [
-    { x: 115, y: 175, labelSide: 'right', colors: ['#fef3c7', '#f59e0b', '#b45309'] },
-    { x: 180, y: 90,  labelSide: 'top',   colors: ['#ddd6fe', '#7c3aed', '#4c1d95'] },
-    { x: 245, y: 130, labelSide: 'right', colors: ['#fce7f3', '#ec4899', '#831843'] },
-    { x: 260, y: 215, labelSide: 'right', colors: ['#dbeafe', '#3b82f6', '#1e3a8a'] },
-    { x: 100, y: 240, labelSide: 'left',  colors: ['#d1fae5', '#10b981', '#065f46'] },
-    { x: 180, y: 220, labelSide: 'bottom',colors: ['#fed7aa', '#ea580c', '#7c2d12'] }
-  ],
-
+  // ========== 星愿树（TreeScene 渲染，含挂树/取下动效） ==========
   toggleTree() {
     const treeExpanded = !this.data.treeExpanded
     this.setData({ treeExpanded })
-    if (treeExpanded) setTimeout(() => this.drawTree(), 50)
+    if (treeExpanded) {
+      setTimeout(() => this.drawTree(), 60)
+    } else if (this._scene) {
+      this._scene.stop()
+    }
   },
 
-  // 绘制成就树（对齐参考设计：树干 + 椭圆树冠 + 6颗果实 + 标签）
+  // 初始化/刷新成就树：attach 一次后复用，后续仅同步果实数据
   drawTree() {
-    const pinned = this.data.pinnedFruits || []
-    const config = this.FRUIT_SLOT_CONFIG
-
+    if (!this.data.treeExpanded) return
     this.createSelectorQuery()
       .select('#treeCanvas')
       .fields({ node: true, size: true })
       .exec((res) => {
-        if (!res || !res[0] || !res[0].node) return
+        if (!res || !res[0] || !res[0].node) {
+          // canvas 不可用时的兜底：挂树动画退化为即时提示
+          if (this._pendingHang) {
+            wx.showToast({ title: `「${this._pendingHang.name}」已挂上成就树`, icon: 'none' })
+            this._pendingHang = null
+          }
+          return
+        }
         const canvas = res[0].node
-        const ctx = canvas.getContext('2d')
+        const W = res[0].width
+        const H = res[0].height
         let dpr = 2
         try { dpr = (wx.getWindowInfo && wx.getWindowInfo().pixelRatio) || 2 } catch (e) {}
 
-        const W = res[0].width
-        const H = res[0].height
+        if (!this._scene) this._scene = new TreeScene()
+        // canvas 尺寸/节点可能因登录态切换重建，每次 attach 新的上下文；
+        // 场景状态（果实、粒子、相位）保存在 TreeScene 实例上，动画连续不受影响
         canvas.width = W * dpr
         canvas.height = H * dpr
+        const ctx = canvas.getContext('2d')
         ctx.scale(dpr, dpr)
-        ctx.clearRect(0, 0, W, H)
-        this._treeCanvas = { canvas, ctx, W, H, dpr }
+        this._scene.attach({ canvas, ctx, W, H })
+        this._scene.setSkin(this._skin || DEFAULT_SKIN)
+        this._scene.setFruits(this.data.pinnedFruits)
+        this._scene.start()
 
-        // 坐标系：以设计稿 360×460 为基准，等比缩放并水平居中
-        const baseW = 360
-        const baseH = 460
-        const scale = Math.min(W / baseW, H / baseH)
-        const offsetX = (W - baseW * scale) / 2
-        const offsetY = (H - baseH * scale) / 2
-        const X = v => offsetX + v * scale
-        const Y = v => offsetY + v * scale
-        const S = v => v * scale
-
-        // ---------- 星星装饰 ----------
-        ctx.fillStyle = '#fbbf24'
-        const stars = [
-          { x: 40, y: 80, size: 12, a: 0.7 },
-          { x: 310, y: 100, size: 10, a: 0.6 },
-          { x: 20, y: 180, size: 10, a: 0.5, color: '#a78bfa' },
-          { x: 330, y: 200, size: 8, a: 0.5, color: '#a78bfa' },
-          { x: 50, y: 320, size: 10, a: 0.5 }
-        ]
-        stars.forEach(s => {
-          ctx.globalAlpha = s.a
-          ctx.fillStyle = s.color || '#fbbf24'
-          ctx.font = `${S(s.size)}px sans-serif`
-          ctx.fillText('✦', X(s.x), Y(s.y))
-        })
-        ctx.globalAlpha = 1
-
-        // ---------- 地面阴影 ----------
-        ctx.beginPath()
-        ctx.ellipse(X(180), Y(440), S(60), S(8), 0, 0, Math.PI * 2)
-        ctx.fillStyle = 'rgba(0,0,0,0.4)'
-        ctx.fill()
-
-        // ---------- 树干 ----------
-        ctx.strokeStyle = '#5d2f0a'
-        ctx.lineCap = 'round'
-        ctx.lineWidth = S(16)
-        ctx.beginPath()
-        ctx.moveTo(X(175), Y(440))
-        ctx.quadraticCurveTo(X(178), Y(380), X(180), Y(320))
-        ctx.quadraticCurveTo(X(182), Y(270), X(180), Y(220))
-        ctx.stroke()
-
-        // 树枝
-        ctx.lineWidth = S(6)
-        ctx.beginPath(); ctx.moveTo(X(180), Y(280)); ctx.quadraticCurveTo(X(150), Y(260), X(130), Y(245)); ctx.stroke()
-        ctx.beginPath(); ctx.moveTo(X(180), Y(280)); ctx.quadraticCurveTo(X(215), Y(255), X(240), Y(235)); ctx.stroke()
-        ctx.lineWidth = S(5)
-        ctx.beginPath(); ctx.moveTo(X(180), Y(240)); ctx.quadraticCurveTo(X(155), Y(215), X(145), Y(195)); ctx.stroke()
-        ctx.beginPath(); ctx.moveTo(X(180), Y(240)); ctx.quadraticCurveTo(X(205), Y(220), X(220), Y(200)); ctx.stroke()
-
-        // ---------- 树冠（双层光晕 + 虚线外圈） ----------
-        const crownGrad = ctx.createRadialGradient(X(180), Y(150), S(10), X(180), Y(150), S(120))
-        crownGrad.addColorStop(0, 'rgba(167,139,250,0.5)')
-        crownGrad.addColorStop(1, 'rgba(59,7,100,0.2)')
-        ctx.beginPath()
-        ctx.ellipse(X(180), Y(150), S(120), S(95), 0, 0, Math.PI * 2)
-        ctx.fillStyle = crownGrad
-        ctx.fill()
-
-        // 紫色内圈叠加（增加层次）
-        ctx.beginPath()
-        ctx.ellipse(X(180), Y(150), S(100), S(80), 0, 0, Math.PI * 2)
-        ctx.fillStyle = 'rgba(124,58,237,0.15)'
-        ctx.fill()
-
-        // 虚线外圈
-        ctx.setLineDash([S(3), S(3)])
-        ctx.strokeStyle = 'rgba(167,139,250,0.4)'
-        ctx.lineWidth = 1
-        ctx.beginPath()
-        ctx.ellipse(X(180), Y(150), S(100), S(80), 0, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.setLineDash([])
-
-        // ---------- 闪光小粒子 ----------
-        const sparkles = [[160, 100, 10, 0.8], [200, 130, 8, 0.6], [80, 170, 8, 0.7]]
-        sparkles.forEach(([x, y, size, a]) => {
-          ctx.globalAlpha = a
-          ctx.fillStyle = '#fef3c7'
-          ctx.font = `${S(size)}px sans-serif`
-          ctx.fillText('✨', X(x), Y(y))
-        })
-        ctx.globalAlpha = 1
-
-        // ---------- 果实 ----------
-        this._fruitSlots = []
-        for (let i = 0; i < MAX_FRUITS; i++) {
-          const cfg = config[i]
-          const fruit = pinned[i]
-          const cx = X(cfg.x)
-          const cy = Y(cfg.y)
-          const r = S(26)
-
-          if (fruit) {
-            // 渐变果实
-            const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r)
-            g.addColorStop(0, cfg.colors[0])
-            g.addColorStop(0.5, cfg.colors[1])
-            g.addColorStop(1, cfg.colors[2])
-            ctx.beginPath()
-            ctx.arc(cx, cy, r, 0, Math.PI * 2)
-            ctx.fillStyle = g
-            ctx.fill()
-            // 高光
-            ctx.beginPath()
-            ctx.arc(cx, cy, r, 0, Math.PI * 2)
-            ctx.fillStyle = 'rgba(255,255,255,0.15)'
-            ctx.fill()
-            // 图标
-            ctx.font = `${S(22)}px sans-serif`
-            ctx.textAlign = 'center'
-            ctx.textBaseline = 'middle'
-            ctx.fillText(fruit.icon || '🏅', cx, cy)
-
-            // 标签（根据位置决定方向）
-            const name = (fruit.name || '勋章').slice(0, 6)
-            ctx.font = `600 ${S(10)}px sans-serif`
-            ctx.textBaseline = 'top'
-            ctx.shadowColor = 'rgba(0,0,0,0.8)'
-            ctx.shadowBlur = 4
-            ctx.fillStyle = '#fff'
-
-            if (cfg.labelSide === 'left') {
-              ctx.textAlign = 'right'
-              ctx.fillText(name, cx - S(32), cy + S(6))
-              ctx.font = `${S(8)}px sans-serif`
-              ctx.fillStyle = 'rgba(255,255,255,0.6)'
-              ctx.fillText('已上树', cx - S(32), cy + S(20))
-            } else if (cfg.labelSide === 'right') {
-              ctx.textAlign = 'left'
-              ctx.fillText(name, cx + S(32), cy + S(6))
-              ctx.font = `${S(8)}px sans-serif`
-              ctx.fillStyle = 'rgba(255,255,255,0.6)'
-              ctx.fillText('已上树', cx + S(32), cy + S(20))
-            } else if (cfg.labelSide === 'top') {
-              ctx.textAlign = 'center'
-              ctx.fillText(name, cx, cy - r - S(18))
-              ctx.font = `${S(8)}px sans-serif`
-              ctx.fillStyle = 'rgba(255,255,255,0.6)'
-              ctx.fillText('已上树', cx, cy - r - S(6))
-            } else {
-              // bottom
-              ctx.textAlign = 'center'
-              ctx.fillText(name, cx, cy + r + S(8))
-              ctx.font = `${S(8)}px sans-serif`
-              ctx.fillStyle = 'rgba(255,255,255,0.6)'
-              ctx.fillText('已上树', cx, cy + r + S(22))
-            }
-            ctx.shadowBlur = 0
-
-            this._fruitSlots.push({ x: cx, y: cy, r: r + S(10), code: fruit.code })
-          } else {
-            // 空槽位：虚线圆 + 锁
-            ctx.beginPath()
-            ctx.arc(cx, cy, S(24), 0, Math.PI * 2)
-            ctx.fillStyle = 'rgba(255,255,255,0.05)'
-            ctx.fill()
-            ctx.setLineDash([S(4), S(4)])
-            ctx.strokeStyle = 'rgba(167,139,250,0.3)'
-            ctx.lineWidth = 1
-            ctx.stroke()
-            ctx.setLineDash([])
-
-            ctx.globalAlpha = 0.4
-            ctx.font = `${S(18)}px sans-serif`
-            ctx.textAlign = 'center'
-            ctx.textBaseline = 'middle'
-            ctx.fillText('🔒', cx, cy)
-            ctx.globalAlpha = 1
-
-            this._fruitSlots.push({ x: cx, y: cy, r: S(28), code: null })
-          }
+        // 有待播放的挂树动画 → 光点飞入 + 落地粒子爆发
+        if (this._pendingHang) {
+          const ph = this._pendingHang
+          this._pendingHang = null
+          this._scene.hangFruit(ph.code, ph.from, () => {
+            wx.showToast({ title: `「${ph.name}」已挂上成就树`, icon: 'none' })
+          })
         }
       })
   },
 
-  // 点击 canvas 上的果实
+  // 点击 canvas 上的果实 / 空槽位
   onTreeTap(e) {
-    const slots = this._fruitSlots || []
-    if (!slots.length) return
+    const scene = this._scene
+    if (!scene || !scene.ready) return
     const { x, y } = e.detail
-    const hit = slots.find(s => Math.hypot(x - s.x, y - s.y) <= s.r)
+    const hit = scene.hitTest(x, y)
     if (!hit) return
-    if (!hit.code) {
+    if (hit.empty) {
       wx.showToast({ title: '长按已解锁勋章拖到树上即可点亮', icon: 'none' })
       return
     }
+    if (!hit.code) return
     const fruit = (this.data.pinnedFruits || []).find(f => f.code === hit.code)
     if (!fruit) return
     wx.showActionSheet({
@@ -613,6 +585,8 @@ Page({
       const tempFilePath = await this.renderSharePoster()
       this._shareImageUrl = tempFilePath
       this.setData({ showShareModal: true, shareImagePath: tempFilePath, shareLoading: false })
+      // 弹窗打开期间暂停树上的动画循环：避免透过遮罩与海报产生重影，也省电
+      if (this._scene) this._scene.stop()
     } catch (err) {
       console.error('[onShareTree] error:', err)
       this.setData({ shareLoading: false })
@@ -621,16 +595,14 @@ Page({
   },
 
   // 渲染分享海报（离屏 canvas），返回 tempFilePath
+  // 树场景复用 TreeScene.renderFrame 静态帧，与页面中的星愿树保持一致
   renderSharePoster() {
     return new Promise((resolve, reject) => {
-      const query = this.createSelectorQuery()
-      // 用页面里可能已有的共享 canvas，或者新建一个。
-      // 小程序里我们需要一个真实 canvas 节点，这里用一个隐藏的 shareCanvas。
-      query.select('#shareCanvas')
+      this.createSelectorQuery()
+        .select('#shareCanvas')
         .fields({ node: true, size: true })
         .exec((res) => {
           if (!res || !res[0] || !res[0].node) {
-            // 如果没有隐藏 canvas，降级为提示截图分享
             reject(new Error('share canvas not found'))
             return
           }
@@ -644,115 +616,45 @@ Page({
           canvas.height = H * dpr
           ctx.scale(dpr, dpr)
 
-          // 背景：深色渐变
+          // 背景：夜空渐变
           const bg = ctx.createLinearGradient(0, 0, 0, H)
-          bg.addColorStop(0, '#0f0524')
-          bg.addColorStop(1, '#1e1038')
+          bg.addColorStop(0, '#070313')
+          bg.addColorStop(0.55, '#150a33')
+          bg.addColorStop(1, '#241145')
           ctx.fillStyle = bg
           ctx.fillRect(0, 0, W, H)
 
-          // 星星
-          ctx.fillStyle = '#fbbf24'
-          ctx.globalAlpha = 0.7
-          ctx.font = '14px sans-serif'
-          const stars = [[30, 50], [W - 40, 70], [20, 200], [W - 30, 220], [40, H - 120]]
-          stars.forEach(([x, y], i) => {
-            ctx.globalAlpha = 0.3 + (i % 3) * 0.2
-            ctx.fillText('✦', x, y)
-          })
-          ctx.globalAlpha = 1
-
           // 标题
           ctx.textAlign = 'center'
-          ctx.fillStyle = '#c4b5fd'
-          ctx.font = 'bold 20px sans-serif'
-          ctx.fillText('我的成就树', W / 2, 60)
+          ctx.textBaseline = 'middle'
+          const tg = ctx.createLinearGradient(W / 2 - 70, 0, W / 2 + 70, 0)
+          tg.addColorStop(0, '#c4b5fd')
+          tg.addColorStop(1, '#f0abfc')
+          ctx.font = '700 21px sans-serif'
+          ctx.fillStyle = tg
+          ctx.fillText('我的成就树', W / 2, 42)
+          ctx.font = '11px sans-serif'
+          ctx.fillStyle = 'rgba(255,255,255,0.45)'
+          ctx.fillText(`「${this.data.skinName}」· ${this.data.pinnedFruits.length} 颗星愿果已挂上枝头`, W / 2, 66)
 
-          // 绘制树（缩放居中）
-          const treeW = W * 0.8
+          // 树静态帧（与页面场景同一套绘制，含当前皮肤形态）
+          const treeW = W * 0.84
           const treeH = treeW * 460 / 360
           const treeX = (W - treeW) / 2
-          const treeY = 90
-          const sx = treeW / 360
-          const sy = treeH / 460
-          const X = v => treeX + v * sx
-          const Y = v => treeY + v * sy
+          const treeY = 84
+          ctx.save()
+          ctx.translate(treeX, treeY)
+          TreeScene.renderFrame(ctx, treeW, treeH, this.data.pinnedFruits, this._skin)
+          ctx.restore()
 
-          // 地面阴影
+          // 分隔线
+          const statTop = treeY + treeH + 14
+          ctx.strokeStyle = 'rgba(167,139,250,0.2)'
+          ctx.lineWidth = 1
           ctx.beginPath()
-          ctx.ellipse(X(180), Y(440), 60 * sx, 8 * sy, 0, 0, Math.PI * 2)
-          ctx.fillStyle = 'rgba(0,0,0,0.4)'
-          ctx.fill()
-
-          // 树干
-          ctx.strokeStyle = '#5d2f0a'
-          ctx.lineCap = 'round'
-          ctx.lineWidth = 16 * sx
-          ctx.beginPath()
-          ctx.moveTo(X(175), Y(440))
-          ctx.quadraticCurveTo(X(178), Y(380), X(180), Y(320))
-          ctx.quadraticCurveTo(X(182), Y(270), X(180), Y(220))
+          ctx.moveTo(36, statTop)
+          ctx.lineTo(W - 36, statTop)
           ctx.stroke()
-
-          // 树枝
-          ctx.lineWidth = 6 * sx
-          ctx.beginPath(); ctx.moveTo(X(180), Y(280)); ctx.quadraticCurveTo(X(150), Y(260), X(130), Y(245)); ctx.stroke()
-          ctx.beginPath(); ctx.moveTo(X(180), Y(280)); ctx.quadraticCurveTo(X(215), Y(255), X(240), Y(235)); ctx.stroke()
-          ctx.lineWidth = 5 * sx
-          ctx.beginPath(); ctx.moveTo(X(180), Y(240)); ctx.quadraticCurveTo(X(155), Y(215), X(145), Y(195)); ctx.stroke()
-          ctx.beginPath(); ctx.moveTo(X(180), Y(240)); ctx.quadraticCurveTo(X(205), Y(220), X(220), Y(200)); ctx.stroke()
-
-          // 树冠
-          const crownGrad = ctx.createRadialGradient(X(180), Y(150), 10, X(180), Y(150), 120 * sx)
-          crownGrad.addColorStop(0, 'rgba(167,139,250,0.5)')
-          crownGrad.addColorStop(1, 'rgba(59,7,100,0.2)')
-          ctx.beginPath()
-          ctx.ellipse(X(180), Y(150), 120 * sx, 95 * sy, 0, 0, Math.PI * 2)
-          ctx.fillStyle = crownGrad
-          ctx.fill()
-
-          // 果实
-          const slots = this.data.fruitSlots || []
-          slots.forEach((slot, i) => {
-            const cx = X(slot.x)
-            const cy = Y(slot.y)
-            const r = 24 * sx
-            if (slot.code) {
-              const colors = this.FRUIT_SLOT_CONFIG[i].colors
-              const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r)
-              g.addColorStop(0, colors[0])
-              g.addColorStop(0.5, colors[1])
-              g.addColorStop(1, colors[2])
-              ctx.beginPath()
-              ctx.arc(cx, cy, r, 0, Math.PI * 2)
-              ctx.fillStyle = g
-              ctx.fill()
-              ctx.font = `${20 * sx}px sans-serif`
-              ctx.textAlign = 'center'
-              ctx.textBaseline = 'middle'
-              ctx.fillText(slot.icon, cx, cy)
-            } else {
-              ctx.beginPath()
-              ctx.arc(cx, cy, r, 0, Math.PI * 2)
-              ctx.fillStyle = 'rgba(255,255,255,0.06)'
-              ctx.fill()
-              ctx.strokeStyle = 'rgba(167,139,250,0.3)'
-              ctx.setLineDash([4, 4])
-              ctx.stroke()
-              ctx.setLineDash([])
-              ctx.globalAlpha = 0.4
-              ctx.font = `${16 * sx}px sans-serif`
-              ctx.fillText('🔒', cx, cy)
-              ctx.globalAlpha = 1
-            }
-          })
-
-          // 底部数据
-          const statY = treeY + treeH + 30
-          ctx.fillStyle = '#c4b5fd'
-          ctx.font = '13px sans-serif'
-          ctx.textAlign = 'left'
-          ctx.fillText(`🏆 已挂上 ${this.data.pinnedFruits.length} 颗果实`, 40, statY)
 
           // 三列数据
           const cols = [
@@ -760,23 +662,21 @@ Page({
             { label: '部门排名', value: this.data.rankText, color: '#a78bfa' },
             { label: '完成率', value: `${this.data.completionRate || 0}%`, color: '#32d583' }
           ]
-          const colW = (W - 80) / 3
+          const colW = (W - 72) / 3
           cols.forEach((col, i) => {
-            const cx = 40 + colW * (i + 0.5)
+            const cx = 36 + colW * (i + 0.5)
             ctx.fillStyle = col.color
-            ctx.font = 'bold 22px sans-serif'
-            ctx.textAlign = 'center'
-            ctx.fillText(col.value, cx, statY + 40)
+            ctx.font = '700 20px sans-serif'
+            ctx.fillText(col.value, cx, statTop + 30)
             ctx.fillStyle = 'rgba(255,255,255,0.5)'
             ctx.font = '11px sans-serif'
-            ctx.fillText(col.label, cx, statY + 58)
+            ctx.fillText(col.label, cx, statTop + 50)
           })
 
           // 底部 slogan
           ctx.fillStyle = 'rgba(255,255,255,0.4)'
           ctx.font = '11px sans-serif'
-          ctx.textAlign = 'center'
-          ctx.fillText('来「我值一点」，一起种出属于你的成就树 🌳', W / 2, H - 30)
+          ctx.fillText('来「我值一点」，一起种出属于你的成就树', W / 2, H - 12)
 
           // 转图片
           wx.canvasToTempFilePath({
@@ -790,6 +690,8 @@ Page({
 
   closeShareModal() {
     this.setData({ showShareModal: false })
+    // 关闭弹窗后恢复树的动画循环
+    if (this.data.treeExpanded) this.drawTree()
   },
 
   // 保存海报到相册（用户可拿去发朋友圈）
@@ -921,9 +823,12 @@ Page({
 
   /**
    * 签到按钮点击事件（V10）
+   * 【性能优化】签到成功后手动失效相关缓存，保证下次切 Tab 拿到最新数据
    */
   handleSignIn() {
     const { expApi } = require('../../services/api')
+    // 获取全局缓存实例（签到成功后要失效相关缓存）
+    const cache = getApp().globalData.cache
     this.setData({ signingIn: true })
     expApi.signIn()
       .then(data => {
@@ -933,6 +838,11 @@ Page({
           icon: 'success',
           duration: 1500
         })
+        // ===== 签到成功：失效相关缓存 =====
+        cache.invalidate('exp:getSignInCalendar')  // 失效签到日历
+        cache.invalidate('auth:getStats')           // 失效统计（签到天数/经验/等级可能更新）
+        cache.invalidate('catalog:getProgress')     // 失效图鉴进度（可能解锁连续签到成就）
+        cache.invalidate('medals:listMedals')       // 失效勋章列表（可能解锁新勋章）
         // 更新签到状态
         this.setData({
           signedToday: true,

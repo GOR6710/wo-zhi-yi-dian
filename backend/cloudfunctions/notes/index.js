@@ -4,6 +4,58 @@ const db = cloud.database()
 const _ = db.command
 const growth = require('./growth-rules') // 成长值计算规则（可配置，见 growth-rules.js）
 
+// ============ V1.2 附件文件ID校验（与 tasks 云函数对齐，防止伪造字符串入库）============
+const NOTE_IMAGE_WHITELIST = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic']
+const NOTE_AUDIO_WHITELIST = ['mp3', 'm4a', 'aac', 'wav', 'amr']
+const NOTE_FILE_MAX_SINGLE = 20 * 1024 * 1024
+const NOTE_FILE_ID_REGEX = /^cloud:\/\/[A-Za-z0-9._-]+\/[A-Za-z0-9._\-\/%?=&]+$/
+
+function noteSafeExt(nameOrPath) {
+  const clean = String(nameOrPath || '').split('?')[0].split('#')[0]
+  const dot = clean.lastIndexOf('.')
+  if (dot < 0 || dot === clean.length - 1) return ''
+  const ext = clean.slice(dot + 1).toLowerCase()
+  return /^[a-z0-9]{1,8}$/.test(ext) ? ext : ''
+}
+
+/**
+ * notes 云函数专用附件校验（轻量版：只校验 images + audio，不校验文档
+ * @param {Object} p
+ * @param {string[]} p.images   图片 fileID 数组
+ * @param {string}   p.audio    音频 fileID（单值
+ * @param {number}   p.audioSize 音频大小（字节，前端可选回传
+ * @returns {{ok:boolean,errors:string[],cleaned:{images:string[],audio:string}}}
+ */
+async function validateNoteAttachments({ images = [], audio = '', audioSize = 0 }) {
+  const errors = []
+  const cleaned = { images: [], audio: '' }
+
+  if (Array.isArray(images)) {
+    for (const raw of images.slice(0, 9)) {
+      if (typeof raw !== 'string' || !raw) continue
+      const ext = noteSafeExt(raw)
+      if (!ext || NOTE_IMAGE_WHITELIST.indexOf(ext) === -1) { errors.push('笔记图片格式不支持'); continue }
+      if (!NOTE_FILE_ID_REGEX.test(raw)) { errors.push('非法的笔记图片标识'); continue }
+      cleaned.images.push(raw)
+    }
+  }
+
+  if (typeof audio === 'string' && audio) {
+    const ext = noteSafeExt(audio)
+    if (!ext || NOTE_AUDIO_WHITELIST.indexOf(ext) === -1) {
+      errors.push('笔记音频格式不支持')
+    } else if (!NOTE_FILE_ID_REGEX.test(audio)) {
+      errors.push('非法的笔记音频标识')
+    } else if (Number(audioSize) > NOTE_FILE_MAX_SINGLE) {
+      errors.push('音频超过 20MB')
+    } else {
+      cleaned.audio = audio
+    }
+  }
+
+  return { ok: errors.length === 0, errors, cleaned }
+}
+
 /**
  * notes 云函数 - 学习笔记（V0.1.0）
  *
@@ -121,9 +173,21 @@ async function createNote(user, event) {
   // 否则下方 content.trim() 会抛 TypeError，客户端只会看到一句晦涩的报错
   const content = typeof event.content === 'string' ? event.content : String(event.content || '')
 
+  // ============ V1.2 附件校验（images/audio 白名单 + fileID 格式正则 ============
+  const attach = await validateNoteAttachments({
+    images: images || [],
+    audio:  audio  || '',
+    audioSize: Number(event.audioSize) || 0
+  })
+  if (!attach.ok) {
+    return { code: -1, message: attach.errors.join('；') }
+  }
+  const cleanImages = attach.cleaned.images
+  const cleanAudio  = attach.cleaned.audio
+
   if (!content.trim()) {
-    if (!Array.isArray(images) || images.length === 0) {
-      if (!audio) {
+    if (cleanImages.length === 0) {
+      if (!cleanAudio) {
         return { code: -1, message: '笔记内容不能为空' }
       }
     }
@@ -131,7 +195,8 @@ async function createNote(user, event) {
   if (content.trim().length > 2000) {
     return { code: -1, message: '笔记内容不能超过 2000 字' }
   }
-  if (!Array.isArray(images) || images.length > 9) {
+  //（前端硬顶 3 张，后端 9 张兜底与旧代码保持一致）
+  if (cleanImages.length > 9) {
     return { code: -1, message: '图片最多 9 张' }
   }
 
@@ -175,8 +240,8 @@ async function createNote(user, event) {
     task_id: taskId || '',
     task_title: taskTitle,
     content: content.trim(),
-    images: images.filter(img => typeof img === 'string' && img).slice(0, 9),
-    audio: audio,
+    images: cleanImages,   // —— V1.2 使用校验后的纯净数组
+    audio:  cleanAudio,    // —— V1.2 使用校验后的纯净值
     likes: 0,
     liked_by: [],
     comments: [],

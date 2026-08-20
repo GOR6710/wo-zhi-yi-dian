@@ -1,7 +1,8 @@
 {
   "usingComponents": {
     "note-card": "/components/note-card/note-card",
-    "custom-tab-bar": "/custom-tab-bar/index"
+    "custom-tab-bar": "/custom-tab-bar/index",
+    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi"
   },
   "navigationBarTitleText": "值圈",
   "enablePullDownRefresh": true,

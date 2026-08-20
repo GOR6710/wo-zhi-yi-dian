@@ -212,21 +212,17 @@
       </button>
       <view class="form-content" wx:if="{{showCheckinForm && !checkedInToday}}">
 
-        <!-- 拍照上传：图片必传 -->
+        <!-- 拍照上传：图片必传（使用 file-uploader 新组件：仅图片，3 张上限） -->
         <block wx:if="{{checkinMethod === 'photo'}}">
-          <view class="image-upload">
-            <button class="btn-upload" bindtap="chooseImage">📷 选择照片<text class="checkin-required">必传</text></button>
-            <view class="preview-images">
-              <image
-                wx:for="{{checkinImages}}"
-                wx:for-item="img"
-                wx:key="*this"
-                src="{{img}}"
-                mode="aspectFill"
-                class="preview-img"
-              ></image>
-            </view>
-          </view>
+          <file-uploader
+            id="checkinPhotoUploader"
+            scene="pvp"
+            maxImages="{{3}}"
+            maxDocuments="{{0}}"
+            required="{{true}}"
+            bind:change="onCheckinUploaderChange"
+            bind:error="onCheckinUploaderError"
+          />
           <textarea
             class="checkin-input"
             placeholder="补充说明（可选）"
@@ -259,24 +255,24 @@
           ></textarea>
         </block>
 
-        <!-- 文字记录：文字或文件至少一项 -->
+        <!-- 文字记录：文字或文件至少一项（使用 file-uploader 新组件：图3 + 文档1，灵活组合） -->
         <block wx:elif="{{checkinMethod === 'note'}}">
           <textarea
             class="checkin-input"
-            placeholder="请输入打卡内容"
+            placeholder="请输入打卡内容（没有内容也可上传文件）"
             value="{{checkinContent}}"
             bindinput="onCheckinContentInput"
             maxlength="500"
           ></textarea>
-          <view class="file-box" wx:if="{{checkinFile}}">
-            <view class="file-icon">📎</view>
-            <view class="file-info">
-              <view class="file-name">{{checkinFile.name}}</view>
-              <view class="file-size">{{checkinFile.sizeText}}</view>
-            </view>
-            <view class="file-clear" bindtap="clearCheckinFile">✕</view>
-          </view>
-          <button class="btn-upload" wx:else bindtap="chooseCheckinFile">📎 上传文件（≤10MB）</button>
+          <file-uploader
+            id="checkinNoteUploader"
+            scene="checkin-note"
+            maxImages="{{3}}"
+            maxDocuments="{{1}}"
+            required="{{false}}"
+            bind:change="onCheckinUploaderChange"
+            bind:error="onCheckinUploaderError"
+          />
         </block>
 
         <button class="btn-submit" bindtap="submitCheckin">提交打卡</button>
@@ -314,6 +310,34 @@
           data-index="{{index}}"
           data-seq="{{item.sequence}}"
         ></image>
+      </view>
+
+      <!-- 提交历史的文档附件展示（V1.2 新增，复用打卡记录 file-box 卡片样式 -->
+      <view class="submission-files" wx:if="{{item.files && item.files.length > 0}}">
+        <view class="submission-files-label text-secondary">文档附件（{{item.files.length}}）</view>
+        <view
+          class="file-box"
+          wx:for="{{item.files}}"
+          wx:for-item="file"
+          wx:key="fileID"
+          style="margin: 10rpx 0;"
+        >
+          <view class="file-icon">
+            <text wx:if="{{file.ext === 'pdf' || (file.name && file.name.toLowerCase().indexOf('.pdf') > -1)}}">📕</text>
+            <text wx:elif="{{file.name && (file.name.toLowerCase().indexOf('.doc') > -1)}}">📘</text>
+            <text wx:elif="{{file.name && (file.name.toLowerCase().indexOf('.xls') > -1 || file.name.toLowerCase().indexOf('.csv') > -1)}}">📗</text>
+            <text wx:elif="{{file.name && file.name.toLowerCase().indexOf('.ppt') > -1}}">📙</text>
+            <text wx:elif="{{file.name && (file.name.toLowerCase().indexOf('.zip') > -1 || file.name.toLowerCase().indexOf('.rar') > -1 || file.name.toLowerCase().indexOf('.7z') > -1)}}">🗜️</text>
+            <text wx:else>📄</text>
+          </view>
+          <view class="file-info">
+            <view class="file-name">{{file.name}}</view>
+            <view class="file-size">
+              {{file.sizeText}}
+            </view>
+          </view>
+          <view class="file-open" data-fileid="{{file.fileID}}" bindtap="openCheckinFile">打开</view>
+        </view>
       </view>
 
       <view class="reject-box" wx:if="{{item.status === 'rejected'}}">

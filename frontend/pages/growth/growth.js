@@ -5,7 +5,8 @@ const { authApi, expApi, taskApi, notesApi, zhiScoreApi, reportApi } = require('
 const { timeAgo } = require('../../utils/format')
 const {
   getStageByScore, scoreToGrade, buildRadarScores,
-  RADAR_DIMENSIONS, MEDALS, withUnlockState
+  RADAR_DIMENSIONS, MEDALS, withUnlockState,
+  ZHI_SCORE_STAGES, getZhiStage, buildZhiRail
 } = require('../../config/growth')
 
 // 我的任务卡片视图模型：按任务类型（结果认证/时间打卡）与打卡方式生成主按钮
@@ -57,10 +58,14 @@ Page({
     // 成长轨迹：成就树 8 阶段皮肤（借鉴原型「8 阶段皮肤」）
     growthStages: ['种子', '幼苗', '小树', '青树', '繁花', '金叶', '星辉', '万象'],
     // 值分（胜任评估，周更）
-    zhiScore: 100,
-    zhiLevelName: '萌芽',
-    zhiLdm: 0.85,
+    zhiScore: 30,          // 新用户初始值分（新种期起点，依据《调和》文档"新种·注册即得"）
+    zhiLevelName: '新种',
+    zhiLdm: 0.75,
     zhiPointsBonus: 1.0,
+    // 成长轨迹 6 段位（值分驱动，决定成就树本体形态）
+    zhiStage: getZhiStage(30),   // 当前段位进度详情 {name,form,progress,toNext,nextName}
+    zhiRail: buildZhiRail(30),   // 6 节点轨道 {index,name,key,min,state}
+    zhiSeedPhase: true,          // 是否处于新种孵化期（加速成长）
     radarAvgGrade: 'C',
     // 本周值分柱状图
     weekExp: [],
@@ -110,31 +115,48 @@ Page({
     const wasGuest = this.data.isGuest
     this.setData({ isGuest: !loggedIn })
     if (loggedIn) {
-      // 笔记发布页回跳（notesDirty）或任务认领/提交后回跳（tasksDirty）时强制刷新
+      // ===== 【性能优化】场景化刷新判断 =====
+      const cache = getApp().globalData.cache
       const notesDirty = wx.getStorageSync('notesDirty')
       const tasksDirty = wx.getStorageSync('tasksDirty')
-      if (notesDirty) wx.removeStorageSync('notesDirty')
-      if (tasksDirty) wx.removeStorageSync('tasksDirty')
-      if (notesDirty || tasksDirty) {
-        this.refreshData(true)
+
+      if (notesDirty) {
+        // 场景 A：笔记发布/删除后回跳 → 只失效笔记相关缓存
+        wx.removeStorageSync('notesDirty')
+        cache.invalidate('notes:listMine')
+        // 统计数据（noteCount 字段）可能也变了，但 getStats TTL 只有 60s，先不强制失效
+        this.refreshData(false)
+      } else if (tasksDirty) {
+        // 场景 B：任务认领/提交后回跳 → 只失效任务类缓存
+        wx.removeStorageSync('tasksDirty')
+        cache.invalidate('tasks:*')
+        cache.invalidate('catalog:getProgress')
+        this.refreshData(false)
       } else {
-        this.refreshData()
+        // 场景 C：从其他 Tab 切回或首次进入 → 常规刷新
+        this.refreshData(false)
       }
     } else if (!loggedIn && !wasGuest) {
       this.setData({ notes: [], myTasksActive: [], myTasksDone: [], weekExp: [], totalExp: 0 })
     }
   },
 
-  // 加载签到状态
+  /**
+   * 加载签到状态
+   * 【性能优化】接入全局缓存 exp:getSignInCalendar（TTL 60 秒）
+   *   4 个 Tab 页都调用了此接口，缓存后只在第一个 Tab 发 1 次云函数请求
+   */
   loadSignInData() {
-    expApi.getSignInCalendar()
+    // 获取全局缓存实例
+    const cache = getApp().globalData.cache
+    cache.fetch('exp:getSignInCalendar', function () { return expApi.getSignInCalendar() })
       .then(res => {
         if (res) {
           this.setData({
             signedToday: res.signedToday || false
           })
         }
-      })
+      }.bind(this))
       .catch(err => {
         console.warn('[loadSignInData] skip:', err.message || err)
       })
@@ -146,38 +168,50 @@ Page({
     if (!force && !stale) return Promise.resolve()
 
     this.setData({ loading: true })
-    this.loadSignInData() // 添加加载签到状态
+    this.loadSignInData() // 添加加载签到状态（走缓存）
 
+    // 获取全局缓存实例
+    const cache = getApp().globalData.cache
+
+    // ===== 【性能优化】6 个接口全接入 cache.fetch =====
+    // 每个接口都加在途去重 + TTL，跨 Tab 复用缓存
     // 核心：用户统计（雷达 + 阶段 + 勋章）
-    const statsP = authApi.getStats().catch(err => {
-      console.error('[growth] getStats error:', err)
-      return null
-    })
-    // 本周值分（热力图近 7 天）
-    const heatmapP = expApi.getHeatmap(new Date().getFullYear()).catch(err => {
-      console.warn('[growth] getHeatmap skip:', err.message || err)
-      return null
-    })
-    // 我已认领的任务（快捷提交区 + 笔记任务标题映射）
-    const claimedP = taskApi.listClaimed().catch(err => {
-      console.warn('[growth] listClaimed skip:', err.message || err)
-      return []
-    })
-    // 值分（胜任评估，周更；失败不阻塞页面）
-    const zhiP = zhiScoreApi.getZhiScore().catch(err => {
-      console.warn('[growth] getZhiScore skip:', err.message || err)
-      return null
-    })
-    // 学习笔记（第 1 页，支持加载更多）
-    const notesP = notesApi.listMine(1, 5).catch(err => {
-      console.warn('[growth] listMine skip:', err.message || err)
-      return { list: [], total: 0 }
-    })
-    // 我的成长报告（v12 内联卡片，真实数据）
-    const reportP = reportApi.get('week').catch(err => {
-      console.warn('[growth] getReport skip:', err.message || err)
-      return null
-    })
+    const statsP = cache.fetch('auth:getStats', function () { return authApi.getStats() })
+      .catch(err => {
+        console.error('[growth] getStats error:', err)
+        return null
+      })
+    // 本周值分（热力图近 7 天）——年度热力图 TTL 5 分钟
+    const heatmapP = cache.fetch('exp:getHeatmap', function () { return expApi.getHeatmap(new Date().getFullYear()) })
+      .catch(err => {
+        console.warn('[growth] getHeatmap skip:', err.message || err)
+        return null
+      })
+    // 我已认领的任务（快捷提交区 + 笔记任务标题映射）——TTL 30 秒
+    const claimedP = cache.fetch('tasks:listClaimed', function () { return taskApi.listClaimed() })
+      .catch(err => {
+        console.warn('[growth] listClaimed skip:', err.message || err)
+        return []
+      })
+    // 值分（胜任评估，周更）——TTL 10 分钟
+    const zhiP = cache.fetch('zhiScore:getZhiScore', function () { return zhiScoreApi.getZhiScore() })
+      .catch(err => {
+        console.warn('[growth] getZhiScore skip:', err.message || err)
+        return null
+      })
+    // 学习笔记（第 1 页，支持加载更多）——TTL 30 秒
+    // 注意：成长页加载的是 1-5 条，启程任务用的是 1-1 条，缓存键要区分开
+    const notesP = cache.fetch('notes:listMine:page1:size5', function () { return notesApi.listMine(1, 5) })
+      .catch(err => {
+        console.warn('[growth] listMine skip:', err.message || err)
+        return { list: [], total: 0 }
+      })
+    // 我的成长报告（v12 内联卡片，真实数据）——周报 TTL 5 分钟
+    const reportP = cache.fetch('report:get:week', function () { return reportApi.get('week') })
+      .catch(err => {
+        console.warn('[growth] getReport skip:', err.message || err)
+        return null
+      })
 
     return Promise.all([statsP, heatmapP, claimedP, notesP, zhiP, reportP]).then(([stats, heatmap, claimed, notesRes, zhi, reportRes]) => {
       const update = { loadedAt: now, loading: false }
@@ -254,6 +288,11 @@ Page({
         update.zhiLevelName = zhi.data.levelName
         update.zhiLdm = zhi.data.ldm
         update.zhiPointsBonus = zhi.data.pointsBonus
+        // 成长轨迹 6 段位（值分驱动，决定成就树本体形态）
+        const stages = (zhi.data.stages && zhi.data.stages.length === 6) ? zhi.data.stages : ZHI_SCORE_STAGES
+        update.zhiStage = zhi.data.stage || getZhiStage(zhi.data.zhiScore)
+        update.zhiRail = buildZhiRail(zhi.data.zhiScore, zhi.data.level, stages)
+        update.zhiSeedPhase = !!zhi.data.seedPhase
       }
 
       // ---- 我的成长报告（v12 内联卡片） ----
@@ -521,7 +560,11 @@ Page({
         if (!res.confirm) return
         notesApi.delete(id).then(() => {
           wx.showToast({ title: '已删除', icon: 'success' })
-          this.refreshData(true)
+          // ===== 【性能优化】删除笔记后只失效笔记缓存，不用全量 force=true =====
+          const cache = getApp().globalData.cache
+          cache.invalidate(/^notes:listMine/) // 正则：所有 notes:listMine 前缀的缓存键都失效（含 :page1:size5 等）
+          cache.invalidate('auth:getStats')   // 成就统计里有 noteCount
+          this.refreshData(false)
         }).catch(err => {
           wx.showToast({ title: (err && err.message) || '删除失败', icon: 'none' })
         })
@@ -597,8 +640,11 @@ Page({
 
   /**
    * 签到按钮点击事件（V10）
+   * 【性能优化】签到成功后手动失效相关缓存，保证下次切 Tab 能拿到最新数据
    */
   handleSignIn() {
+    // 获取全局缓存实例（签到成功后要失效相关缓存）
+    const cache = getApp().globalData.cache
     this.setData({ signingIn: true })
     expApi.signIn()
       .then(res => {
@@ -607,11 +653,16 @@ Page({
           title: '签到成功',
           icon: 'success'
         })
+        // ===== 签到成功：失效相关缓存 =====
+        cache.invalidate('exp:getSignInCalendar')  // 失效签到日历
+        cache.invalidate('auth:getStats')           // 失效统计（签到天数/经验值可能更新）
+        cache.invalidate('catalog:getProgress')     // 失效图鉴进度（可能解锁连续签到成就）
         this.setData({
           signedToday: true,
           signingIn: false
         })
-        this.refreshData()
+        // 非强制刷新（统计类会从新的缓存开始重新加载，其他接口复用已有缓存）
+        this.refreshData(false)
       })
       .catch(err => {
         console.error('[handleSignIn] error:', err)

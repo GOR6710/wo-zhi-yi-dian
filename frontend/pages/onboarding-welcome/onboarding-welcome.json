@@ -2,5 +2,8 @@
   "navigationBarTitleText": "欢迎",
   "navigationBarBackgroundColor": "#F6F4FC",
   "navigationBarTextStyle": "black",
-  "backgroundColor": "#F6F4FC"
+  "backgroundColor": "#F6F4FC",
+  "usingComponents": {
+    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi"
+  }
 }

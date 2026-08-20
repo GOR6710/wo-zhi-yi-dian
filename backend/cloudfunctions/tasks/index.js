@@ -20,6 +20,116 @@ const https = require('https') // 腾讯地图逆地址解析（可选，依赖 
  *   - listPending:  获取待认证任务（leader）
  */
 
+// ============ V1.2 附件统一校验工具（与前端 FILE_TYPE_CONFIG 严格对齐）============
+// 解决：伪造 fileID 入库、类型不匹配、单文件过大、总体积失控的问题
+// 设计：只依赖 cloud.getFileInfo（批量查询）+ 正则 + 白名单，无外部依赖
+
+const ATTACHMENT_WHITELIST = {
+  image: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic'],
+  document: ['doc', 'docx', 'pdf', 'xls', 'xlsx', 'csv', 'ppt', 'pptx', 'txt', 'md', 'zip', 'rar', '7z'],
+  audio: ['mp3', 'm4a', 'aac', 'wav', 'amr']
+}
+// 单文件硬上限：10MB
+const ATTACHMENT_MAX_SINGLE = 10 * 1024 * 1024
+// 单次提交总体积硬顶：25MB（task-submit 场景；打卡场景覆盖为 20MB）
+const ATTACHMENT_MAX_TOTAL_DEFAULT = 25 * 1024 * 1024
+// CloudBase fileID 正则：cloud://<env>.<hash>/<path>
+const FILE_ID_REGEX = /^cloud:\/\/[A-Za-z0-9._-]+\/[A-Za-z0-9._\-\/%?=&]+$/
+
+/**
+ * 从任意字符串中安全提取扩展名（白名单正则），失败返回空串
+ * @param {string} nameOrPath 文件名 / 路径 / fileID
+ * @returns {string} 小写扩展名 / ''
+ */
+function safeExt(nameOrPath) {
+  const clean = String(nameOrPath || '').split('?')[0].split('#')[0]
+  const dot = clean.lastIndexOf('.')
+  if (dot < 0 || dot === clean.length - 1) return ''
+  const ext = clean.slice(dot + 1).toLowerCase()
+  return /^[a-z0-9]{1,8}$/.test(ext) ? ext : ''
+}
+
+/**
+ * 统一校验附件
+ * @param {Object} p
+ * @param {string[]} p.images 图片 fileID 数组
+ * @param {Array<{name:string,fileID:string,size:number}>} p.files 文档数组
+ * @param {Object} p.opts
+ * @param {number} p.opts.maxImages        图片上限
+ * @param {number} p.opts.maxFiles         文档上限
+ * @param {number} p.opts.totalSizeLimit   总体积上限（字节）
+ * @param {boolean} p.opts.checkExists     是否调用 cloud.getFileInfo 二次验证真实性（建议生产 true，开发环境可关闭省 QPS
+ * @returns {{ok:boolean,errors:string[],cleaned:{images:string[],files:{name:string,fileID:string,size:number}[]},totalSize:number}}
+ */
+async function validateAttachments({ images = [], files = [], opts = {} }) {
+  const {
+    maxImages = 3,
+    maxFiles = 2,
+    totalSizeLimit = ATTACHMENT_MAX_TOTAL_DEFAULT,
+    checkExists = true
+  } = opts
+
+  const errors = []
+  const cleaned = { images: [], files: [] }
+  let totalSize = 0
+
+  // —— 1. 图片数组校验（纯字符串数组，类型白名单，fileID 格式正则
+  if (!Array.isArray(images)) images = []
+  for (const raw of images.slice(0, maxImages)) {
+    if (typeof raw !== 'string' || !raw) continue
+    const ext = safeExt(raw)
+    if (!ext || ATTACHMENT_WHITELIST.image.indexOf(ext) === -1) {
+      errors.push(`图片格式不支持：.${ext || '未知'}`)
+      continue
+    }
+    if (!FILE_ID_REGEX.test(raw)) { errors.push(`非法图片标识：${raw.slice(0, 24)}`); continue }
+    cleaned.images.push(raw)
+  }
+
+  // —— 2. 文档数组校验（{name,fileID,size} 三元组，白名单，大小 ≤10MB
+  if (!Array.isArray(files)) files = []
+  for (const raw of files.slice(0, maxFiles)) {
+    if (!raw || typeof raw !== 'object') continue
+    const name = String(raw.name || '').slice(0, 100).trim() || '未命名'
+    const fileID = String(raw.fileID || '')
+    const size = Number(raw.size) || 0
+    const ext = safeExt(name) || safeExt(fileID)
+    if (!ext || ATTACHMENT_WHITELIST.document.indexOf(ext) === -1) {
+      errors.push(`文档格式不支持：${name}`)
+      continue
+    }
+    if (!FILE_ID_REGEX.test(fileID)) { errors.push(`非法文档标识：${name}`); continue }
+    if (size > ATTACHMENT_MAX_SINGLE) { errors.push(`${name} 超过 10MB`); continue }
+    if (size < 0) continue
+    totalSize += size
+    cleaned.files.push({ name, fileID, size })
+  }
+
+  // —— 3. 总体积上限（防止大量小文件堆积过大
+  if (totalSize > totalSizeLimit) {
+    errors.push(`附件总体积超过 ${Math.round(totalSizeLimit / 1024 / 1024)}MB`)
+  }
+
+  // —— 4. 可选：cloud.getFileInfo 验证 fileID 真实存在（避免伪造字符串入库
+  if (checkExists) {
+    const allFileIDs = [...cleaned.images, ...cleaned.files.map(f => f.fileID)]
+    if (allFileIDs.length > 0) {
+      try {
+        const info = await cloud.getFileInfo({ fileList: allFileIDs })
+        const got = new Set((info.fileList || []).map(x => x.fileID))
+        for (const fid of allFileIDs) {
+          if (!got.has(fid)) errors.push('文件不存在或已过期，请重新上传')
+        }
+      } catch (e) {
+        // getFileInfo 失败（权限/网络/QPS 超限）不阻断主流程，记日志即可
+        console.error('[validateAttachments] getFileInfo fail:', e && e.errMsg ? e.errMsg : e)
+      }
+    }
+  }
+
+  return { ok: errors.length === 0, errors, cleaned, totalSize }
+}
+
 // 任务状态枚举
 const TASK_STATUS = {
   OPEN: 'open',           // 开放认领
@@ -671,13 +781,29 @@ async function unclaimTask(user, event) {
 // ========== 提交完成凭证（V0.0.2 支持多次提交） ==========
 
 async function submitTask(user, event) {
-  const { taskId, content, images } = event
+  const { taskId, content, images, files } = event
   if (!taskId) {
     return { code: -1, message: '缺少 taskId' }
   }
   if (!content || !content.trim()) {
     return { code: -1, message: '提交说明不能为空' }
   }
+
+  // ============ V1.2 附件双重校验（前端 + 后端，防止绕过前端伪造请求 ============
+  const attach = await validateAttachments({
+    images: images || [],
+    files:  files  || [],
+    opts: { maxImages: 3, maxFiles: 2, totalSizeLimit: 25 * 1024 * 1024 }
+  })
+  if (!attach.ok) {
+    return { code: -1, message: attach.errors.join('；') }
+  }
+  // 至少要有 1 个附件（图片 or 文档）——必传
+  if (attach.cleaned.images.length + attach.cleaned.files.length === 0) {
+    return { code: -1, message: '请至少上传一份凭证（图片或文档）' }
+  }
+  const imgList = attach.cleaned.images
+  const fileList = attach.cleaned.files
 
   const { data: task } = await db.collection('tasks').doc(taskId).get()
     .catch(() => ({ data: null }))
@@ -700,15 +826,13 @@ async function submitTask(user, event) {
     return { code: -1, message: '任务当前状态不可提交' }
   }
 
-  const imgList = Array.isArray(images) ? images.slice(0, 3) : []
-
   // 计算本次是第几次提交
   const { total: existingCount } = await db.collection('task_submissions')
     .where({ task_id: taskId })
     .count()
   const sequence = existingCount + 1
 
-  // 创建提交记录
+  // 创建提交记录（V1.2 新增 files 字段入库，与打卡记录结构对齐
   const { _id: submissionId } = await db.collection('task_submissions').add({
     data: {
       task_id: taskId,
@@ -718,6 +842,8 @@ async function submitTask(user, event) {
       submitter_avatar: user.avatar || '',
       content: content.trim(),
       images: imgList,
+      files: fileList,   // —— V1.2 新增：文档列表 [{name,fileID,size}]
+      total_attachment_size: attach.totalSize, // 总体积记录，未来可按用户做配额
       sequence,
       status: 'pending',
       reject_reason: '',
@@ -1207,6 +1333,8 @@ function formatSubmission(sub) {
     sequence: sub.sequence || 1,
     content: sub.content,
     images: sub.images || [],
+    files:  sub.files  || [],   // —— V1.2 新增：文档附件列表
+    totalAttachmentSize: sub.total_attachment_size || 0,
     status: sub.status || 'pending',
     rejectReason: sub.reject_reason || '',
     rejectedAt: sub.rejected_at || null,
@@ -1285,7 +1413,17 @@ async function createCheckinRecord(user, event) {
 
   // 清洗入参
   const contentText = (content || '').trim()
-  const imgList = Array.isArray(images) ? images.filter(s => typeof s === 'string' && s).slice(0, 3) : []
+  // —— V1.2 用统一 validateAttachments 替代原来写死的 filter/slice，加强类型/大小/fileID 真实性
+  const attach = await validateAttachments({
+    images: images || [],
+    files:  files  || [],
+    opts: { maxImages: 3, maxFiles: 2, totalSizeLimit: 20 * 1024 * 1024 }
+  })
+  if (!attach.ok) {
+    return { code: -1, message: attach.errors.join('；') }
+  }
+  const imgList = attach.cleaned.images
+  const fileList = attach.cleaned.files
   let locationData = null
   if (location && Number.isFinite(Number(location.latitude)) && Number.isFinite(Number(location.longitude))
     && Math.abs(Number(location.latitude)) <= 90 && Math.abs(Number(location.longitude)) <= 180) {
@@ -1306,10 +1444,8 @@ async function createCheckinRecord(user, event) {
     }
   }
 
-  const fileList = (Array.isArray(files) ? files : [])
-    .filter(f => f && f.fileID)
-    .slice(0, 1)
-    .map(f => ({ name: String(f.name || '').slice(0, 100), fileID: String(f.fileID), size: Number(f.size) || 0 }))
+  // 创建打卡记录时也记录总体积（配额监控用
+  const recordAttachSize = attach.totalSize
 
   // 按任务配置的打卡方式做服务端校验
   const checkinMethod = (task.checkin_config || {}).checkinMethod || 'photo'
@@ -1348,6 +1484,7 @@ async function createCheckinRecord(user, event) {
     images: imgList,
     location: locationData,
     files: fileList,
+    total_attachment_size: recordAttachSize, // V1.2 新增：附件总体积
     checkin_date: today,
     checkin_time: beijingNow.toISOString().slice(11, 16),
     status: 'pending',

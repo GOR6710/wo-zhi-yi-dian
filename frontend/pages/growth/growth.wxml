@@ -38,6 +38,34 @@
     <view class="zhi-card-badge">胜任评估 · 每周一更新</view>
   </view>
 
+  <!-- 成长轨迹 · 值分段位（6 阶，值分驱动，决定成就树本体形态） -->
+  <view class="zhi-rail-card">
+    <view class="zhi-rail-title">🌿 成长轨迹 · 值分段位</view>
+    <view class="zhi-rail-sub">{{zhiStage.form}} · 当前 {{zhiScore}} 值分</view>
+    <scroll-view scroll-x class="zhi-rail-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="zhi-rail-track">
+        <view
+          wx:for="{{zhiRail}}"
+          wx:key="index"
+          class="zhi-rail-node zhi-rail-node--{{item.state}}"
+        >
+          <view class="zhi-rail-dot">{{item.index}}</view>
+          <view class="zhi-rail-name">{{item.name}}</view>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="zhi-rail-progress">
+      <view class="zhi-rail-progress-bar">
+        <view class="zhi-rail-progress-fill" style="width: {{zhiStage.progress}}%;"></view>
+      </view>
+      <view class="zhi-rail-progress-text">
+        <block wx:if="{{zhiStage.nextName}}">距「{{zhiStage.nextName}}」还差 <text class="zhi-rail-progress-num">{{zhiStage.toNext}}</text> 分</block>
+        <block wx:else>已达最高段位「参天」🌳</block>
+      </view>
+    </view>
+    <view class="zhi-rail-seed" wx:if="{{zhiSeedPhase}}">🌱 新种孵化期：按成长活跃度加速成长，约 1–3 个月破土萌芽</view>
+  </view>
+
   <!-- 成长轨迹 · 成就树 8 阶段皮肤（借鉴原型「8 阶段皮肤」） -->
   <view class="growth-track" wx:if="{{stageName}}">
     <view class="track-title">🌱 成长轨迹 · 成就树皮肤</view>

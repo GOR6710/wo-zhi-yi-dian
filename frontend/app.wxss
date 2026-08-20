@@ -62,10 +62,10 @@ page {
   --color-tag-pending-text: #B54708;
   --color-danger-bg: #FEF3F2;
 
-  /* 登录页渐变 — 鲜亮紫珊瑚渐变（减少纯橙，更有朝气） */
-  --color-login-gradient-start: #B095FF;
-  --color-login-gradient-mid: #FF9F7A;
-  --color-login-gradient-end: #6D4AFF;
+  /* 登录页渐变 — 品牌紫为主，由浅紫过渡到深紫，保证白字可读 */
+  --color-login-gradient-start: #8E73FF;
+  --color-login-gradient-mid: #6D4AFF;
+  --color-login-gradient-end: #4327C9;
 
   /* ========== 间距系统（8rpx 基准） ========== */
   --space-1: 4rpx;

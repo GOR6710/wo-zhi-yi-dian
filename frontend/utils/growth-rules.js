@@ -30,13 +30,14 @@ module.exports = {
     overdue: 1.0,
   },
 
-  // 值分等级 → 积分加成
+  // 值分「段位」→ 积分加成（与后端 growth-rules.js 6 段位保持一致）
   ZHI_SCORE_POINTS_BONUS: {
-    sprout: 1.0, // 萌芽 (<110)
-    root: 1.0,   // 扎根 (<125)
-    strong: 1.1, // 茁壮 (<150)
-    lush: 1.2,   // 繁茂 (<180)
-    sky: 1.3,    // 参天 (>=180)
+    seed:   1.0, // 新种 (0–99)
+    sprout: 1.0, // 萌芽 (100–139)
+    root:   1.0, // 扎根 (140–199)
+    strong: 1.1, // 茁壮 (200–299)
+    lush:   1.2, // 繁茂 (300–449)
+    sky:    1.3, // 参天 (450+)
   },
 
   getDifficultyKey(difficulty) {
@@ -46,10 +47,11 @@ module.exports = {
 
   getZhiScorePointsBonus(zhiScore) {
     const z = Number(zhiScore) || 0
-    if (z < 110) return this.ZHI_SCORE_POINTS_BONUS.sprout
-    if (z < 125) return this.ZHI_SCORE_POINTS_BONUS.root
-    if (z < 150) return this.ZHI_SCORE_POINTS_BONUS.strong
-    if (z < 180) return this.ZHI_SCORE_POINTS_BONUS.lush
+    if (z < 100) return this.ZHI_SCORE_POINTS_BONUS.seed
+    if (z < 140) return this.ZHI_SCORE_POINTS_BONUS.sprout
+    if (z < 200) return this.ZHI_SCORE_POINTS_BONUS.root
+    if (z < 300) return this.ZHI_SCORE_POINTS_BONUS.strong
+    if (z < 450) return this.ZHI_SCORE_POINTS_BONUS.lush
     return this.ZHI_SCORE_POINTS_BONUS.sky
   },
 
@@ -79,7 +81,7 @@ module.exports = {
    * @param {number} starLevel      任务星级 1–5
    * @param {number} difficultyInt  前端难度整数 1–4
    * @param {number} nodeCount     里程碑节点数（无里程碑按 1）
-   * @param {number} viewerZhiScore 发布者当前值分（默认 100 萌芽）
+   * @param {number} viewerZhiScore 发布者当前值分（默认 50 新种）
    * @returns {{perNodePts,perNodeExp,pts,exp,nodes,bonus}}
    */
   estimateTaskReward(starLevel, difficultyInt, nodeCount, viewerZhiScore) {

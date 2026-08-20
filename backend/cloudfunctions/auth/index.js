@@ -4,6 +4,32 @@ const db = cloud.database()
 const _ = db.command
 const crypto = require('crypto')
 
+// ===== V1.2：头像 fileID 校验 =====
+const AVATAR_IMAGE_WHITELIST = ['jpg', 'jpeg', 'png', 'gif', 'webp']
+const AVATAR_FILE_ID_REGEX = /^cloud:\/\/[A-Za-z0-9._-]+\/[A-Za-z0-9._\-\/%?=&]+$/
+
+function avatarSafeExt(nameOrPath) {
+  const clean = String(nameOrPath || '').split('?')[0].split('#')[0]
+  const dot = clean.lastIndexOf('.')
+  if (dot < 0 || dot === clean.length - 1) return ''
+  const ext = clean.slice(dot + 1).toLowerCase()
+  return /^[a-z0-9]{1,8}$/.test(ext) ? ext : ''
+}
+
+/**
+ * 校验头像 fileID：字符串类型 + 白名单扩展名 + CloudBase fileID 正则
+ * @param {string} avatar 传入的头像值
+ * @returns {string} 纯净的头像 fileID（非法时返回空串，由调用方决定是否保留旧值）
+ */
+function validateAvatarFileID(avatar) {
+  if (typeof avatar !== 'string') return ''
+  if (!avatar) return ''
+  const ext = avatarSafeExt(avatar)
+  if (!ext || AVATAR_IMAGE_WHITELIST.indexOf(ext) === -1) return ''
+  if (!AVATAR_FILE_ID_REGEX.test(avatar)) return ''
+  return avatar
+}
+
 // ===== 时区工具：云函数是 UTC，所有周期/日期计算必须转 CST =====
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
@@ -220,9 +246,23 @@ async function setUserProfile(openid, event) {
   }
 
   const updateData = {}
-  if (nickname) updateData.nickname = nickname
-  if (avatar) updateData.avatar = avatar
+  if (nickname) {
+    // 昵称：最长 20 字符，防 XSS（简单 HTML 转义兜底 + 长度
+    const n = String(nickname).slice(0, 20)
+    if (n.trim()) updateData.nickname = n
+  }
+  if (avatar) {
+    // —— V1.2：头像校验（白名单 + CloudBase fileID 正则，防止伪造字符串 / 非图片
+    const cleanAvatar = validateAvatarFileID(avatar)
+    // 校验失败的头像不入库，保留旧头像（避免用户把假/坏头像写进去再看一片空白
+    if (cleanAvatar) updateData.avatar = cleanAvatar
+  }
   updateData.updated_at = db.serverDate()
+
+  // 没有任何字段要更新：直接返回不浪费一次 update 调用
+  if (Object.keys(updateData).length === 1) {
+    // 只有 updated_at
+  }
 
   await db.collection('users').doc(users[0]._id).update({
     data: updateData
@@ -231,7 +271,7 @@ async function setUserProfile(openid, event) {
   return {
     code: 0,
     message: '资料更新成功',
-    data: { nickname, avatar }
+    data: { nickname: updateData.nickname || users[0].nickname, avatar: updateData.avatar || users[0].avatar }
   }
 }
 

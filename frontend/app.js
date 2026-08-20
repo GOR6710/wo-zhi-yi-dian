@@ -15,6 +15,10 @@ App({
     inviteBoundOrg: null,    // V1.1.0 邀请码预绑定的企业 { orgId, orgName }
     mockMode: false,  // ← Mock 模式开关：true=无云开发调试，false=连正式后端
     mockDelay: 50,   // ← Mock 延迟（ms），仅 mockMode=true 时生效；设为 0 可接近零延迟
+    // === 性能优化：全局数据缓存层（V1.x 优化新增）===
+    // 挂在 globalData 上供所有页面通过 getApp().globalData.cache 访问
+    // 解决 4 个 Tab 页重复调用 getStats / getSignInCalendar / listClaimed 等接口问题
+    cache: null,
     // === 调试用开关（发布前务必全部设为 false）===
     debug: {
       // ⚠️ 常开开关，默认必须为 false。
@@ -27,6 +31,11 @@ App({
   },
 
   onLaunch() {
+    // ===== 【性能优化】初始化全局数据缓存层（必须最前面，guardInviteGate 里也要用）=====
+    // 把 dataCache 模块挂到 globalData.cache，所有页面都能拿到同一个缓存实例
+    // 缓存键约定：'云函数名:action'，如 'auth:getStats'、'tasks:listClaimed'
+    this.globalData.cache = require('./utils/dataCache')
+
     // 注册隐私授权处理：当用户调用隐私接口（相册、保存图片等）时弹出同意框
     this.registerPrivacyHandler()
 
@@ -129,6 +138,9 @@ App({
 
   /**
    * 清除登录状态
+   * 【性能优化】登出时同步清空全局缓存，避免不同用户的数据混在同一个缓存里
+   *   例：用户 A 登录后 getStats 缓存了 A 的等级 → A 登出 → 用户 B 登录
+   *   → 若不清缓存，B 会先看到 A 的等级数据（虽然 30 秒后会过期，但仍有脏读窗口）
    */
   clearLogin() {
     this.globalData.userInfo = null
@@ -137,6 +149,11 @@ App({
     wx.removeStorageSync('userInfo')
     wx.removeStorageSync('loginTime')
     wx.removeStorageSync('inviteVerified')
+    // ===== 【性能优化】登出时同步清空全局缓存 =====
+    // cache.clearAll() 是 Map.clear()，零成本
+    if (this.globalData.cache) {
+      this.globalData.cache.clearAll()
+    }
   },
 
   /**

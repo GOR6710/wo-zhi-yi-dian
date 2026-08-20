@@ -2,5 +2,9 @@
   "navigationBarTitleText": "写笔记",
   "navigationBarBackgroundColor": "#6D4AFF",
   "navigationBarTextStyle": "white",
-  "backgroundColor": "#F6F4FC"
+  "backgroundColor": "#F6F4FC",
+  "usingComponents": {
+    "privacy-popup": "/components/privacy-popup/privacy-popup",
+    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi"
+  }
 }

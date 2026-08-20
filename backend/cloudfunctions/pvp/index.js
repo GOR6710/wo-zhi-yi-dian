@@ -3,6 +3,37 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
 
+// ============ V1.2 PvP 提交凭证图片校验（与 tasks 云函数对齐，防止伪造字符串入库）============
+const PVP_IMAGE_WHITELIST = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic']
+const PVP_FILE_ID_REGEX = /^cloud:\/\/[A-Za-z0-9._-]+\/[A-Za-z0-9._\-\/%?=&]+$/
+
+function pvpSafeExt(nameOrPath) {
+  const clean = String(nameOrPath || '').split('?')[0].split('#')[0]
+  const dot = clean.lastIndexOf('.')
+  if (dot < 0 || dot === clean.length - 1) return ''
+  const ext = clean.slice(dot + 1).toLowerCase()
+  return /^[a-z0-9]{1,8}$/.test(ext) ? ext : ''
+}
+
+/**
+ * 校验 PvP 提交的凭证图片（最多 3 张，白名单 + fileID 格式正则
+ * @param {string[]} images 提交的图片 fileID 数组
+ * @returns {{ok:boolean,errors:string[],cleaned:string[]}}
+ */
+async function validatePvpImages(images = []) {
+  const errors = []
+  const cleaned = []
+  if (!Array.isArray(images)) images = []
+  for (const raw of images.slice(0, 3)) {
+    if (typeof raw !== 'string' || !raw) continue
+    const ext = pvpSafeExt(raw)
+    if (!ext || PVP_IMAGE_WHITELIST.indexOf(ext) === -1) { errors.push('对战凭证图片格式不支持'); continue }
+    if (!PVP_FILE_ID_REGEX.test(raw)) { errors.push('非法的对战凭证图片标识'); continue }
+    cleaned.push(raw)
+  }
+  return { ok: errors.length === 0, errors, cleaned }
+}
+
 /**
  * pvp 云函数 - 1v1 任务竞速对战
  *
@@ -381,10 +412,14 @@ async function submitBattle(user, event) {
   }
   if (!content || !content.trim()) return { code: -1, message: '请填写完成说明' }
 
+  // —— V1.2：提交凭证图片校验（白名单 + fileID 正则，防止伪造
+  const v = await validatePvpImages(images)
+  if (!v.ok) return { code: -1, message: v.errors.join('；') }
+
   const isChallenger = battle.challenger_id === user._id
   const submitData = {
     content: content.trim(),
-    images: images || [],
+    images: v.cleaned,   // —— V1.2：用校验后的纯净数组
     submitted_at: db.serverDate()
   }
 

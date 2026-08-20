@@ -1,6 +1,6 @@
 const { checkLogin, getCurrentUser, requireLogin } = require('../../utils/auth')
 const { taskApi } = require('../../services/api')
-const { requestSubscribeMessage, uploadFile, extractSafeExt, compressImageIfNeeded } = require('../../utils/cloud')
+const { requestSubscribeMessage, uploadFile, extractSafeExt, compressImageIfNeeded, showPermissionGuide } = require('../../utils/cloud')
 const { TEMPLATE_REJECTED, TEMPLATE_DEADLINE, TEMPLATE_SUBMITTED, TEMPLATE_CHECKIN_SUBMITTED, TEMPLATE_CHECKIN_APPROVED, TEMPLATE_CHECKIN_REJECTED } = require('../../config/notification')
 
 Page({
@@ -125,12 +125,31 @@ Page({
           || `${Number(latitude).toFixed(5)}, ${Number(longitude).toFixed(5)}`
       }
       if (r.files && r.files.length > 0) {
-        out.files = r.files.map(f => ({
-          ...f,
-          sizeText: f.size > 1024 * 1024
-            ? (f.size / 1024 / 1024).toFixed(1) + 'MB'
-            : Math.max(1, Math.ceil((f.size || 0) / 1024)) + 'KB'
-        }))
+        out.files = r.files.map(f => {
+          // 取出文件大小的数字值，空值或非数字时兜底为 0，保证后续比较安全
+          const size = Number(f.size) || 0
+          // 定义 1MB 对应的字节数常量，便于阅读和后续维护
+          const ONE_MB = 1024 * 1024
+          // 定义 1KB 对应的字节数常量
+          const ONE_KB = 1024
+          // 按大小区间生成对应的人类可读文本：
+          //   - 大于 1MB：除以 1MB 后保留 1 位小数 + "MB" 后缀
+          //   - 大于 1KB 但不足 1MB：向上取整除以 1KB，最小显示 1KB（避免显示 0KB） + "KB" 后缀
+          //   - 不足 1KB：直接输出原始字节数 + "B" 后缀
+          let sizeText
+          if (size > ONE_MB) {
+            sizeText = (size / ONE_MB).toFixed(1) + 'MB'
+          } else if (size > ONE_KB) {
+            sizeText = Math.max(1, Math.ceil(size / ONE_KB)) + 'KB'
+          } else {
+            sizeText = size + 'B'
+          }
+          // 返回合并了 sizeText 字段的新对象，保持原文件信息不变
+          return {
+            ...f,
+            sizeText
+          }
+        })
       }
       return out
     })
@@ -310,8 +329,16 @@ Page({
           wx.showLoading({ title: '认领中...' })
           const claimRes = await taskApi.claim(this.data.taskId)
           wx.hideLoading()
+          // ===== 【性能优化】认领成功：同时写 tasksDirty + 失效缓存 =====
           // 通知任务广场/成长中心强制刷新（任务已变为「我领取的」）
           wx.setStorageSync('tasksDirty', Date.now())
+          // 主动失效相关缓存（切 Tab 后不用等 TTL 过期）
+          const cache = getApp().globalData.cache
+          if (cache) {
+            cache.invalidate('tasks:*')               // 所有任务相关缓存（开放任务/我领取/我发布）
+            cache.invalidate('auth:getStats')        // 用户统计（claimedCount 变了）
+            cache.invalidate('catalog:getProgress') // 图鉴进度（可能解锁新成就）
+          }
           // 多人任务给出剩余名额反馈
           const rest = claimRes && typeof claimRes.remainingSlots === 'number' ? claimRes.remainingSlots : null
           wx.showToast({
@@ -352,7 +379,13 @@ Page({
           wx.showLoading({ title: '处理中...' })
           await taskApi.unclaim(this.data.taskId)
           wx.hideLoading()
+          // ===== 【性能优化】取消认领成功：tasksDirty + 失效缓存
           wx.setStorageSync('tasksDirty', Date.now())
+          const cache = getApp().globalData.cache
+          if (cache) {
+            cache.invalidate('tasks:*')
+            cache.invalidate('auth:getStats')
+          }
           wx.showToast({ title: '已取消认领', icon: 'success' })
           this.loadTask()
         } catch (err) {
@@ -396,6 +429,13 @@ Page({
           wx.showLoading({ title: '处理中...' })
           await taskApi.cancel(this.data.taskId, res.content || '')
           wx.hideLoading()
+          // ===== 【性能优化】撤销任务：tasksDirty + 失效缓存 =====
+          wx.setStorageSync('tasksDirty', Date.now())
+          const cache = getApp().globalData.cache
+          if (cache) {
+            cache.invalidate('tasks:*')
+            cache.invalidate('auth:getStats')
+          }
           wx.showToast({ title: '已撤销', icon: 'success' })
           this.loadTask()
         } catch (err) {
@@ -425,33 +465,21 @@ Page({
     return e.detail.value
   },
 
-  chooseImage() {
-    wx.chooseMedia({
-      count: 3,
-      mediaType: ['image'],
-      // 关键：强制微信先压一轮。安卓/鸿蒙默认返回原图（单张 5-12MB），
-      // 弱网下上传极易超时 → 用户表现为「照片传不上去」
-      sizeType: ['compressed'],
-      sourceType: ['album', 'camera'],
-      success: (res) => {
-        // 记录体积/扩展名，供上传前二次压缩与安全命名
-        this.checkinImageMeta = this.checkinImageMeta || {}
-        const images = res.tempFiles.map(file => {
-          this.checkinImageMeta[file.tempFilePath] = {
-            size: file.size || 0,
-            ext: extractSafeExt(file.tempFilePath, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic'], 'jpg')
-          }
-          return file.tempFilePath
-        })
-        this.setData({ checkinImages: images })
-      },
-      fail: (err) => {
-        const msg = (err && err.errMsg) || ''
-        if (msg.indexOf('cancel') > -1) return
-        console.error('[chooseImage] error:', err)
-        wx.showToast({ title: '选择图片失败，请重试', icon: 'none' })
-      }
-    })
+  // ========== 打卡附件上传（V1.2 接入 file-uploader 新组件，替代原 chooseImage + chooseMessageFile 两套逻辑）==========
+
+  /**
+   * 组件每次文件变更时：同步到 this._checkinUploaderList（不进 data，避免不必要的重渲染
+   */
+  onCheckinUploaderChange(e) {
+    this._checkinUploaderList = e.detail.fileList || []
+  },
+
+  /**
+   * 组件抛出的错误：统一 Toast 提示
+   */
+  onCheckinUploaderError(e) {
+    const msg = (e.detail && e.detail.message) || '上传失败，请重试'
+    wx.showToast({ title: msg, icon: 'none', duration: 2500 })
   },
 
   // ========== 定位打卡 ==========
@@ -477,13 +505,9 @@ Page({
         this.setData({ locating: false })
         console.error('[getCheckinLocation] error:', err)
         const errMsg = (err && err.errMsg) || ''
-        if (errMsg.includes('auth deny') || errMsg.includes('authorize')) {
-          wx.showModal({
-            title: '需要位置权限',
-            content: '定位打卡需要使用你的位置信息，请在设置中开启位置权限',
-            confirmText: '去设置',
-            success: (res) => { if (res.confirm) wx.openSetting() }
-          })
+        if (errMsg.includes('auth deny') || errMsg.includes('authorize') || errMsg.includes('deny')) {
+          // 位置权限被拒：分步骤引导 + 一键跳设置（复用统一弹窗
+          showPermissionGuide({ type: 'location' })
         } else {
           wx.showToast({ title: '定位失败，可改用地图选点', icon: 'none' })
         }
@@ -506,13 +530,9 @@ Page({
       },
       fail: (err) => {
         const errMsg = (err && err.errMsg) || ''
-        if (errMsg.includes('auth deny') || errMsg.includes('authorize')) {
-          wx.showModal({
-            title: '需要位置权限',
-            content: '请在设置中开启位置权限后选择打卡位置',
-            confirmText: '去设置',
-            success: (res) => { if (res.confirm) wx.openSetting() }
-          })
+        if (errMsg.includes('auth deny') || errMsg.includes('authorize') || errMsg.includes('deny')) {
+          // 位置权限被拒：分步骤引导 + 一键跳设置
+          showPermissionGuide({ type: 'location' })
         }
         // 用户取消选点：静默
       }
@@ -533,33 +553,6 @@ Page({
       name: loc.name || '打卡位置',
       address: loc.address || ''
     })
-  },
-
-  // ========== 文字记录打卡附件 ==========
-
-  chooseCheckinFile() {
-    wx.chooseMessageFile({
-      count: 1,
-      type: 'file',
-      success: (res) => {
-        const file = (res.tempFiles || [])[0]
-        if (!file) return
-        if (file.size > 10 * 1024 * 1024) {
-          wx.showToast({ title: '文件不能超过 10MB', icon: 'none' })
-          return
-        }
-        const sizeText = file.size > 1024 * 1024
-          ? (file.size / 1024 / 1024).toFixed(1) + 'MB'
-          : Math.max(1, Math.ceil(file.size / 1024)) + 'KB'
-        this.setData({
-          checkinFile: { name: file.name, path: file.path, size: file.size, sizeText }
-        })
-      }
-    })
-  },
-
-  clearCheckinFile() {
-    this.setData({ checkinFile: null })
   },
 
   // 打开打卡记录附件（wx.openDocument 仅支持 doc/xls/ppt/pdf 等办公格式）
@@ -588,60 +581,43 @@ Page({
     })
   },
 
-  // 上传打卡图片/附件到云存储（checkins/ 前缀），返回 { images: [fileID], files: [{name, fileID, size}] }
-  // 图片并发上传 + 大图二次压缩 + 进度提示，避免弱网下长时间无反馈
-  async uploadCheckinAssets() {
-    const paths = this.data.checkinImages
-    let finished = 0
-    const total = paths.length + (this.data.checkinFile ? 1 : 0)
-    const updateTip = () => {
-      wx.showLoading({ title: `上传附件 ${finished}/${total}`, mask: true })
-    }
-    if (total > 0) updateTip()
-
-    const imageTasks = paths.map(async (path, i) => {
-      // 已是云存储 fileID 的无需重复上传
-      if (/^cloud:\/\//.test(path)) {
-        finished++
-        updateTip()
-        return path
-      }
-      const meta = (this.checkinImageMeta && this.checkinImageMeta[path]) || { size: 0, ext: extractSafeExt(path, null, 'jpg') }
-      const finalPath = await compressImageIfNeeded(path, meta.size)
-      const res = await uploadFile(`checkins/${this.data.taskId}_${Date.now()}_${i}.${meta.ext}`, finalPath, { fileLabel: '图片' })
-      finished++
-      updateTip()
-      return res.fileID
-    })
-    const images = await Promise.all(imageTasks)
-
-    const files = []
-    if (this.data.checkinFile) {
-      const f = this.data.checkinFile
-      const safeName = (f.name || 'file').replace(/[\\/:*?"<>|\s]+/g, '_')
-      const res = await uploadFile(`checkins/${this.data.taskId}_${Date.now()}_${safeName}`, f.path, { fileLabel: '文件' })
-      files.push({ name: f.name, fileID: res.fileID, size: f.size || 0 })
-      finished++
-      updateTip()
-    }
-    return { images, files }
+  /**
+   * 按当前打卡方式取对应的 file-uploader 组件实例
+   * photo 方式 → checkinPhotoUploader
+   * note  方式 → checkinNoteUploader
+   * location 方式 → 返回 null（仅定位+文字）
+   */
+  _getCurrentUploader() {
+    const method = this.data.checkinMethod
+    if (method === 'photo') return this.selectComponent('#checkinPhotoUploader')
+    if (method === 'note')  return this.selectComponent('#checkinNoteUploader')
+    return null
   },
 
   async submitCheckin() {
-    const { checkinMethod, checkinContent, checkinImages, checkinLocation, checkinFile } = this.data
+    const { checkinMethod, checkinContent, checkinLocation } = this.data
 
-    // 按打卡方式前端预校验（后端 tasks.createCheckin 有同样校验兜底）
-    if (checkinMethod === 'photo' && checkinImages.length === 0) {
-      wx.showToast({ title: '请上传打卡照片', icon: 'none' })
-      return
-    }
+    // —— 1. 非附件类校验（定位/文字）
     if (checkinMethod === 'location' && !checkinLocation) {
       wx.showToast({ title: '请先获取打卡位置', icon: 'none' })
       return
     }
-    if (checkinMethod === 'note' && !checkinContent.trim() && !checkinFile) {
-      wx.showToast({ title: '请填写打卡内容或上传文件', icon: 'none' })
-      return
+
+    // —— 2. 通过组件拿到纯净的 images + files（组件已完成上传、状态校验
+    let v = { ok: true, images: [], files: [] }
+    const uploader = this._getCurrentUploader()
+    if (uploader) {
+      v = uploader.validateAndGet()
+      // 组件内已校验 required：photo 要求至少 1 张图；note 不 required 但至少内容或附件要有
+      if (!v.ok) {
+        wx.showToast({ title: v.message, icon: 'none', duration: 2500 })
+        return
+      }
+      // note 方式特殊：文字 + 附件 至少一项
+      if (checkinMethod === 'note' && !checkinContent.trim() && v.images.length + v.files.length === 0) {
+        wx.showToast({ title: '请填写打卡内容或上传文件', icon: 'none' })
+        return
+      }
     }
 
     // 打卡提交：在点击手势同步栈内请求「打卡提交/驳回/截止」订阅
@@ -649,25 +625,31 @@ Page({
     if (tmplIds.length) requestSubscribeMessage(tmplIds)
 
     try {
-      // 先把本地临时文件上传到云存储，再把 fileID 入库
-      //（uploadCheckinAssets 内部会展示「上传附件 x/x」进度）
-      const { images, files } = await this.uploadCheckinAssets()
+      // 组件内部选择完成后自动异步上传（组件内有进度条，这里不需要额外 Loading 附件
       wx.showLoading({ title: '打卡中...', mask: true })
       await taskApi.createCheckin(this.data.taskId, {
         content: checkinContent,
-        images,
+        images: v.images,
         location: checkinMethod === 'location' ? checkinLocation : null,
-        files
+        files:  v.files
       })
       wx.hideLoading()
+      // ===== 【性能优化】打卡成功：tasksDirty + 失效缓存 =====
+      wx.setStorageSync('tasksDirty', Date.now())
+      const cache = getApp().globalData.cache
+      if (cache) {
+        cache.invalidate('tasks:*')
+        cache.invalidate('auth:getStats')
+        cache.invalidate('catalog:getProgress') // 连续打卡可能解锁成就
+      }
       wx.showToast({ title: '打卡成功', icon: 'success' })
       this.setData({
         showCheckinForm: false,
         checkinContent: '',
-        checkinImages: [],
-        checkinLocation: null,
-        checkinFile: null
+        checkinLocation: null
+        // checkinImages / checkinFile 由组件内部维护，无需再清
       })
+      this._checkinUploaderList = []
       // 重新加载任务和打卡记录
       this.loadTask()
     } catch (err) {
@@ -682,6 +664,14 @@ Page({
       wx.showLoading({ title: '审核中...' })
       await taskApi.approveCheckin(recordId, comment)
       wx.hideLoading()
+      // ===== 【性能优化】审核通过：tasksDirty + 失效缓存 =====
+      wx.setStorageSync('tasksDirty', Date.now())
+      const cache = getApp().globalData.cache
+      if (cache) {
+        cache.invalidate('tasks:*')
+        cache.invalidate('auth:getStats')
+        cache.invalidate('catalog:getProgress') // 审核通过可能解锁成就
+      }
       wx.showToast({ title: '审核通过', icon: 'success' })
       // 重新加载任务和打卡记录
       this.loadTask()
@@ -697,6 +687,13 @@ Page({
       wx.showLoading({ title: '审核中...' })
       await taskApi.rejectCheckin(recordId, comment)
       wx.hideLoading()
+      // ===== 【性能优化】驳回：tasksDirty + 失效缓存 =====
+      wx.setStorageSync('tasksDirty', Date.now())
+      const cache = getApp().globalData.cache
+      if (cache) {
+        cache.invalidate('tasks:*')
+        cache.invalidate('auth:getStats')
+      }
       wx.showToast({ title: '已驳回', icon: 'success' })
       // 重新加载任务和打卡记录
       this.loadTask()

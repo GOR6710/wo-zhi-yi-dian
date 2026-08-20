@@ -1,0 +1,121 @@
+<!-- components/file-uploader/file-uploader.wxml —— 统一混合上传组件视图 -->
+<view class="fu-wrap">
+
+  <!-- 第一块：图片网格（图片统一用 200×200 方形展示） -->
+  <view class="fu-grid" wx:if="{{fileList.length > 0}}">
+    <block wx:for="{{fileList}}" wx:key="id">
+      <!-- 图片项 -->
+      <view
+        class="fu-item fu-item--image"
+        wx:if="{{item.kind === 'image'}}"
+      >
+        <!-- 缩略图：优先本地路径（上传中更快），没有的话用 fileID，最后兜底占位 -->
+        <image
+          src="{{item.localPath || item.fileID || '/images/default-avatar.png'}}"
+          mode="aspectFill"
+          class="fu-img"
+          data-id="{{item.id}}"
+          catchtap="handlePreview"
+        ></image>
+        <!-- 上传进度遮罩（uploading 态才显示 -->
+        <view class="fu-mask" wx:if="{{item.status === 'uploading'}}">
+          <view class="fu-progress-bar"><view class="fu-progress-fill" style="width:{{item.progress}}%"></view></view>
+          <view class="fu-progress-text">{{item.progress}}%</view>
+        </view>
+        <!-- 错误遮罩：点一下重传 -->
+        <view class="fu-mask fu-mask--error" wx:if="{{item.status === 'error'}}" data-id="{{item.id}}" catchtap="handlePreview">
+          <view class="fu-err-text">上传失败\n点此重传</view>
+        </view>
+        <!-- 删除按钮（右上角小 X -->
+        <view class="fu-remove" data-id="{{item.id}}" catchtap="handleRemove">
+          <text class="fu-remove-x">×</text>
+        </view>
+      </view>
+
+      <!-- 文档项：横向卡片，图标 + 文件名 + 大小 + 状态 + 预览/删除 -->
+      <view
+        class="fu-item fu-item--doc"
+        wx:if="{{item.kind === 'document'}}"
+      >
+        <view class="fu-doc-icon">
+          <!-- 根据扩展名展示不同图标，保持视觉清晰 -->
+          <text wx:if="{{item.ext === 'pdf'}}">📕</text>
+          <text wx:elif="{{item.ext === 'doc' || item.ext === 'docx'}}">📘</text>
+          <text wx:elif="{{item.ext === 'xls' || item.ext === 'xlsx' || item.ext === 'csv'}}">📗</text>
+          <text wx:elif="{{item.ext === 'ppt' || item.ext === 'pptx'}}">📙</text>
+          <text wx:elif="{{item.ext === 'zip' || item.ext === 'rar' || item.ext === '7z'}}">🗜️</text>
+          <text wx:elif="{{item.ext === 'txt' || item.ext === 'md'}}">📝</text>
+          <text wx:else>📄</text>
+        </view>
+        <view class="fu-doc-info">
+          <view class="fu-doc-name">{{item.name}}</view>
+          <view class="fu-doc-meta">
+            <text>{{item.sizeText}}</text>
+            <text class="fu-status fu-status--ok" wx:if="{{item.status === 'done'}}"> · ✓ 已上传</text>
+            <text class="fu-status fu-status--ing" wx:if="{{item.status === 'uploading'}}"> · 上传中 {{item.progress}}%</text>
+            <text class="fu-status fu-status--pending" wx:if="{{item.status === 'pending'}}"> · 准备中</text>
+            <text class="fu-status fu-status--err" wx:if="{{item.status === 'error'}}"> · 失败（点重试</text>
+          </view>
+        </view>
+        <view class="fu-doc-actions">
+          <view class="fu-btn" data-id="{{item.id}}" catchtap="handlePreview">
+            {{item.status === 'error' ? '重传' : (item.status === 'done' ? '预览' : '查看')}}
+          </view>
+          <view class="fu-btn fu-btn--danger" data-id="{{item.id}}" catchtap="handleRemove">删除</view>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <!-- 第二块：添加按钮区（图片 + 文档两个入口，剩余=0 自动隐藏 -->
+  <view class="fu-add-row">
+    <!-- 添加图片按钮 -->
+    <view
+      class="fu-add-btn"
+      wx:if="{{remainImages > 0}}"
+      bindtap="handleChooseImage"
+    >
+      <text class="fu-add-icon">🖼️</text>
+      <text class="fu-add-text">添加图片（{{usedImages}}/{{effMaxImages}}）</text>
+    </view>
+
+    <!-- 添加文档按钮（maxDocuments=0 时隐藏 -->
+    <view
+      class="fu-add-btn"
+      wx:if="{{effMaxDocuments > 0 && remainDocuments > 0}}"
+      bindtap="handleChooseDocument"
+    >
+      <text class="fu-add-icon">📎</text>
+      <text class="fu-add-text">添加文档（{{usedDocuments}}/{{effMaxDocuments}}）</text>
+    </view>
+  </view>
+
+  <!-- 空态：没有任何文件时显示一个大的综合添加框 -->
+  <view class="fu-empty" wx:if="{{fileList.length === 0}}" bindtap="handleChooseImage">
+    <view class="fu-empty-icon">+</view>
+    <view class="fu-empty-text">
+      <block wx:if="{{effMaxDocuments > 0}}">
+        点击上传图片或文档<text class="fu-required" wx:if="{{required}}">（必传</text>
+      </block>
+      <block wx:else>
+        点击上传图片<text class="fu-required" wx:if="{{required}}">（必传</text>
+      </block>
+    </view>
+    <view class="fu-empty-sub">
+      <block wx:if="{{effMaxDocuments > 0}}">
+        支持 JPG/PNG/PDF/Word/Excel/PPT/ZIP，单文件 ≤10MB
+      </block>
+      <block wx:else>
+        支持 JPG/PNG/GIF/WEBP，单张 ≤10MB
+      </block>
+    </view>
+  </view>
+
+  <!-- 底部格式说明（已有文件时才显示，省空间 -->
+  <view class="fu-tip" wx:if="{{fileList.length > 0 && effMaxDocuments > 0}}">
+    支持 JPG/PNG/PDF/Word/Excel/PPT/ZIP 等；单文件 ≤10MB，总共 ≤4 个；总体积 ≤25MB
+  </view>
+  <view class="fu-tip" wx:if="{{fileList.length > 0 && effMaxDocuments === 0}}">
+    支持 JPG/PNG/GIF/WEBP/BMP 等；单张 ≤10MB，共 {{effMaxImages}} 张
+  </view>
+</view>

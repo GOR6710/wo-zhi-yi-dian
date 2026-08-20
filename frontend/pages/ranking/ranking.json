@@ -1,7 +1,8 @@
 {
   "usingComponents": {
     "empty-state": "/components/empty-state/empty-state",
-    "skeleton": "/components/skeleton/skeleton"
+    "skeleton": "/components/skeleton/skeleton",
+    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi"
   },
   "navigationBarTitleText": "排行榜",
   "enablePullDownRefresh": true,

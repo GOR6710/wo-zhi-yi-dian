@@ -173,4 +173,7 @@
   </view>
 
   <float-xiaozhi />
+
+  <!-- 微信隐私授权弹窗（上传图片/录音前触发，合规必选 -->
+  <privacy-popup id="privacy-popup" />
 </view>

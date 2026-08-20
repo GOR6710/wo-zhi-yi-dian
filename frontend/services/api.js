@@ -39,7 +39,8 @@ const taskApi = {
   getDetail: (taskId) => call('tasks', { action: 'getDetail', taskId }),
   claim: (taskId) => call('tasks', { action: 'claim', taskId }),
   unclaim: (taskId) => call('tasks', { action: 'unclaim', taskId }),
-  submit: (taskId, content, images) => call('tasks', { action: 'submit', taskId, content, images }),
+  // submit：任务提交（V1.2 新增 files 字段，结构 [{name,fileID,size}]，与打卡 createCheckin.files 对齐
+  submit: (taskId, content, images, files) => call('tasks', { action: 'submit', taskId, content, images, files }),
   listPending: () => call('tasks', { action: 'listPending' }),
   update: (data) => call('tasks', { action: 'update', ...data }),
   cancel: (taskId, reason) => call('tasks', { action: 'cancel', taskId, reason }),

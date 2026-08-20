@@ -122,7 +122,11 @@ async function weeklyUpdate(event) {
     for (const u of users) {
       try {
         const weekDim = await collectWeekDim(u, weekStart, weekEnd)
-        const prevZhi = Number(u.zhiScore) || growth.ZHI_SCORE_INITIAL
+        // ⚠️ 不能用 `Number(u.zhiScore) || INITIAL`：新种期 0 是合法值，
+        // 否则 zhiScore=0 的用户每周都会被重置回初始值。
+        const prevZhi = (u.zhiScore === undefined || u.zhiScore === null)
+          ? growth.ZHI_SCORE_INITIAL
+          : (Number(u.zhiScore) || 0)
         const zeroWeeks = (u.zhiScoreMeta && u.zhiScoreMeta.consecutiveZeroWeeks) || 0
         const res = growth.calcWeeklyZhiScore(weekDim, prevZhi, zeroWeeks)
         const newZhi = prevZhi + res.delta
@@ -130,7 +134,9 @@ async function weeklyUpdate(event) {
           consecutiveZeroWeeks: res.delta === 0 ? zeroWeeks + 1 : 0,
           lastUpdate: new Date().toISOString(),
           weekDim,
-          lastScore: res.score
+          lastScore: res.score,
+          lastDelta: res.delta,
+          seedPhase: !!res.seedPhase   // 本周是否走新种期加速通道
         }
         await db.collection('users').doc(u._id).update({
           data: { zhiScore: newZhi, zhiScoreMeta: newMeta }
@@ -225,8 +231,12 @@ async function getZhiScore(event) {
   const { data: users } = await db.collection('users').where({ openid }).limit(1).get()
   const u = users[0]
   if (!u) return { code: -1, message: '用户不存在' }
-  const zhi = Number(u.zhiScore) || growth.ZHI_SCORE_INITIAL
+  // ⚠️ 不能用 `Number(u.zhiScore) || INITIAL`：新种期 0 是合法值，会被误判成初始值。
+  const zhi = (u.zhiScore === undefined || u.zhiScore === null)
+    ? growth.ZHI_SCORE_INITIAL
+    : (Number(u.zhiScore) || 0)
   const lvl = growth.getZhiScoreLevel(zhi)
+  const stage = growth.getZhiStageProgress(zhi)
   return {
     code: 0,
     data: {
@@ -236,6 +246,10 @@ async function getZhiScore(event) {
       key: lvl.key,
       ldm: lvl.ldm,
       pointsBonus: lvl.pointsBonus,
+      // ---- 成长轨迹 6 段位轨道渲染所需 ----
+      stage,                              // 当前段位进度详情（form/eta/progress/toNext/nextName）
+      stages: growth.ZHI_SCORE_STAGES,    // 6 段位完整定义（轨道节点）
+      seedPhase: zhi < growth.ZHI_SCORE_SEED_MAX,  // 是否处于新种孵化期（加速成长）
       meta: u.zhiScoreMeta || {}
     }
   }

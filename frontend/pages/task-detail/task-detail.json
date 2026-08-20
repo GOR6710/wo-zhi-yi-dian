@@ -1,6 +1,8 @@
 {
   "usingComponents": {
-    "privacy-popup": "/components/privacy-popup/privacy-popup"
+    "privacy-popup": "/components/privacy-popup/privacy-popup",
+    "file-uploader": "/components/file-uploader/file-uploader",
+    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi"
   },
   "enablePullDownRefresh": true
 }
