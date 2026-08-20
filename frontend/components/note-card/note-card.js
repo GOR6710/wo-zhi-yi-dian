@@ -51,6 +51,12 @@ Component({
       this.triggerEvent('share', { id: note.id })
     },
 
+    onEdit() {
+      const note = this.data.note || {}
+      if (!note.id) return
+      this.triggerEvent('edit', { id: note.id })
+    },
+
     onDelete() {
       const note = this.data.note || {}
       if (!note.id) return
@@ -62,6 +68,13 @@ Component({
       const note = this.data.note || {}
       if (!note.taskId) return
       wx.navigateTo({ url: `/pages/task-detail/task-detail?id=${note.taskId}` })
+    },
+
+    // 音频点击：交由父页播放（父页持有 InnerAudioContext，避免组件内销毁问题）
+    onAudioTap() {
+      const note = this.data.note || {}
+      if (!note.audio) return
+      this.triggerEvent('audio', { id: note.id, audio: note.audio })
     },
 
     toggleFold() {

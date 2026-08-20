@@ -181,47 +181,22 @@
 
   <!-- 白色区：学习笔记 + 成长报告 + 勋章 -->
   <view class="light-section">
-    <!-- 学习笔记 -->
+    <!-- 学习笔记（统一使用 note-card 组件） -->
     <view class="light-header">
       <text>📒 我的学习笔记（{{noteTotal}} 条）</text>
       <text class="light-header-link" bindtap="goNotePublish">写笔记 ›</text>
     </view>
-    <view class="note-card" wx:for="{{notes}}" wx:key="id">
-      <view class="note-body">
-        <view class="note-top">
-          <text class="note-task" wx:if="{{item.taskTitle || noteTaskTitleMap[item.taskId]}}">📖 {{item.taskTitle || noteTaskTitleMap[item.taskId]}}</text>
-          <text class="note-task note-task--free" wx:else>✏️ 自由笔记</text>
-          <text class="note-badge-private" wx:if="{{item.visibility === 'private'}}">仅自己可见</text>
-          <text class="note-time">{{item.timeText}}</text>
-        </view>
-        <view class="note-content">{{item.content}}</view>
-        <view class="note-images" wx:if="{{item.images.length > 0}}">
-          <image
-            wx:for="{{item.images}}"
-            wx:for-item="img"
-            wx:key="*this"
-            class="note-img"
-            src="{{img}}"
-            mode="aspectFill"
-            data-urls="{{item.images}}"
-            data-current="{{img}}"
-            bindtap="previewNoteImage"
-          ></image>
-        </view>
-        <view class="note-audio" wx:if="{{item.audio}}">
-          <view class="note-audio-player">
-            <view class="note-audio-icon">🎵</view>
-            <view class="note-audio-text">点击播放录音</view>
-          </view>
-          <button class="btn-play-audio" bindtap="playNoteAudio" data-audio="{{item.audio}}">播放</button>
-        </view>
-        <view class="note-actions">
-          <view class="note-action" data-id="{{item.id}}" data-index="{{index}}" bindtap="onNoteLike">❤️ {{item.likes}} 赞</view>
-          <view class="note-action">💬 {{item.commentCount}} 评论</view>
-          <view class="note-action note-action--danger" data-id="{{item.id}}" bindtap="onNoteDelete">🗑 删除</view>
-        </view>
-      </view>
-    </view>
+    <note-card
+      wx:for="{{notes}}"
+      wx:key="id"
+      note="{{item}}"
+      showActions="{{true}}"
+      bind:like="onNoteLike"
+      bind:comment="onNoteComment"
+      bind:delete="onNoteDelete"
+      bind:edit="onNoteEdit"
+      bind:audio="onNoteAudio"
+    />
     <view class="light-empty" wx:if="{{!loading && notes.length === 0}}" bindtap="goNotePublish">
       还没有学习笔记，点「写笔记」记录第一条吧 ›
     </view>

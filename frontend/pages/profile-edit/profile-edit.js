@@ -1,6 +1,6 @@
 // pages/profile-edit/profile-edit.js - 编辑个人资料（昵称 + 头像）
 const { checkLogin, getCurrentUser, setProfile } = require('../../utils/auth')
-const { uploadFile, extractSafeExt, compressImageIfNeeded, showPermissionGuide } = require('../../utils/cloud')
+const { uploadFile, extractSafeExt, compressImageIfNeeded, showPermissionGuide, detectAndShowPrivacyDeclare } = require('../../utils/cloud')
 
 Page({
   data: {
@@ -50,6 +50,8 @@ Page({
         const msg = (err && err.errMsg) || ''
         if (msg.indexOf('cancel') > -1) return
         console.error('[chooseAvatar] error:', err)
+        // 优先识别 errno 112（后台隐私指引未声明 chooseMedia 接口）
+        if (detectAndShowPrivacyDeclare(err, 'chooseMedia')) return
         if (msg.indexOf('auth') > -1 || msg.indexOf('permission') > -1 || msg.indexOf('deny') > -1) {
           // 相册权限被拒：分步骤引导 + 一键跳设置
           showPermissionGuide({ type: 'album' })

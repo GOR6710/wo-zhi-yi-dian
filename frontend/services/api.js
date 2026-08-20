@@ -136,6 +136,8 @@ const enterpriseApi = {
 // ========== Notes (学习笔记) ==========
 const notesApi = {
   create: (data) => call('notes', { action: 'create', ...data }),
+  getDetail: (noteId) => call('notes', { action: 'getDetail', noteId }),
+  update: (noteId, data) => call('notes', { action: 'update', noteId, ...data }),
   listMine: (page = 1, pageSize = 20) => call('notes', { action: 'listMine', page, pageSize }),
   listByTask: (taskId, page = 1, pageSize = 20) => call('notes', { action: 'listByTask', taskId, page, pageSize }),
   // 【V1.1 值圈】动态流：scope = 'inner'(圈内) | 'outer'(圈外，灰度)

@@ -3,7 +3,7 @@
 // 入口：成长页「写笔记」、成长页快捷提交区（?taskId=xx 预选任务）、启程引导任务
 const { checkLogin } = require('../../utils/auth')
 const { taskApi, notesApi } = require('../../services/api')
-const { uploadFile, extractSafeExt, showPermissionGuide } = require('../../utils/cloud')
+const { uploadFile, extractSafeExt, showPermissionGuide, detectAndShowPrivacyDeclare } = require('../../utils/cloud')
 const logger = require('../../utils/logger')
 
 // ============ V1.1 发布相关可调参数 ============
@@ -43,7 +43,11 @@ Page({
     source: '',
     // 系统状态栏高度 + 底部安全区（自定义导航栏 / 吸底按钮用）
     statusBarHeight: 20,
-    safeAreaBottom: 0
+    safeAreaBottom: 0,
+    // 【V1.2】编辑模式
+    noteId: '',
+    isEdit: false,
+    editLoading: false
   },
 
   onLoad(options) {
@@ -63,14 +67,79 @@ Page({
 
     // 从值圈进入发布 → 默认公开到值圈；其余入口默认仅自己（保持原「我的笔记」私密行为）
     const source = (options && options.source) || ''
+    const noteId = (options && options.noteId) || ''
     this.setData({
       statusBarHeight,
       safeAreaBottom,
       source,
       visibility: source === 'circle' ? 'org' : 'private',
-      presetTaskId: (options && options.taskId) || ''
+      presetTaskId: (options && options.taskId) || '',
+      noteId,
+      isEdit: !!noteId
     })
-    this.loadClaimedTasks(this.data.presetTaskId)
+
+    // 【V1.2】编辑模式：先加载任务列表，再回填笔记详情
+    if (noteId) {
+      this.loadClaimedTasks(this.data.presetTaskId)
+      this.loadNoteForEdit(noteId)
+    } else {
+      this.loadClaimedTasks(this.data.presetTaskId)
+    }
+  },
+
+  // 【V1.2】编辑模式：加载已有笔记详情并回填
+  async loadNoteForEdit(noteId) {
+    this.setData({ editLoading: true })
+    try {
+      const res = await notesApi.getDetail(noteId)
+      if (!res || res.code !== 0 || !res.data) {
+        throw new Error((res && res.message) || '加载笔记失败')
+      }
+      const note = res.data
+      if (!note.isMine) {
+        wx.showToast({ title: '只能编辑自己的笔记', icon: 'none' })
+        setTimeout(() => this.goBack(), 1500)
+        return
+      }
+
+      this.setData({
+        noteContent: note.content || '',
+        noteImages: note.images || [],
+        noteAudio: note.audio || '',
+        visibility: note.visibility || 'private',
+        source: note.source || source,
+        editLoading: false
+      })
+
+      // 关联任务回填：等任务列表加载完成后匹配索引
+      const tryMatchTask = () => {
+        if (!note.taskId) {
+          this.setData({ noteTaskIndex: 0 })
+          return
+        }
+        const idx = this.data.taskPickerList.findIndex(t => t.id === note.taskId)
+        if (idx > 0) {
+          this.setData({ noteTaskIndex: idx })
+        } else {
+          // 任务不在认领列表中（可能已取消/未审批），补一条只读项并选中
+          const list = this.data.taskPickerList.slice()
+          list.splice(1, 0, { id: note.taskId, title: note.taskTitle || '已关联任务', readonly: true })
+          this.setData({ taskPickerList: list, noteTaskIndex: 1 })
+        }
+      }
+
+      // 任务列表可能还没返回，轮询等待
+      if (this._taskListReady) {
+        tryMatchTask()
+      } else {
+        this._afterTaskListReady = tryMatchTask
+      }
+    } catch (err) {
+      console.error('[loadNoteForEdit] error:', err)
+      this.setData({ editLoading: false })
+      wx.showToast({ title: (err && err.message) || '加载笔记失败', icon: 'none' })
+      setTimeout(() => this.goBack(), 1500)
+    }
   },
 
   // 【V1.1】切换可见范围（值圈公开 / 仅自己可见）
@@ -154,6 +223,12 @@ Page({
       if (idx > 0) noteTaskIndex = idx
     }
     this.setData({ taskPickerList, noteTaskIndex })
+    // 【V1.2】标记任务列表就绪，供编辑模式回填关联任务
+    this._taskListReady = true
+    if (typeof this._afterTaskListReady === 'function') {
+      this._afterTaskListReady()
+      this._afterTaskListReady = null
+    }
   },
 
   onNoteInput(e) {
@@ -211,6 +286,8 @@ Page({
         const msg = (err && err.errMsg) || ''
         if (msg.indexOf('cancel') > -1) return
         console.error('[chooseNoteImage] error:', err)
+        // 优先识别 errno 112（后台隐私指引未声明 chooseMedia 接口）
+        if (detectAndShowPrivacyDeclare(err, 'chooseMedia')) return
         if (msg.indexOf('auth') > -1 || msg.indexOf('permission') > -1 || msg.indexOf('deny') > -1) {
           // 替换为统一引导弹窗：分步骤说明 + 「去设置」按钮
           showPermissionGuide({ type: 'album' })
@@ -295,6 +372,8 @@ Page({
     wx.authorize({
       scope: 'scope.record',
       success: () => {
+        // 即便 wx.authorize 通过，RecorderManager.start() 在隐私指引未声明时仍会报 112
+        // 所以用 try-catch + onError 双保险，onError 回调里同样检测 112
         this.getRecorder().start({
           format: 'mp3',
           duration: 600000,      // 最长 10 分钟（RecorderManager 默认只有 1 分钟）
@@ -303,7 +382,9 @@ Page({
           encodeBitRate: 48000
         })
       },
-      fail: () => {
+      fail: (err) => {
+        // 优先识别 errno 112（后台隐私指引未声明麦克风接口）
+        if (detectAndShowPrivacyDeclare(err, 'startRecord')) return
         // 录音权限被拒：给出分步骤操作指引 + 一键跳设置
         showPermissionGuide({ type: 'record' })
       }
@@ -354,6 +435,8 @@ Page({
         // 用户主动取消不提示
         if (err && err.errMsg && err.errMsg.indexOf('cancel') === -1) {
           console.error('[chooseAudioFile] error:', err)
+          // 优先识别 errno 112（后台隐私指引未声明 chooseMessageFile 接口）——这是最常见的报错！
+          if (detectAndShowPrivacyDeclare(err, 'chooseMessageFile')) return
           wx.showToast({ title: '选择文件失败', icon: 'none' })
         }
       }
@@ -506,19 +589,23 @@ Page({
       })
     }, PUBLISH_CONFIG.PUBLISH_WATCHDOG)
 
+    const isEdit = this.data.isEdit
     let step = 'init'
     try {
-      // ---------- 1. 图片压缩 + 并发上传 ----------
+      // ---------- 1. 图片：编辑模式下已有 cloud:// fileID 直接保留，只上传新本地路径 ----------
       step = 'upload_images'
-      const images = await this.uploadImages(imagePaths)
+      const existingImages = imagePaths.filter(p => typeof p === 'string' && p.startsWith('cloud://'))
+      const newImagePaths = imagePaths.filter(p => typeof p === 'string' && !p.startsWith('cloud://'))
+      const uploadedImages = newImagePaths.length ? await this.uploadImages(newImagePaths) : []
+      const images = existingImages.concat(uploadedImages)
 
-      // ---------- 2. 上传音频 ----------
+      // ---------- 2. 音频：编辑模式下已有 fileID 直接保留，本地路径才上传 ----------
       step = 'upload_audio'
-      let audio = ''
-      if (this.data.noteAudio) {
+      let audio = this.data.noteAudio || ''
+      if (audio && !audio.startsWith('cloud://')) {
         wx.showLoading({ title: '上传录音…', mask: true })
         const ext = this.data.noteAudioExt || 'mp3'
-        const res = await uploadFile(this.buildCloudPath(ext), this.data.noteAudio, {
+        const res = await uploadFile(this.buildCloudPath(ext), audio, {
           timeout: PUBLISH_CONFIG.UPLOAD_TIMEOUT,
           fileLabel: '录音'
         })
@@ -526,24 +613,27 @@ Page({
       }
 
       // ---------- 3. 写入笔记 ----------
-      step = 'create_note'
-      wx.showLoading({ title: '发布中…', mask: true })
+      step = isEdit ? 'update_note' : 'create_note'
+      wx.showLoading({ title: isEdit ? '保存中…' : '发布中…', mask: true })
       const taskIndex = this.data.noteTaskIndex
       const taskId = taskIndex > 0 ? (this.data.taskPickerList[taskIndex] || {}).id : undefined
-      // 【V1.1 值圈】携带可见范围与来源：圈内公开 / 仅自己；来源 circle/task/growth
       const visibility = this.data.visibility
-      const source = this.data.source === 'circle' ? 'circle' : (taskId ? 'task' : 'growth')
-      await notesApi.create({ taskId, content, images, audio, visibility, source })
+
+      if (isEdit) {
+        await notesApi.update(this.data.noteId, { taskId, content, images, audio, visibility })
+      } else {
+        // 【V1.1 值圈】携带可见范围与来源：圈内公开 / 仅自己；来源 circle/task/growth
+        const source = this.data.source === 'circle' ? 'circle' : (taskId ? 'task' : 'growth')
+        await notesApi.create({ taskId, content, images, audio, visibility, source })
+      }
 
       // ---------- 4. 成功 ----------
       step = 'done'
       wx.hideLoading()
-      // ===== 【性能优化】笔记发布成功：notesDirty + tasksDirty + 失效缓存 =====
+      // ===== 【性能优化】笔记发布/更新成功：notesDirty + tasksDirty + 失效缓存 =====
       // 通知成长页 / 值圈强制刷新（其 onShow 有 30s 缓存节流）
       wx.setStorageSync('notesDirty', Date.now())
       // 如果笔记是绑定任务的，也触发任务缓存失效（任务统计/状态可能变了）
-      const taskIndex = this.data.noteTaskIndex
-      const taskId = taskIndex > 0 ? (this.data.taskPickerList[taskIndex] || {}).id : undefined
       if (taskId) {
         wx.setStorageSync('tasksDirty', Date.now())
       }
@@ -552,14 +642,16 @@ Page({
       if (cache) {
         cache.invalidate(/^notes:/)               // 所有笔记相关缓存（正则匹配前缀）
         cache.invalidate('auth:getStats')        // 用户统计（noteCount 变了）
-        cache.invalidate('exp:getExpInfo')       // 经验等级（发布笔记 +8EXP）
-        cache.invalidate('catalog:getProgress') // 图鉴进度（可能解锁成就）
-        cache.invalidate('medals:listMedals')   // 勋章列表（可能解锁新勋章）
+        if (!isEdit) {
+          cache.invalidate('exp:getExpInfo')     // 经验等级（发布笔记 +8EXP）
+          cache.invalidate('catalog:getProgress') // 图鉴进度（可能解锁成就）
+          cache.invalidate('medals:listMedals')  // 勋章列表（可能解锁新勋章）
+        }
         if (taskId) {
           cache.invalidate('tasks:*')            // 绑定任务时也失效任务缓存
         }
       }
-      wx.showToast({ title: taskId ? '笔记发布 +8 经验' : '笔记发布成功', icon: 'none' })
+      wx.showToast({ title: isEdit ? '笔记已更新' : (taskId ? '笔记发布 +8 经验' : '笔记发布成功'), icon: 'none' })
       setTimeout(() => this.goBack(), 800)
     } catch (err) {
       wx.hideLoading()

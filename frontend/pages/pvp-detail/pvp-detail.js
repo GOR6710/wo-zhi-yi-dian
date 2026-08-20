@@ -1,7 +1,7 @@
 // pages/pvp-detail/pvp-detail.js - 对战详情（接受/提交/裁判/结算）
 const { checkLogin } = require('../../utils/auth')
 const { pvpApi } = require('../../services/api')
-const { uploadFile, extractSafeExt, compressImageIfNeeded } = require('../../utils/cloud')
+const { uploadFile, extractSafeExt, compressImageIfNeeded, detectAndShowPrivacyDeclare } = require('../../utils/cloud')
 
 Page({
   data: {
@@ -100,11 +100,20 @@ Page({
     const remaining = 3 - this.data.submitImages.length
     if (remaining <= 0) return
     // sizeType: ['compressed'] —— 安卓/鸿蒙默认返回原图（单张 5-12MB），弱网必超时
-    const { tempFiles } = await wx.chooseMedia({
-      count: remaining,
-      mediaType: ['image'],
-      sizeType: ['compressed']
-    }).catch(() => ({ tempFiles: [] }))
+    // V1.2 改造：await 模式下 try/catch 识别 errno 112（后台未声明接口）
+    let tempFiles = []
+    try {
+      const res = await wx.chooseMedia({
+        count: remaining,
+        mediaType: ['image'],
+        sizeType: ['compressed']
+      })
+      tempFiles = (res && res.tempFiles) || []
+    } catch (err) {
+      // 优先检测 errno 112：后台未声明 chooseMedia 接口
+      detectAndShowPrivacyDeclare(err, 'chooseMedia')
+      return
+    }
     if (!tempFiles || tempFiles.length === 0) return
 
     let finished = 0

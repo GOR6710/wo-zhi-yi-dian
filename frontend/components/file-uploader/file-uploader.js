@@ -10,7 +10,8 @@ const {
   uploadFile,
   formatBytes,
   detectKindByExt,
-  showPermissionGuide
+  showPermissionGuide,
+  detectAndShowPrivacyDeclare
 } = require('../../utils/cloud')
 
 // 场景 → 默认配置（props 覆盖默认）
@@ -108,6 +109,8 @@ Component({
         fail: (err) => {
           const msg = (err && err.errMsg) || ''
           if (msg.indexOf('cancel') > -1) return
+          // 优先识别 errno 112（后台隐私指引未声明接口）
+          if (detectAndShowPrivacyDeclare(err, 'chooseMedia')) return
           if (msg.indexOf('auth') > -1 || msg.indexOf('permission') > -1 || msg.indexOf('deny') > -1) {
             showPermissionGuide({ type: 'album' })
           } else {
@@ -192,6 +195,8 @@ Component({
         fail: (err) => {
           const msg = (err && err.errMsg) || ''
           if (msg.indexOf('cancel') > -1) return
+          // 优先识别 errno 112（后台隐私指引未声明 chooseMessageFile 接口）
+          if (detectAndShowPrivacyDeclare(err, 'chooseMessageFile')) return
           if (msg.indexOf('auth') > -1 || msg.indexOf('permission') > -1 || msg.indexOf('deny') > -1) {
             showPermissionGuide({ type: 'album' }) // chooseMessageFile 走的也是文件读取权限，用相册引导即可
           } else {

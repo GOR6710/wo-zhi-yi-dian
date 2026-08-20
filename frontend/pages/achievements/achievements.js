@@ -135,6 +135,7 @@ Page({
   loadSignInData() {
     // 获取全局缓存实例
     const cache = getApp().globalData.cache
+    // 箭头函数 this 自动绑定外层 loadSignInData 的 this（即 Page 实例），无需 .bind(this)
     cache.fetch('exp:getSignInCalendar', function () { return expApi.getSignInCalendar() })
       .then(res => {
         if (res) {
@@ -142,7 +143,7 @@ Page({
             signedToday: res.signedToday || false
           })
         }
-      }.bind(this))
+      })
       .catch(err => {
         console.warn('[loadSignInData] skip:', err.message || err)
       })

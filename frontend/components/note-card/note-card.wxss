@@ -1,21 +1,17 @@
-/* components/note-card/note-card.wxss · 值圈笔记卡片（借鉴原型「值圈」设计语言）
- * 设计来源：原型 index.html 的 .circle-note-card / .note-card
- * 特点：白色圆角卡 + 左侧紫色光条、橙色渐变头像、紫色企业徽章、
- *       标题/正文/九宫格图、点赞(粉)/评论/转发(蓝) 互动栏。
- * 注：组件已开启 addGlobalClass，这里集中定义 .nc-* 样式，
- *     不再依赖宿主页，保证值圈 / 任务详情等多处一致。
+/* components/note-card/note-card.wxss · V1.2 值圈笔记卡片（仿 v12 设计语言）
+ * 设计来源：我值一点-v12-交付架构师 值圈页面
+ * 特点：白色圆角卡、橙色渐变头像、紫色企业徽章、标题行、赞/评/编/删 互动栏。
+ * 组件开启 addGlobalClass，.nc-* 样式集中定义，保证值圈 / 成长页一致。
  */
 
 .note-card {
   background: #fff;
   border-radius: 28rpx;
-  padding: 28rpx 28rpx 24rpx;
+  padding: 28rpx;
   margin-bottom: 24rpx;
-  box-shadow: 0 4rpx 16rpx rgba(76, 29, 149, 0.06);
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
   position: relative;
   overflow: hidden;
-  /* 左侧紫色光条（原型 .note-card::before） */
-  border-left: 6rpx solid #a855f7;
 }
 
 /* ========== 作者信息 ========== */
@@ -38,14 +34,17 @@
   min-width: 0;
 }
 
-.nc-nickname {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #1f2937;
+.nc-name-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10rpx;
+}
+
+.nc-nickname {
+  font-size: 29rpx;
+  font-weight: 700;
+  color: #1f2937;
 }
 
 .nc-badge {
@@ -73,40 +72,43 @@
   font-weight: 600;
 }
 
-.nc-time {
-  font-size: 22rpx;
-  color: #9ca3af;
+.nc-time-row {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
   margin-top: 4rpx;
 }
 
-.nc-more {
-  font-size: 24rpx;
-  color: #ef4444;
-  flex-shrink: 0;
+.nc-time-icon {
+  font-size: 20rpx;
+  color: #9ca3af;
 }
 
-/* ========== 关联任务标签 ========== */
-.nc-task {
-  display: inline-flex;
-  align-items: center;
-  gap: 8rpx;
-  margin-top: 16rpx;
-  padding: 8rpx 16rpx;
-  background: rgba(109, 74, 255, 0.08);
-  border-radius: 999rpx;
+.nc-time {
   font-size: 22rpx;
+  color: #9ca3af;
+}
+
+/* ========== 标题行（v12 风格） ========== */
+.nc-title {
+  font-size: 29rpx;
+  font-weight: 700;
+  color: #1f2937;
+  margin-top: 18rpx;
+  line-height: 1.4;
+}
+
+.nc-title--free {
+  font-weight: 600;
   color: #6d4aff;
 }
 
-.nc-task-icon { font-size: 22rpx; }
-.nc-task-title { font-weight: 600; }
-
 /* ========== 正文 ========== */
 .nc-content {
-  font-size: 26rpx;
+  font-size: 27rpx;
   color: #4b5563;
-  line-height: 1.6;
-  margin-top: 16rpx;
+  line-height: 1.7;
+  margin-top: 12rpx;
 }
 
 .nc-content--fold {
@@ -117,7 +119,7 @@
 }
 
 .nc-fold-btn {
-  font-size: 24rpx;
+  font-size: 25rpx;
   color: #6d4aff;
   font-weight: 600;
   margin-top: 8rpx;
@@ -158,14 +160,20 @@
   border: 1rpx solid #e5e7eb;
   border-radius: 16rpx;
 }
-.nc-audio-icon { font-size: 28rpx; }
-.nc-audio-text { font-size: 24rpx; color: #6b7280; }
 
-/* ========== 互动栏（借鉴原型 赞/评论/转发） ========== */
+.nc-audio-icon { font-size: 28rpx; }
+.nc-audio-text { font-size: 25rpx; color: #4b5563; flex: 1; }
+.nc-audio-play {
+  font-size: 23rpx;
+  color: #6d4aff;
+  font-weight: 600;
+}
+
+/* ========== 互动栏（v12：赞 / 评论 / 编辑 / 删除） ========== */
 .nc-actions {
   display: flex;
-  gap: 40rpx;
-  margin-top: 20rpx;
+  align-items: center;
+  margin-top: 24rpx;
   padding-top: 20rpx;
   border-top: 1rpx solid #f3f4f6;
 }
@@ -174,37 +182,46 @@
   display: flex;
   align-items: center;
   gap: 8rpx;
-  font-size: 24rpx;
+  font-size: 25rpx;
   color: #6b7280;
   transition: color 0.2s;
+  padding-right: 32rpx;
 }
 
 .nc-action-icon { font-size: 30rpx; line-height: 1; }
 .nc-action-text { font-weight: 500; }
 
-/* 点赞高亮：粉色（原型 .circle-note-action.liked） */
+/* 点赞高亮：粉色 */
 .nc-action--active {
   color: #ec4899;
 }
 
-/* 转发高亮：蓝色（原型 .circle-note-action.shared） */
-.nc-action--share-active {
-  color: #3b82f6;
+/* 编辑：紫色 */
+.nc-action--edit {
+  color: #6d4aff;
+}
+
+/* 删除：红色 */
+.nc-action--danger {
+  color: #ef4444;
 }
 
 /* ========== 评论预览 ========== */
 .nc-comments {
   margin-top: 16rpx;
-  padding-top: 16rpx;
-  border-top: 1rpx solid #f3f4f6;
+  padding: 16rpx 20rpx;
+  background: #f9fafb;
+  border-radius: 16rpx;
 }
 
 .nc-comment {
-  font-size: 24rpx;
+  font-size: 25rpx;
   color: #4b5563;
   line-height: 1.5;
   margin-bottom: 8rpx;
 }
+
+.nc-comment:last-child { margin-bottom: 0; }
 
 .nc-comment-name {
   color: #6d4aff;
@@ -215,5 +232,5 @@
   font-size: 24rpx;
   color: #6d4aff;
   font-weight: 600;
-  margin-top: 4rpx;
+  margin-top: 8rpx;
 }

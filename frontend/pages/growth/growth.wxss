@@ -781,72 +781,6 @@ page {
   font-weight: 400;
 }
 
-.note-card {
-  margin: 0 32rpx 24rpx;
-  padding: 24rpx 24rpx 24rpx 24rpx;
-  border-bottom: 1rpx solid #D9D2EA;
-  border-left: 6rpx solid #a78bfa;
-  background: #fff;
-  border-radius: 20rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
-}
-
-.note-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.note-task {
-  font-size: 27rpx;
-  font-weight: 600;
-  color: #6D4AFF;
-}
-
-.note-task--free {
-  color: #9ca3af;
-}
-
-.note-time {
-  font-size: 25rpx;
-  color: #9ca3af;
-}
-
-.note-content {
-  font-size: 29rpx;
-  color: #4b5563;
-  line-height: 1.6;
-  margin-top: 12rpx;
-}
-
-.note-images {
-  display: flex;
-  gap: 12rpx;
-  margin-top: 16rpx;
-}
-
-.note-img {
-  width: 140rpx;
-  height: 140rpx;
-  border-radius: 20rpx;
-  background: #f3f4f6;
-}
-
-.note-actions {
-  display: flex;
-  gap: 32rpx;
-  margin-top: 16rpx;
-}
-
-.note-action {
-  font-size: 27rpx;
-  color: #9ca3af;
-}
-
-.note-action--danger {
-  color: #ef4444;
-}
-
 .light-empty {
   text-align: center;
   color: #9ca3af;
@@ -904,43 +838,6 @@ page {
   color: #d1d5db;
 }
 
-/* ========== 笔记音频播放样式 ========== */
-.note-audio {
-  background: #f9fafb;
-  border: 1rpx solid #e5e7eb;
-  border-radius: 20rpx;
-  padding: 16rpx 24rpx;
-  margin-top: 16rpx;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.note-audio-player {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-}
-
-.note-audio-icon {
-  font-size: 31rpx;
-}
-
-.note-audio-text {
-  font-size: 27rpx;
-  color: #6b7280;
-}
-
-.btn-play-audio {
-  background: linear-gradient(135deg, #6D4AFF, #a78bfa);
-  color: #fff;
-  border: none;
-  padding: 12rpx 24rpx;
-  border-radius: 20rpx;
-  font-size: 27rpx;
-  font-weight: 600;
-}
-
 /* ========== 加载更多 ========== */
 .load-more {
   margin: 8rpx 32rpx 24rpx;
@@ -951,19 +848,6 @@ page {
   background: #f9fafb;
   border: 1rpx solid #D9D2EA;
   border-radius: 28rpx;
-}
-
-/* 【V1.1 值圈】成长页笔记「仅自己可见」徽章（与值圈卡片一致） */
-.note-badge-private {
-  display: inline-block;
-  margin-left: 10rpx;
-  padding: 2rpx 12rpx;
-  font-size: 23rpx;
-  font-weight: 500;
-  color: #8b7fb0;
-  background: #f1eefa;
-  border-radius: 999rpx;
-  vertical-align: middle;
 }
 
 /* ========== 我的成长报告（v12 风格内联） ========== */

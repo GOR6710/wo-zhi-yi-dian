@@ -182,16 +182,27 @@ Page({
     })
   },
 
-  // 转发：复制链接（后续可替换为唤起分享卡片）
-  onNoteShare(e) {
+  // 编辑：跳转发布页（携带 noteId）
+  onNoteEdit(e) {
     const { id } = e.detail
     if (!id) return
-    const url = `我值一点·值圈笔记 https://wozhi.app/note/${id}`
-    wx.setClipboardData({
-      data: url,
-      success: () => wx.showToast({ title: '链接已复制', icon: 'none' }),
-      fail: () => wx.showToast({ title: '复制失败', icon: 'none' })
-    })
+    wx.navigateTo({ url: `/pages/note-publish/note-publish?noteId=${id}&source=circle` })
+  },
+
+  // 播放语音笔记（组件内不持有音频上下文，由页面统一管理）
+  onNoteAudio(e) {
+    const { audio } = e.detail
+    if (!audio) return
+    if (!this.audioCtx) {
+      this.audioCtx = wx.createInnerAudioContext()
+      this.audioCtx.onError((err) => {
+        console.error('[circle] play audio error:', err)
+        wx.showToast({ title: '播放失败', icon: 'none' })
+      })
+    }
+    this.audioCtx.stop()
+    this.audioCtx.src = audio
+    this.audioCtx.play()
   },
 
   onNoteDelete(e) {
@@ -219,5 +230,12 @@ Page({
 
   findIndex(id) {
     return this.data.list.findIndex(n => n.id === id)
+  },
+
+  onUnload() {
+    if (this.audioCtx) {
+      this.audioCtx.destroy()
+      this.audioCtx = null
+    }
   }
 })

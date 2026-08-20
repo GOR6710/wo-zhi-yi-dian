@@ -524,47 +524,70 @@ page {
   line-height: 1.5;
 }
 
-.timer-mockup-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+/* 任务卡片 mockup：模拟任务广场里从认领到审核通过的完整流程 */
+.mock-task {
+  background: #fff;
+  border-radius: 28rpx;
+  box-shadow: 0 4rpx 12rpx rgba(109, 74, 255, 0.06);
+  padding: 28rpx;
   margin-bottom: 28rpx;
 }
 
-.timer-mockup {
-  width: 220rpx;
-  height: 220rpx;
-  border-radius: 50%;
-  background: conic-gradient(#6D4AFF 0% 68%, #F1ECFF 68% 100%);
+.mock-task-head {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  margin-bottom: 20rpx;
+}
+
+.mock-task-icon {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 20rpx;
+  background: #F1ECFF;
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
+  flex-shrink: 0;
+  font-size: 36rpx;
 }
 
-.timer-center {
-  width: 172rpx;
-  height: 172rpx;
-  border-radius: 50%;
-  background: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4rpx 12rpx rgba(109, 74, 255, 0.08);
+.mock-task-title {
+  flex: 1;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1E1A2E;
 }
 
-.timer-time {
-  font-size: 40rpx;
+.mock-task-reward {
+  background: linear-gradient(135deg, #7A57FF 0%, #6D4AFF 100%);
+  color: #fff;
+  font-size: 24rpx;
   font-weight: 700;
-  color: #6D4AFF;
-  font-variant-numeric: tabular-nums;
+  padding: 8rpx 20rpx;
+  border-radius: 24rpx;
+  flex-shrink: 0;
 }
 
-.timer-label {
-  font-size: 26rpx;
+.mock-task-flow {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.flow-node {
+  font-size: 24rpx;
   color: #7E6FA0;
-  margin-top: 18rpx;
-  font-weight: 500;
+}
+
+.flow-arrow {
+  font-size: 24rpx;
+  color: #B095FF;
+}
+
+.flow-done {
+  color: #6D4AFF;
+  font-weight: 600;
 }
 
 .motivational-banner {

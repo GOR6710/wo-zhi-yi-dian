@@ -486,6 +486,113 @@ const extractKindSafeExt = (pathOrName, kind = 'all', fallback = 'jpg') => {
   return ext
 }
 
+/**
+ * 【V1.2 合规兜底】检测 errno === 112：微信隐私协议未声明此接口
+ * 背景：2023-09 起微信强制，所有接口（如 wx.chooseMessageFile、wx.chooseMedia、
+ *       wx.startRecord、wx.getLocation 等）都必须在「微信公众平台 → 小程序后台
+ *       → 设置 → 用户隐私保护指引」里**勾选声明对应接口**，否则调用直接返回
+ *       errno 112，即使用户点了「同意」隐私弹窗也没用（这是平台配置层面）
+ *
+ * 本函数作用：
+ *   1. 识别传入的 err 对象里的 errno === 112
+ *   2. 若是，弹出专属 Modal 给「开发者/管理员」看的分步配置说明（普通用户修不了
+ *      这个问题，必须由小程序管理员到后台操作，所以明确写清楚谁做）
+ *   3. 返回 true：已识别并弹出引导；false：不是 112，调用方走原错误分支
+ *
+ * 影响的接口（本项目已用到） → 后台指引里必须勾选的 「接口类型」：
+ *   - wx.chooseMessageFile（文档/聊天文件）→ 「选中的文件或消息内容」
+ *   - wx.chooseMedia / wx.chooseImage（相册/相机）→ 「相册信息」「摄像头」
+ *   - wx.startRecord / wx.getRecorderManager.start（录音）→ 「麦克风」
+ *   - wx.getLocation（定位）→ 「位置信息」
+ *
+ * @param {Object|undefined|null} err - wx.* 接口 fail 回调返回的错误对象
+ * @param {'chooseMessageFile'|'chooseMedia'|'chooseImage'|'startRecord'|'getLocation'|string} [apiName] - 可选：调用的接口名，让文案更精准
+ * @returns {boolean} true：errno===112，已弹窗；false：其他错误，需上层自行处理
+ */
+const detectAndShowPrivacyDeclare = (err, apiName = '') => {
+  // 1. 识别 errno === 112（以及常见文案兜底，防未来微信改字段名
+  const errno = (err && err.errno) || 0
+  const msg = String((err && err.errMsg) || '')
+  const is112 = errno === 112
+    || msg.indexOf('privacy agreement') > -1
+    || msg.indexOf('scope is not declared') > -1
+
+  if (!is112) return false
+
+  // 2. 根据调用的接口给出「后台必须勾选哪一项」的精准指引
+  //    这是微信公众平台后台「更新用户隐私保护指引」里的标准选项名
+  const apiGuideMap = {
+    chooseMessageFile: {
+      apiLabel: '上传聊天文件（文档/音频）',
+      // 微信后台界面的标准勾选项名
+      needCheck: [
+        '【开发者处理的信息】→ 选中的文件或消息内容（chooseMessageFile）',
+        '【目的】用于用户上传 PDF/Word/Excel 学习资料附件、音频附件，绑定到任务打卡或学习笔记中'
+      ]
+    },
+    chooseMedia: {
+      apiLabel: '上传图片（相册/相机）',
+      needCheck: [
+        '【开发者处理的信息】→ 相册信息（chooseMedia / chooseImage）',
+        '【开发者处理的信息】→ 摄像头（chooseMedia sourceType=camera）',
+        '【目的】用于用户上传任务打卡凭证照片、笔记配图、个人头像'
+      ]
+    },
+    chooseImage: {
+      apiLabel: '上传图片（相册）',
+      needCheck: [
+        '【开发者处理的信息】→ 相册信息（chooseImage）',
+        '【目的】用于用户上传任务打卡凭证照片、笔记配图、个人头像'
+      ]
+    },
+    startRecord: {
+      apiLabel: '按住录音（麦克风）',
+      needCheck: [
+        '【开发者处理的信息】→ 麦克风（RecorderManager / startRecord）',
+        '【目的】用于「写笔记」页面的语音笔记功能，用户按住录制学习语音笔记'
+      ]
+    },
+    getLocation: {
+      apiLabel: '获取位置（定位打卡）',
+      needCheck: [
+        '【开发者处理的信息】→ 位置信息（getLocation / chooseLocation）',
+        '【目的】用于任务「位置打卡」方式，校验用户是否在指定的学习地点完成打卡'
+      ]
+    }
+  }
+  const g = apiGuideMap[apiName] || { apiLabel: apiName || '当前使用的功能', needCheck: [] }
+
+  // 3. 组装分步骤说明（可执行，非抽象，给管理员/开发者一步一步照抄
+  const needText = g.needCheck.length > 0
+    ? g.needCheck.map((line, i) => `  ${i + 1}. ${line}`).join('\n')
+    : '  —（请根据实际功能勾选对应接口）'
+  const content =
+    '【后台配置问题，需小程序管理员操作】\n\n' +
+    '微信要求：此功能接口必须在「用户隐私保护指引」里声明后才能调用。\n\n' +
+    '操作步骤（需管理员登录 mp.weixin.qq.com）：\n' +
+    '1. 小程序后台 →「设置」→「基础设置」或「合规」\n' +
+    '2. 找到「用户隐私保护指引」→ 点击「更新」/「去完善」\n' +
+    '3. 到「1. 开发者处理的信息及对应目的」步骤勾选以下项：\n' +
+    needText + '\n\n' +
+    `（当前触发：${g.apiLabel}）\n` +
+    '4. 一路下一步直到「提交审核」，审核通过后重新打开小程序即可'
+
+  // 4. 弹出 Modal（这是平台级阻断问题，必须用 Modal 而非 Toast 吸引管理员注意）
+  wx.showModal({
+    title: '功能暂不可用（需后台配置）',
+    content,
+    // 只有一个「知道了」按钮，因为是配置层问题，没法一键跳
+    showCancel: false,
+    confirmText: '我知道了',
+    success: () => {
+      // 额外 console 输出一份给开发者工具看，方便复制粘贴
+      console.warn('[隐私指引未声明 errno=112] 触发接口:', apiName, '\n后台指引勾选清单:\n' + needText)
+    }
+  })
+
+  return true
+}
+
 module.exports = {
   call,
   uploadFile,
@@ -497,6 +604,7 @@ module.exports = {
   isNotificationGranted,
   markNotificationGranted,
   showPermissionGuide,
+  detectAndShowPrivacyDeclare,
   FILE_TYPE_CONFIG,
   formatBytes,
   detectKindByExt,

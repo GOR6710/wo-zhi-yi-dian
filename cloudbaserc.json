@@ -73,6 +73,11 @@
             "name": "deadlineReminder",
             "type": "timer",
             "config": "0 0 */2 * * * *"
+          },
+          {
+            "name": "checkinReminder",
+            "type": "timer",
+            "config": "0 * * * * * *"
           }
         ]
       }

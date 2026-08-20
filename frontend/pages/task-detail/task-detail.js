@@ -1,7 +1,7 @@
 const { checkLogin, getCurrentUser, requireLogin } = require('../../utils/auth')
 const { taskApi } = require('../../services/api')
-const { requestSubscribeMessage, uploadFile, extractSafeExt, compressImageIfNeeded, showPermissionGuide } = require('../../utils/cloud')
-const { TEMPLATE_REJECTED, TEMPLATE_DEADLINE, TEMPLATE_SUBMITTED, TEMPLATE_CHECKIN_SUBMITTED, TEMPLATE_CHECKIN_APPROVED, TEMPLATE_CHECKIN_REJECTED } = require('../../config/notification')
+const { requestSubscribeMessage, uploadFile, extractSafeExt, compressImageIfNeeded, showPermissionGuide, detectAndShowPrivacyDeclare } = require('../../utils/cloud')
+const { TEMPLATE_REJECTED, TEMPLATE_DEADLINE, TEMPLATE_SUBMITTED, TEMPLATE_CHECKIN_SUBMITTED, TEMPLATE_CHECKIN_APPROVED, TEMPLATE_CHECKIN_REJECTED, TEMPLATE_CHECKIN_REMINDER } = require('../../config/notification')
 
 Page({
   data: {
@@ -311,8 +311,14 @@ Page({
     if (!this.data.task) return
 
     // 认领任务：在点击手势同步栈内请求「截止提醒/被驳回/提交凭证」订阅
-    const tmplIds = [TEMPLATE_DEADLINE, TEMPLATE_REJECTED, TEMPLATE_SUBMITTED].filter(Boolean)
-    if (tmplIds.length) requestSubscribeMessage(tmplIds)
+    // 时间打卡任务替换为「每日打卡提醒/截止提醒/被驳回」：订阅消息额度是消耗品
+    // （一次授权只能发一条），认领时先补 1 条，之后每天到点才能收到服务通知
+    const isCheckinTask = this.data.task && this.data.task.taskType === 'checkin'
+    const claimTmplIds = (isCheckinTask
+      ? [TEMPLATE_CHECKIN_REMINDER, TEMPLATE_DEADLINE, TEMPLATE_REJECTED]
+      : [TEMPLATE_DEADLINE, TEMPLATE_REJECTED, TEMPLATE_SUBMITTED]
+    ).filter(Boolean)
+    if (claimTmplIds.length) requestSubscribeMessage(claimTmplIds)
 
     // V1.1 任务5：多人任务在确认弹窗里明示剩余名额，降低「抢不到」的心理落差
     const { isMultiClaim, remainingSlots, maxClaimants } = this.data
@@ -505,6 +511,8 @@ Page({
         this.setData({ locating: false })
         console.error('[getCheckinLocation] error:', err)
         const errMsg = (err && err.errMsg) || ''
+        // 优先识别 errno 112（后台隐私指引未声明 getLocation 接口）
+        if (detectAndShowPrivacyDeclare(err, 'getLocation')) return
         if (errMsg.includes('auth deny') || errMsg.includes('authorize') || errMsg.includes('deny')) {
           // 位置权限被拒：分步骤引导 + 一键跳设置（复用统一弹窗
           showPermissionGuide({ type: 'location' })
@@ -530,6 +538,8 @@ Page({
       },
       fail: (err) => {
         const errMsg = (err && err.errMsg) || ''
+        // 优先识别 errno 112（后台隐私指引未声明 chooseLocation 接口，复用 getLocation 文案
+        if (detectAndShowPrivacyDeclare(err, 'getLocation')) return
         if (errMsg.includes('auth deny') || errMsg.includes('authorize') || errMsg.includes('deny')) {
           // 位置权限被拒：分步骤引导 + 一键跳设置
           showPermissionGuide({ type: 'location' })
@@ -621,6 +631,8 @@ Page({
     }
 
     // 打卡提交：在点击手势同步栈内请求「打卡提交/驳回/截止」订阅
+    // 注：TEMPLATE_CHECKIN_SUBMITTED 与 TEMPLATE_CHECKIN_REMINDER 共用同一模板 ID，
+    // 每次打卡授权同时也在为「每日打卡提醒」补充 1 条发送额度
     const tmplIds = [TEMPLATE_CHECKIN_SUBMITTED, TEMPLATE_CHECKIN_REJECTED, TEMPLATE_DEADLINE].filter(Boolean)
     if (tmplIds.length) requestSubscribeMessage(tmplIds)
 

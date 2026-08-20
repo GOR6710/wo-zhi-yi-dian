@@ -38,7 +38,8 @@
         bind:like="onNoteLike"
         bind:comment="onNoteComment"
         bind:delete="onNoteDelete"
-        bind:share="onNoteShare"
+        bind:edit="onNoteEdit"
+        bind:audio="onNoteAudio"
       />
 
       <view wx:if="{{loadingMore}}" class="circle-tip">加载更多…</view>

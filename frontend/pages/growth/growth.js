@@ -1,6 +1,6 @@
 // pages/growth/growth.js - V1.0 成长中心
 // 成长分数（雷达 + 本周值分）+ 快捷提交区 + 个人笔记 + 成长报告入口 + 勋章摘要
-const { checkLogin, requireLogin } = require('../../utils/auth')
+const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
 const { authApi, expApi, taskApi, notesApi, zhiScoreApi, reportApi } = require('../../services/api')
 const { timeAgo } = require('../../utils/format')
 const {
@@ -149,6 +149,7 @@ Page({
   loadSignInData() {
     // 获取全局缓存实例
     const cache = getApp().globalData.cache
+    // 箭头函数 this 自动绑定外层 loadSignInData 的 this（Page 实例），无需额外 .bind(this)
     cache.fetch('exp:getSignInCalendar', function () { return expApi.getSignInCalendar() })
       .then(res => {
         if (res) {
@@ -156,7 +157,7 @@ Page({
             signedToday: res.signedToday || false
           })
         }
-      }.bind(this))
+      })
       .catch(err => {
         console.warn('[loadSignInData] skip:', err.message || err)
       })
@@ -221,10 +222,17 @@ Page({
       const noteTaskTitleMap = {}
       tasks.forEach(t => { if (t && t.id) noteTaskTitleMap[t.id] = t.title })
 
+      const user = getCurrentUser() || {}
       const notes = ((notesRes && notesRes.list) || []).map(n => ({
         ...n,
+        isMine: true,
+        nickname: user.nickname || '我',
+        avatar: user.avatar || '',
+        company: [user.orgName, user.deptName].filter(Boolean).join(' · ') || '',
+        taskTitle: n.taskTitle || noteTaskTitleMap[n.taskId] || '',
         timeText: timeAgo(n.createdAt),
-        commentCount: (n.comments || []).length
+        commentCount: (n.comments || []).length,
+        liked: false
       }))
 
       // 我的任务：未完成（进行中/待认证）+ 已完成（暗淡展示）
@@ -494,11 +502,18 @@ Page({
     if (this.data.notesLoadingMore || !this.data.notesHasMore) return
     const nextPage = this.data.notePage + 1
     this.setData({ notesLoadingMore: true })
+    const user = getCurrentUser() || {}
     notesApi.listMine(nextPage, 5).then(res => {
       const more = ((res && res.list) || []).map(n => ({
         ...n,
+        isMine: true,
+        nickname: user.nickname || '我',
+        avatar: user.avatar || '',
+        company: [user.orgName, user.deptName].filter(Boolean).join(' · ') || '',
+        taskTitle: n.taskTitle || this.data.noteTaskTitleMap[n.taskId] || '',
         timeText: timeAgo(n.createdAt),
-        commentCount: (n.comments || []).length
+        commentCount: (n.comments || []).length,
+        liked: false
       }))
       const notes = this.data.notes.concat(more)
       const total = (res && res.total) || this.data.noteTotal
@@ -515,20 +530,19 @@ Page({
     })
   },
 
-  // 播放笔记音频（InnerAudioContext 的 src 支持云存储 fileID，无需先下载）
-  playNoteAudio(e) {
-    const audioUrl = e.currentTarget.dataset.audio
-    if (!audioUrl) return
+  // 播放笔记音频（组件 audio 事件透传）
+  onNoteAudio(e) {
+    const { audio } = e.detail
+    if (!audio) return
     if (!this.audioCtx) {
       this.audioCtx = wx.createInnerAudioContext()
       this.audioCtx.onError((err) => {
-        console.error('[playNoteAudio] error:', err)
+        console.error('[growth] play audio error:', err)
         wx.showToast({ title: '音频播放失败', icon: 'none' })
       })
     }
-    // 先停掉上一段，再播放本次点击的录音
     this.audioCtx.stop()
-    this.audioCtx.src = audioUrl
+    this.audioCtx.src = audio
     this.audioCtx.play()
   },
 
@@ -539,19 +553,67 @@ Page({
     }
   },
 
+  findNoteIndex(id) {
+    return this.data.notes.findIndex(n => n.id === id)
+  },
+
   onNoteLike(e) {
-    const { id, index } = e.currentTarget.dataset
+    const { id, liked } = e.detail
     if (!requireLogin()) return
+    const index = this.findNoteIndex(id)
+    if (index < 0) return
+    const cur = this.data.notes[index]
+    // 乐观更新
+    this.setData({
+      [`notes[${index}].likes`]: cur.likes + (liked ? 1 : -1),
+      [`notes[${index}].liked`]: liked
+    })
     notesApi.like(id).then(res => {
-      const key = `notes[${index}].likes`
-      this.setData({ [key]: res.likes })
+      this.setData({
+        [`notes[${index}].likes`]: res.likes,
+        [`notes[${index}].liked`]: res.liked
+      })
     }).catch(err => {
+      // 失败回滚
+      this.setData({
+        [`notes[${index}].likes`]: cur.likes,
+        [`notes[${index}].liked`]: cur.liked
+      })
       wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
     })
   },
 
+  onNoteComment(e) {
+    const { id } = e.detail
+    wx.showModal({
+      title: '发表评论',
+      editable: true,
+      placeholderText: '说点什么…',
+      success: (res) => {
+        if (!res.confirm) return
+        const content = (res.content || '').trim()
+        if (!content) return
+        notesApi.comment(id, content)
+          .then(() => {
+            wx.showToast({ title: '评论成功', icon: 'success' })
+            const index = this.findNoteIndex(id)
+            if (index > -1) {
+              this.setData({ [`notes[${index}].commentCount`]: this.data.notes[index].commentCount + 1 })
+            }
+          })
+          .catch(err => wx.showToast({ title: (err && err.message) || '评论失败', icon: 'none' }))
+      }
+    })
+  },
+
+  onNoteEdit(e) {
+    const { id } = e.detail
+    if (!id) return
+    wx.navigateTo({ url: `/pages/note-publish/note-publish?noteId=${id}&source=growth` })
+  },
+
   onNoteDelete(e) {
-    const { id } = e.currentTarget.dataset
+    const { id } = e.detail
     wx.showModal({
       title: '删除笔记',
       content: '确定删除这条学习笔记吗？',
@@ -570,11 +632,6 @@ Page({
         })
       }
     })
-  },
-
-  previewNoteImage(e) {
-    const { urls, current } = e.currentTarget.dataset
-    wx.previewImage({ urls, current })
   },
 
   // ========== 入口跳转 ==========

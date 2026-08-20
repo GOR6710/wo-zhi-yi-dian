@@ -9,6 +9,7 @@ const _ = db.command
  * actions:
  *   - sendSubscribeMessage: 发送单条订阅消息
  *   - sendDeadlineReminders: 批量发送截止提醒（定时触发器调用）
+ *   - sendCheckinReminders: 批量发送每日打卡提醒（定时触发器调用）
  */
 
 // 模板 ID 环境变量（与 frontend/config/notification.js 保持同步）
@@ -19,6 +20,7 @@ const TEMPLATE_IDS = {
   task_certified: process.env.TEMPLATE_CERTIFIED || '',
   deadline_reminder: process.env.TEMPLATE_DEADLINE || '',
   checkin_submitted: process.env.TEMPLATE_CHECKIN_SUBMITTED || '',
+  checkin_reminder: process.env.TEMPLATE_CHECKIN_REMINDER || '', // 与 checkin_submitted 共用「打卡提醒」模板
   checkin_approved: process.env.TEMPLATE_CHECKIN_APPROVED || '',
   checkin_rejected: process.env.TEMPLATE_CHECKIN_REJECTED || '',
   achievement: process.env.TEMPLATE_ACHIEVEMENT || ''
@@ -49,6 +51,7 @@ const SCENE_FIELDS = {
 
   // ── 打卡提醒（CHECKIN_SUBMITTED + CHECKIN_REMINDER 共用）──
   checkin_submitted: ['thing9', 'thing11', 'time7', 'thing14', 'thing5'], // 打卡名称、打卡人、时间、地点、进度
+  checkin_reminder: ['thing9', 'thing11', 'time7', 'thing14', 'thing5'],  // 每日到点提醒认领者打卡
   checkin_approved: ['thing9', 'time7', 'thing14'],  // 打卡名称、审批时间、审批意见（暂用打卡字段）
 
   // ── 成就认证（活动奖励领取提醒）──
@@ -64,6 +67,8 @@ exports.main = async (event, context) => {
         return await sendSubscribeMessage(event)
       case 'sendDeadlineReminders':
         return await sendDeadlineReminders()
+      case 'sendCheckinReminders':
+        return await sendCheckinReminders()
       // ===== V0.1.0 消息中心 =====
       case 'notify':
         return await notify(event)
@@ -208,6 +213,102 @@ async function sendDeadlineReminders() {
   }
 }
 
+// ========== 打卡提醒定时任务 ==========
+
+/**
+ * 每分钟扫描一次「时间打卡」任务：对 checkin_config.remindTime 落在最近 10 分钟
+ * 窗口内、任务进行中、且认领者今天既没打卡也没收到过提醒的，发「打卡提醒」订阅消息。
+ *
+ * 设计要点：
+ *  - 定时触发器最小粒度 1 分钟，且微信不保证整分准点（可能延迟几十秒），
+ *    故用 10 分钟窗口 + notification_records 按天去重：宁可多查，不漏发、不重发；
+ *  - 时区：云函数容器是 UTC，remindTime / checkin_date 都是北京时间口径，
+ *    与 tasks 云函数的打卡日期算法保持一致（Date.now() + 8h）；
+ *  - 订阅消息由微信以「服务通知」下发，小程序关闭也能收到；
+ *    前提是该模板还有发送额度（一次授权 = 一条），前端在认领/每次打卡时都会请求授权补充额度。
+ */
+async function sendCheckinReminders() {
+  const beijingNow = new Date(Date.now() + 8 * 3600 * 1000)
+  const today = beijingNow.toISOString().split('T')[0]       // 北京日期 YYYY-MM-DD
+  const nowHHMM = beijingNow.toISOString().slice(11, 16)     // 北京时间 HH:MM
+  const windowStart = new Date(beijingNow.getTime() - 10 * 60 * 1000)
+  const startHHMM = windowStart.toISOString().slice(11, 16)
+  const crossesMidnight = windowStart.toISOString().split('T')[0] !== today
+
+  const inWindow = (rt) => crossesMidnight
+    ? (rt >= startHHMM || rt <= nowHHMM)   // 窗口跨零点（如 23:55~00:05）
+    : (rt >= startHHMM && rt <= nowHHMM)
+
+  // 进行中的时间打卡任务（open=未满员仍可认领，但可能已有认领者；in_progress=进行中）
+  const { data: tasks } = await db.collection('tasks')
+    .where({ task_type: 'checkin', status: _.in(['open', 'in_progress']) })
+    .limit(100)
+    .get()
+
+  let sent = 0
+  let failed = 0
+
+  for (const task of tasks) {
+    const remindTime = (task.checkin_config || {}).remindTime
+    if (!/^\d{2}:\d{2}$/.test(remindTime || '') || !inWindow(remindTime)) continue
+    // 已过截止时间的任务不再提醒
+    if (task.deadline && new Date(task.deadline).getTime() < Date.now()) continue
+
+    // 认领者列表（兼容 1.0 单人任务：只有 claimer_id，没有 claimers 数组）
+    const claimers = Array.isArray(task.claimers) && task.claimers.length > 0
+      ? task.claimers
+      : (task.claimer_id ? [{ user_id: task.claimer_id, name: task.claimer_name || '' }] : [])
+    if (!claimers.length) continue
+
+    // 每个任务各查一次：今天已打卡的人、今天已提醒过的人（含发送失败，避免窗口内反复打扰）
+    const [{ data: todayCheckins }, { data: todayReminders }] = await Promise.all([
+      db.collection('checkin_records')
+        .where({ task_id: task._id, checkin_date: today })
+        .limit(100)
+        .get(),
+      db.collection('notification_records')
+        .where({ scene: 'checkin_reminder', task_id: task._id, remind_date: today })
+        .limit(100)
+        .get()
+    ])
+    const checkedInIds = new Set(todayCheckins.map(r => r.user_id))
+    const remindedIds = new Set(todayReminders.map(r => r.user_id))
+
+    // thing14（打卡地点字段）不允许为空，复用打卡方式文案
+    const methodText = { photo: '拍照打卡', location: '定位打卡', note: '文字记录' }[(task.checkin_config || {}).checkinMethod] || '每日打卡'
+
+    for (const claimer of claimers) {
+      if (!claimer.user_id || checkedInIds.has(claimer.user_id) || remindedIds.has(claimer.user_id)) continue
+
+      const recipient = await getUserById(claimer.user_id)
+      if (!recipient || !recipient.openid) continue
+
+      const result = await safeSend({
+        scene: 'checkin_reminder',
+        taskId: task._id,
+        touser: recipient.openid,
+        page: `/pages/task-detail/task-detail?id=${task._id}`,
+        data: buildTemplateData('checkin_reminder', {
+          thing9: (task.title || '打卡任务').slice(0, 20),          // thing 类型最长 20 字符
+          thing11: (claimer.name || recipient.nickname || '用户').slice(0, 20),
+          time7: `${today} ${nowHHMM}`,
+          thing14: methodText,
+          thing5: '今日还未打卡'
+        }),
+        userId: claimer.user_id,
+        extraRecord: { kind: 'subscribe', remind_date: today }      // remind_date 供按天去重
+      })
+      result.success ? sent++ : failed++
+    }
+  }
+
+  return {
+    code: 0,
+    message: `打卡提醒发送完成：成功 ${sent} 条，失败 ${failed} 条`,
+    data: { sent, failed, date: today, time: nowHHMM }
+  }
+}
+
 // ========== 工具函数 ==========
 
 async function getUserById(userId) {
@@ -238,7 +339,8 @@ async function safeSend(params) {
     achievement_id: params.achievementId || '',
     status: 'sent',
     result: {},
-    created_at: db.serverDate()
+    created_at: db.serverDate(),
+    ...(params.extraRecord || {}) // 附加字段（如打卡提醒的 remind_date，用于按天去重）
   }
 
   try {

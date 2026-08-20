@@ -65,6 +65,8 @@ async function validateNoteAttachments({ images = [], audio = '', audioSize = 0 
  *   - listByTask:    获取某任务下的笔记列表
  *   - listCircle:    【V1.1 新增】值圈动态流（本公司公开笔记）
  *   - setVisibility: 【V1.1 新增】修改笔记可见范围（公开 / 仅自己）
+ *   - getDetail:     【V1.2 新增】获取单条笔记详情（含权限校验）
+ *   - update:        【V1.2 新增】编辑我的笔记（仅本人）
  *   - delete:        删除我的笔记（仅本人）
  *   - like:          点赞/取消点赞
  *   - comment:       发表评论
@@ -120,6 +122,10 @@ exports.main = async (event, context) => {
         return await listCircle(user, event)
       case 'setVisibility':
         return await setVisibility(user, event)
+      case 'getDetail':
+        return await getDetail(user, event)
+      case 'update':
+        return await updateNote(user, event)
       case 'delete':
         return await deleteNote(user, event)
       case 'like':
@@ -526,5 +532,120 @@ async function addComment(user, event) {
     code: 0,
     message: '评论成功',
     data: { comment }
+  }
+}
+
+// ========== 【V1.2】获取单条笔记详情 ==========
+async function getDetail(user, event) {
+  const { noteId } = event
+  if (!noteId) return { code: -1, message: '缺少 noteId' }
+
+  const { data: note } = await db.collection('notes').doc(noteId).get().catch(() => ({ data: null }))
+  if (!note) return { code: -1, message: '笔记不存在' }
+
+  const isOwner = note.user_id === user._id
+  const visibility = note.visibility || VISIBILITY.ORG
+  if (!isOwner && visibility === VISIBILITY.PRIVATE) {
+    return { code: -2, message: '该笔记不可见' }
+  }
+  if (!isOwner && note.org_id && user.org_id && note.org_id !== user.org_id) {
+    return { code: -2, message: '无法查看其他企业的笔记' }
+  }
+
+  return {
+    code: 0,
+    data: {
+      ...formatNote(note),
+      userId: note.user_id,
+      nickname: note.nickname || '匿名',
+      avatar: note.avatar || '',
+      isMine: isOwner,
+      liked: (note.liked_by || []).includes(user._id),
+      commentCount: (note.comments || []).length
+    }
+  }
+}
+
+// ========== 【V1.2】编辑笔记（仅本人）==========
+async function updateNote(user, event) {
+  const { noteId, taskId, images = [], audio = '' } = event
+  if (!noteId) return { code: -1, message: '缺少 noteId' }
+
+  const content = typeof event.content === 'string' ? event.content : String(event.content || '')
+
+  const { data: note } = await db.collection('notes').doc(noteId).get().catch(() => ({ data: null }))
+  if (!note) return { code: -1, message: '笔记不存在' }
+  if (note.user_id !== user._id) return { code: -2, message: '只能编辑自己的笔记' }
+
+  // 附件校验
+  const attach = await validateNoteAttachments({
+    images: images || [],
+    audio: audio || '',
+    audioSize: Number(event.audioSize) || 0
+  })
+  if (!attach.ok) {
+    return { code: -1, message: attach.errors.join('；') }
+  }
+  const cleanImages = attach.cleaned.images
+  const cleanAudio = attach.cleaned.audio
+
+  if (!content.trim() && cleanImages.length === 0 && !cleanAudio) {
+    return { code: -1, message: '笔记内容不能为空' }
+  }
+  if (content.trim().length > 2000) {
+    return { code: -1, message: '笔记内容不能超过 2000 字' }
+  }
+  if (cleanImages.length > 9) {
+    return { code: -1, message: '图片最多 9 张' }
+  }
+
+  // 可见范围
+  const visibility = VALID_VISIBILITY.indexOf(event.visibility) > -1
+    ? event.visibility
+    : (note.visibility || VISIBILITY.ORG)
+  const finalVisibility = (visibility === VISIBILITY.PUBLIC && !OUTER_CIRCLE_ENABLED)
+    ? VISIBILITY.ORG
+    : visibility
+
+  // 关联任务：允许取消关联（taskId 传空），也允许更换任务
+  let taskTitle = note.task_title || ''
+  let finalTaskId = note.task_id || ''
+  if (taskId !== undefined) {
+    if (!taskId) {
+      finalTaskId = ''
+      taskTitle = ''
+    } else if (taskId !== note.task_id) {
+      const { data: task } = await db.collection('tasks').doc(taskId).get().catch(() => ({ data: null }))
+      if (!task) return { code: -1, message: '关联任务不存在' }
+      if (task.org_id && user.org_id && task.org_id !== user.org_id) {
+        return { code: -2, message: '无权关联其他组织的任务' }
+      }
+      if (task.approval_status && task.approval_status !== 'approved') {
+        return { code: -1, message: '该任务未通过审批，暂不能关联' }
+      }
+      if (task.status === 'cancelled') {
+        return { code: -1, message: '该任务已取消，不能关联' }
+      }
+      finalTaskId = taskId
+      taskTitle = task.title || ''
+    }
+  }
+
+  const updateData = {
+    content: content.trim(),
+    images: cleanImages,
+    audio: cleanAudio,
+    visibility: finalVisibility,
+    task_id: finalTaskId,
+    task_title: taskTitle,
+    updated_at: db.serverDate()
+  }
+
+  await db.collection('notes').doc(noteId).update({ data: updateData })
+
+  return {
+    code: 0,
+    message: '笔记更新成功',
+    data: { noteId }
   }
 }

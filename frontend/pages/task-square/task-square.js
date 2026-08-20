@@ -167,6 +167,7 @@ Page({
     // 从 app 实例拿到全局缓存对象（dataCache.js 的导出 API）
     const cache = getApp().globalData.cache
     // 使用 cache.fetch：命中缓存 → 直接返回，未命中 → 调 loader 并写入缓存
+    // 注意：这里用箭头函数，this 天然继承 loadHeaderStats 的 Page 实例，无需 .bind(this)
     cache.fetch('auth:getStats', function () { return authApi.getStats() })
       .then(stats => {
         if (!stats) return
@@ -181,7 +182,7 @@ Page({
           taskCreateLimit: stats.taskCreateLimit || 5,
           taskCreateRemaining: stats.taskCreateRemaining || 5
         })
-      }.bind(this))
+      })
       .catch(err => console.warn('[loadHeaderStats] skip:', err.message || err))
   },
 
@@ -324,6 +325,7 @@ Page({
     // 获取全局缓存实例
     const cache = getApp().globalData.cache
     // cache.fetch：先查缓存，未命中才调用 loader
+    // 箭头函数 this 自动绑定 Page 实例，无需额外 .bind(this)
     cache.fetch('exp:getSignInCalendar', function () { return expApi.getSignInCalendar() })
       .then(res => {
         if (res) {
@@ -331,7 +333,7 @@ Page({
             signedToday: res.signedToday || false
           })
         }
-      }.bind(this))
+      })
       .catch(err => {
         console.warn('[loadSignInData] skip:', err.message || err)
       })
@@ -423,6 +425,7 @@ Page({
       cache.fetch('notes:listMine', function () { return notesApi.listMine(1, 1) })
         .catch(err => { console.warn('[loadStarterTasks] notes:', err.message || err); return { total: 0 } })
     ]).then(([stats, notesRes]) => {
+      // 箭头函数 this 自动绑定 loadStarterTasks 外层（Page 实例），无需 .bind(this)
       if (!stats) return
       const user = getCurrentUser() || {}
       const condStats = {
@@ -440,7 +443,7 @@ Page({
         starterTasks,
         starterDoneCount: starterTasks.filter(t => t.done).length
       })
-    }.bind(this))
+    })
   },
 
   onStarterTaskTap(e) {

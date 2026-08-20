@@ -1,24 +1,28 @@
-<!-- components/note-card/note-card.wxml · 值圈笔记卡片 -->
+<!-- components/note-card/note-card.wxml · V1.2 笔记卡片（仿 v12 值圈风格） -->
 <view class="note-card">
-  <!-- 作者信息 -->
+  <!-- 作者信息（v12：橙色头像 + 姓名 + 企业徽章 + 时间） -->
   <view class="nc-header">
     <image class="nc-avatar" src="{{note.avatar || '/assets/icons/default-avatar.png'}}" mode="aspectFill"></image>
     <view class="nc-author">
-      <view class="nc-nickname">
-        {{note.nickname || '匿名'}}
+      <view class="nc-name-row">
+        <text class="nc-nickname">{{note.nickname || '匿名'}}</text>
         <text class="nc-badge nc-badge--company" wx:if="{{note.company}}">{{note.company}}</text>
         <text class="nc-badge nc-badge--mine" wx:if="{{note.isMine}}">我</text>
         <text class="nc-badge nc-badge--private" wx:if="{{note.visibility === 'private'}}">仅自己可见</text>
       </view>
-      <view class="nc-time">{{note.timeText || note.createdAt}}</view>
+      <view class="nc-time-row">
+        <text class="nc-time-icon">📅</text>
+        <text class="nc-time">{{note.timeText || note.createdAt}}</text>
+      </view>
     </view>
-    <view class="nc-more" wx:if="{{showActions && note.isMine}}" catchtap="onDelete">删除</view>
   </view>
 
-  <!-- 关联任务标签 -->
-  <view class="nc-task" wx:if="{{note.taskTitle}}" catchtap="onTaskTap">
-    <text class="nc-task-icon">🎯</text>
-    <text class="nc-task-title">{{note.taskTitle}}</text>
+  <!-- 笔记标题（v12：书名/任务名作为标题） -->
+  <view class="nc-title" wx:if="{{note.taskTitle}}" catchtap="onTaskTap">
+    《{{note.taskTitle}}》
+  </view>
+  <view class="nc-title nc-title--free" wx:else>
+    ✏️ 自由笔记
   </view>
 
   <!-- 正文（长文折叠） -->
@@ -44,24 +48,29 @@
   </view>
 
   <!-- 音频 -->
-  <view class="nc-audio" wx:if="{{note.audio}}">
+  <view class="nc-audio" wx:if="{{note.audio}}" catchtap="onAudioTap">
     <text class="nc-audio-icon">🎵</text>
     <text class="nc-audio-text">语音笔记</text>
+    <text class="nc-audio-play">点击播放</text>
   </view>
 
-  <!-- 互动栏 -->
+  <!-- 互动栏（v12：赞 / 评论；自己额外：编辑 / 删除） -->
   <view class="nc-actions">
     <view class="nc-action {{note.liked ? 'nc-action--active' : ''}}" catchtap="onLike">
       <text class="nc-action-icon">{{note.liked ? '❤️' : '🤍'}}</text>
-      <text class="nc-action-text">{{note.likes || 0}}</text>
+      <text class="nc-action-text">{{note.likes || 0}} 赞</text>
     </view>
     <view class="nc-action" catchtap="onComment">
       <text class="nc-action-icon">💬</text>
-      <text class="nc-action-text">{{note.commentCount || 0}}</text>
+      <text class="nc-action-text">{{note.commentCount || 0}} 评论</text>
     </view>
-    <view class="nc-action" catchtap="onShare">
-      <text class="nc-action-icon">🔗</text>
-      <text class="nc-action-text">转发</text>
+    <view class="nc-action nc-action--edit" wx:if="{{note.isMine}}" catchtap="onEdit">
+      <text class="nc-action-icon">✏️</text>
+      <text class="nc-action-text">编辑</text>
+    </view>
+    <view class="nc-action nc-action--danger" wx:if="{{note.isMine}}" catchtap="onDelete">
+      <text class="nc-action-icon">🗑</text>
+      <text class="nc-action-text">删除</text>
     </view>
   </view>
 
