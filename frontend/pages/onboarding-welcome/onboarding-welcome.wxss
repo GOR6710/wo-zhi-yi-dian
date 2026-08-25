@@ -71,14 +71,24 @@ page {
   background: linear-gradient(180deg, #B8A0FF 0%, #9B7AFF 60%, #7A57FF 100%);
 }
 
+/* 场景图为 9:16 竖图（1440x2560）：宽撑满 750rpx 时实际高 1334rpx，
+ * 远大于头图高度（520~680rpx）。aspectFill 默认居中裁剪会把小值挤出可视区，
+ * 这里让 image 元素与图片等比例（不再裁切），再用负 top 把含小值的一段对准头图窗口，
+ * 并通过父级 overflow: hidden 截掉多余部分。 */
 .scene-image {
   position: absolute;
-  top: 0;
   left: 0;
   width: 100%;
-  height: 100%;
+  height: 1334rpx;
   z-index: 1;
 }
+
+/* 各场景小值在图中的纵向位置不同，分别调整露出窗口 */
+.scene-hero--welcome .scene-image { top: -474rpx; }
+.scene-hero--checkin .scene-image { top: -607rpx; }
+.scene-hero--sprint .scene-image { top: -460rpx; }
+.scene-hero--growth .scene-image { top: -594rpx; }
+.scene-hero--start .scene-image { top: -620rpx; }
 
 .scene-scrim {
   position: absolute;
@@ -730,6 +740,7 @@ page {
 /* ===== 出发页 ===== */
 .summary-card {
   width: 100%;
+  box-sizing: border-box; /* width:100% + padding 默认 content-box 会溢出右侧，导致整页可向右滑动 */
   background: #fff;
   border-radius: 40rpx;
   padding: 36rpx 28rpx 32rpx;
@@ -783,6 +794,7 @@ page {
 
 .gradient-banner {
   width: 100%;
+  box-sizing: border-box; /* 同上，防止 padding 把内容顶出屏幕右缘 */
   background: linear-gradient(135deg, #7A57FF 0%, #6D4AFF 100%);
   color: #fff;
   border-radius: 28rpx;
@@ -879,4 +891,181 @@ page {
 
 button::after {
   border: none;
+}
+
+/* ================================================================
+ * 【V1.3 新增】Step 4 手机号授权步骤样式
+ * ⚠️ Hard Constraint：严禁使用 CSS gap 属性，所有间距统一用 margin / calc()。
+ *    （gap 在旧版基础库和低端 Android 机型上兼容性差，会导致 Flex 布局错乱）
+ * ================================================================ */
+
+/* ---------- 手机号步骤专属场景头图（渐变背景 + 柔和紫粉配色，让用户感到温暖信任） ---------- */
+.scene-hero--phone {
+  background: linear-gradient(180deg, #C4A9FF 0%, #A78BFA 45%, #8B5CF6 100%);
+}
+/* scene-gradient 替代 scene-image（没有图时用纯渐变，保证首屏渲染不白屏） */
+.scene-gradient {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+.scene-gradient--phone {
+  /* 叠加一层细微纹理感（径向渐变模拟光斑） */
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 55%),
+    radial-gradient(ellipse at 75% 40%, rgba(253, 224, 71, 0.18) 0%, rgba(253, 224, 71, 0) 50%),
+    linear-gradient(180deg, #C4A9FF 0%, #A78BFA 45%, #8B5CF6 100%);
+}
+/* 手机号场景头图中央的大号 emoji */
+.phone-hero-emoji {
+  font-size: 160rpx;
+  line-height: 1;
+  margin-bottom: 16rpx;
+  text-align: center;
+  text-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.18);
+}
+
+/* ---------- 对话气泡（小值解释为什么要授权手机号） ---------- */
+.speech-bubble--phone {
+  background: #FEF3C7;   /* 柔和黄色，让"为什么要授权"看起来不那么生硬 */
+  color: #92400E;
+  border-color: #FDE68A;
+}
+
+/* ---------- 手机号授权卡（未绑定时的主 CTA 卡片） ---------- */
+.phone-card {
+  background: #fff;
+  border-radius: 28rpx;
+  box-shadow: 0 8rpx 28rpx -8rpx rgba(109, 74, 255, 0.16);
+  padding: 36rpx 32rpx 32rpx;
+  box-sizing: border-box;
+  margin-bottom: 12rpx;
+  text-align: center;
+}
+/* 顶部图标（🎁） */
+.phone-card__icon {
+  font-size: 68rpx;
+  line-height: 1;
+  margin-bottom: 18rpx;
+}
+/* 主标题 */
+.phone-card__title {
+  font-size: 34rpx;
+  font-weight: 800;
+  color: #1E1A2E;
+  line-height: 1.4;
+  margin-bottom: 10rpx;
+}
+/* 副标题（引导说明） */
+.phone-card__desc {
+  font-size: 26rpx;
+  color: #7E6FA0;
+  margin-bottom: 26rpx;
+  line-height: 1.5;
+}
+
+/* ---------- 授权后可享受的权益列表（4 行） ---------- */
+.phone-benefits {
+  background: #FAF8FF;
+  border-radius: 20rpx;
+  padding: 22rpx 24rpx;
+  margin-bottom: 32rpx;
+  box-sizing: border-box;
+  text-align: left;
+}
+/* 单个权益行：benefit-dot 左 + benefit-text 右（用 margin 代替 gap） */
+.benefit-item {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 16rpx;  /* 行间距（底部 margin，不使用 gap） */
+}
+/* 最后一行去掉底间距，避免整体 padding 偏大 */
+.benefit-item:last-child {
+  margin-bottom: 0;
+}
+.benefit-dot {
+  flex-shrink: 0;
+  font-size: 26rpx;
+  line-height: 1.5;
+  margin-right: 14rpx;  /* 与文字的横向间距（替代 gap） */
+}
+.benefit-text {
+  flex: 1;
+  font-size: 26rpx;
+  color: #4B3B78;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+/* ---------- 授权手机号按钮（微信 <button open-type="getPhoneNumber">） ---------- */
+.phone-authorize-btn {
+  height: 100rpx;
+  line-height: 100rpx;
+  background: linear-gradient(135deg, #A78BFA 0%, #7C3AED 55%, #6D28D9 100%);
+  color: #fff;
+  border-radius: 999rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 22rpx 0;   /* 底部按钮与"暂不授权"之间的间距（替代 gap） */
+  box-shadow: 0 14rpx 36rpx -10rpx rgba(124, 58, 237, 0.48);
+}
+/* 禁用态（授权中 loading 时）：降饱和度，降阴影，避免视觉上像可点击 */
+.phone-authorize-btn[disabled] {
+  opacity: 0.75;
+  box-shadow: none;
+}
+
+/* ---------- 「暂不授权，先逛逛」文字按钮 ---------- */
+.phone-skip-link {
+  display: block;      /* 让整行都能点击，不只是文字本身 */
+  text-align: center;
+  padding: 14rpx 0;    /* 增大热区（44px 无障碍原则），避免误点不到 */
+  font-size: 26rpx;
+  color: #9481C4;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+/* ---------- 绑定成功态的卡片（视觉上更轻，强调"已完成"） ---------- */
+.phone-card--done {
+  background: linear-gradient(180deg, #ECFDF5 0%, #F0FDF4 100%);  /* 清新绿色背景 */
+  border: 2rpx solid #86EFAC;
+}
+.phone-card__icon--done {
+  font-size: 76rpx;
+  margin-bottom: 12rpx;
+}
+.phone-card__title--done {
+  color: #065F46;
+  font-size: 32rpx;
+  margin-bottom: 18rpx;
+}
+/* 掩码手机号行（一行） */
+.phone-mask-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16rpx;
+}
+.phone-mask-label {
+  font-size: 26rpx;
+  color: #047857;
+  margin-right: 10rpx;   /* 与掩码值之间的间距（替代 gap） */
+}
+.phone-mask-value {
+  font-size: 30rpx;
+  color: #065F46;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.phone-card__tip--done {
+  font-size: 26rpx;
+  color: #059669;
+  line-height: 1.6;
 }

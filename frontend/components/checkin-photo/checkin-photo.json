@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "file-uploader": "../file-uploader/file-uploader"
+  }
+}

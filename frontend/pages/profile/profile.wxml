@@ -56,6 +56,25 @@
           <view class="exp-bar__fill" style="width: {{expPercent}}%;"></view>
         </view>
       </view>
+
+      <!-- ========== 【V1.3 新增】使用时长徽章（点击回看里程碑弹窗） ========== -->
+      <!-- 条件渲染：仅当使用时长数据加载完成后才显示徽章，避免首屏闪烁 -->
+      <view class="tenure-badge-wrap" wx:if="{{tenureLoaded}}">
+        <!-- 徽章主体：绑定点击事件，点击后弹出里程碑详情弹窗 -->
+        <view class="tenure-badge card-tap" bindtap="onTenureBadgeTap">
+          <!-- 左侧图标：沙漏 emoji，直观表示"时间"概念 -->
+          <view class="tenure-badge__emoji">⏳</view>
+          <!-- 中间文本区：包含短标签 + 下一个里程碑提示 -->
+          <view class="tenure-badge__text">
+            <!-- 短标签：例如「已使用 4 周」「已使用 2 个月」 -->
+            <text class="tenure-badge__label">{{tenureShortLabel}}</text>
+            <!-- 里程碑倒计时提示：仅当有下一个里程碑时显示 -->
+            <text class="tenure-badge__hint" wx:if="{{nextMilestoneLabel}}">· 距「{{nextMilestoneLabel}}」还剩 {{nextMilestoneDaysLeft}} 天</text>
+          </view>
+          <!-- 右侧信息图标：提示用户可点击查看详情 -->
+          <view class="tenure-badge__arrow">ⓘ</view>
+        </view>
+      </view>
     </view>
   </view>
 
@@ -248,6 +267,28 @@
 
   <!-- ========== 菜单组2：设置 ========== -->
   <view class="menu-list">
+    <!-- 【V1.3 新增】手机号绑定菜单项（仅未绑定时展示）
+         设计：已绑定的用户不再显示该条目，改为在「编辑资料」里统一管理手机号（绑定/换绑）；
+         仅当 hasPhone=false（未绑定）时，在菜单组2首位展示「绑定手机号」快捷入口，
+         方便未绑用户快速一键授权。 -->
+    <view class="menu-item" wx:if="{{!hasPhone}}">
+      <!-- 左侧：emoji + 文字标题 -->
+      <view class="menu-left">
+        <!-- emoji：手机号图标 -->
+        <view class="menu-emoji">📱</view>
+        <!-- 文字标题：未绑定态文案 -->
+        <text class="menu-text">绑定手机号</text>
+      </view>
+      <!-- 右侧：微信原生授权按钮；样式 phone-menu-btn 贴合菜单高度 -->
+      <button
+        open-type="getPhoneNumber"
+        bindgetphonenumber="onGetPhoneNumber"
+        loading="{{phoneBinding}}"
+        class="phone-menu-btn"
+      >
+        立即绑定
+      </button>
+    </view>
     <view class="menu-item" bindtap="editProfile">
       <view class="menu-left">
         <view class="menu-emoji">✏️</view>
@@ -294,6 +335,12 @@
   <view class="version-text text-placeholder">我值一点 v0.0.3</view>
 
 </view>
+
+<!-- 【V1.3 新增】里程碑激励弹窗组件挂载点：
+     id 必须为 "milestone-modal"，与 profile.js 中 onReady 取实例的 selectComponent 调用一致；
+     放在 privacy-popup 之前，保证弹窗层级正确（里程碑弹窗在最上层）；
+     组件本身默认隐藏，仅当 show() 方法被调用时才显示 -->
+<milestone-modal id="milestone-modal" />
 
 <!-- 隐私授权弹窗 -->
 <privacy-popup id="privacy-popup" />

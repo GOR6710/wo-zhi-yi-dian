@@ -66,22 +66,6 @@
     <view class="zhi-rail-seed" wx:if="{{zhiSeedPhase}}">🌱 新种孵化期：按成长活跃度加速成长，约 1–3 个月破土萌芽</view>
   </view>
 
-  <!-- 成长轨迹 · 成就树 8 阶段皮肤（借鉴原型「8 阶段皮肤」） -->
-  <view class="growth-track" wx:if="{{stageName}}">
-    <view class="track-title">🌱 成长轨迹 · 成就树皮肤</view>
-    <scroll-view scroll-x class="track-rail" enhanced show-scrollbar="{{false}}">
-      <view
-        wx:for="{{growthStages}}"
-        wx:key="*this"
-        class="track-node {{item === stageName ? 'track-node--current' : ''}}"
-      >
-        <view class="track-dot"></view>
-        <text class="track-name">{{item}}</text>
-      </view>
-    </scroll-view>
-    <view class="track-current">当前：<text class="track-current-name">{{stageName}}</text> · Lv.{{level}} {{title}}</view>
-  </view>
-
   <!-- 折叠区：雷达 + 阶段 + 本周值分（默认折叠，展开时渲染） -->
   <view class="growth-radar-wrap" wx:if="{{expanded}}">
     <view class="radar-section">

@@ -36,7 +36,7 @@ Component({
         }
         return
       }
-      wx.navigateTo({ url: '/pages/circle/circle' })
+      wx.navigateTo({ url: '/pkg-achv/circle/circle' })
     }
   }
 })

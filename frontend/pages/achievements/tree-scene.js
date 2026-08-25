@@ -1,4 +1,4 @@
-// pages/achievements/tree-scene.js · 「星愿树」canvas 场景渲染器
+﻿// pages/achievements/tree-scene.js · 「星愿树」canvas 场景渲染器
 // 夜空星幕 + 成长皮肤树（八阶段）+ 星愿果 + 挂树/取下动效 + 粒子系统
 // 纯渲染与动画，不涉及业务数据；页面通过 setSkin / setFruits / hangFruit / unpinFruit 驱动
 //
@@ -8,9 +8,48 @@
 
 const { buildTreeGeometry, getSeason, SEASON_TINTS, DEFAULT_SKIN } = require('./tree-skins')
 
+// #region debug-point E:tree-scene-reporter
+// TreeScene 级别调试上报：专门记录原生 canvas 生命周期，帮助确认“最后消失/白一下”的来源。
+// 这里不依赖页面实例，直接用 wx.request 把最关键的渲染节点状态打到调试服务。
+function reportTreeSceneDebug(hypothesisId, location, msg, data) {
+  // try/catch 的作用：调试服务不通时不影响任何渲染行为。
+  try {
+    // wx.request 直接请求本地调试服务。
+    wx.request({
+      // 调试服务地址固定使用本次会话端口。
+      url: 'http://127.0.0.1:7777/event',
+      // 请求方法固定为 POST。
+      method: 'POST',
+      // data 为调试服务约定的事件结构。
+      data: {
+        // sessionId：调试会话标识。
+        sessionId: 'achievement-tree-collapse',
+        // runId：当前属于修复前取证阶段。
+        runId: 'post-fix',
+        // hypothesisId：对应假设编号。
+        hypothesisId: hypothesisId,
+        // location：当前日志来源位置。
+        location: location,
+        // msg：统一调试前缀。
+        msg: '[DEBUG] ' + msg,
+        // data：结构化状态数据。
+        data: data || {},
+        // ts：时间戳。
+        ts: Date.now()
+      }
+    })
+  } catch (e) {}
+}
+// #endregion
+
 // 设计稿坐标系（所有布局基于 360×460，运行时等比缩放居中）
 const BASE_W = 360
 const BASE_H = 460
+// 场景底部安全边距（设计坐标）：树根/地面光晕抬离画布底边，
+// 避免画布底边与底部悬浮 tabBar 相邻时光晕透过去产生「重叠冲突」。
+// 原 30 → 提升至 60：让地面、浮动果实、标签名牌整体上抬约 30px，
+// 进一步保证最低处的果名/光晕不可能贴近 canvas 元素底边（配合 ctx.clip 双保险）。
+const BASE_PAD_BOTTOM = 60
 
 const MAX_PARTICLES = 80
 
@@ -69,15 +108,18 @@ function star4Path(ctx, r) {
   ctx.closePath()
 }
 
-// 设计坐标 → 画布坐标 的映射
-function computeGeom(W, H) {
-  const scale = Math.min(W / BASE_W, H / BASE_H)
+// 设计坐标 → 画布坐标 的映射（含顶部裁剪 + 底部安全边距，整体居中）
+function computeGeom(W, H, cropTop) {
+  // cropTop：裁剪场景顶部无内容的天空（设计px），小形态皮肤用较矮画布展示主体
+  // BASE_PAD_BOTTOM：地面抬离画布底边的安全距离，避免光晕贴边
+  const ct = cropTop || 0
+  const scale = Math.min(W / BASE_W, H / (BASE_H - ct + BASE_PAD_BOTTOM))
   const offsetX = (W - BASE_W * scale) / 2
-  const offsetY = (H - BASE_H * scale) / 2
+  const offsetY = Math.max(0, (H - (BASE_H - ct + BASE_PAD_BOTTOM) * scale) / 2)
   return {
     scale,
     X: v => offsetX + v * scale,
-    Y: v => offsetY + v * scale,
+    Y: v => offsetY + (v - ct) * scale,
     S: v => v * scale
   }
 }
@@ -123,7 +165,7 @@ class TreeScene {
     this.ctx = ctx
     this.W = W
     this.H = H
-    this.geom = computeGeom(W, H)
+    this.geom = computeGeom(W, H, this.cropTop)
   }
 
   // 预生成星点与萤火虫（位置固定，仅亮度/相位随时间变化）
@@ -165,6 +207,9 @@ class TreeScene {
   setSkin(skin) {
     const next = skin || DEFAULT_SKIN
     const needSlots = Math.max(next.slots, this.fruits.length)
+    // 皮肤的天空裁剪（小形态裁掉顶部空天空，主体更饱满）
+    this.cropTop = next.cropTop || 0
+    if (this.W && this.H) this.geom = computeGeom(this.W, this.H, this.cropTop)
     if (this.skin && this.skin.key === next.key && this.layout && this._layoutSlots >= needSlots) return
     this.skin = next
     this.layout = buildTreeGeometry(next, needSlots)
@@ -247,6 +292,17 @@ class TreeScene {
 
   // ---------- 动画循环 ----------
   start() {
+    // #region debug-point E:tree-scene-start
+    // 记录每次 start 触发时的 ready/running/尺寸状态，确认是否在“收起后”还有重新启动。
+    reportTreeSceneDebug('E', 'tree-scene.js:start', 'scene start requested', {
+      running: this.running,
+      ready: this.ready,
+      width: this.W,
+      height: this.H,
+      hasCanvas: !!this.canvas,
+      hasCtx: !!this.ctx
+    })
+    // #endregion
     if (this.running || !this.ready) return
     this.running = true
     this.lastTs = 0
@@ -258,6 +314,48 @@ class TreeScene {
     this.running = false
     if (this._cancelRaf) { this._cancelRaf(); this._cancelRaf = null }
     this._rafId = null
+  }
+
+  // 强制释放：清空画布 + 中断动画 + 丢弃 ctx 引用。
+  // 用在「页面卸载 / 卡片被收起 / 切到后台」三种场景。
+  // 关键：【绘制层与原生层是分开的】，canvas 是原生组件，js 端的 ctx
+  //   释放后，GPU 端还在跑下一帧（直到 native 层主动回收）。
+  //   因此除了 cancel RAF，还必须显式 clearRect 并 fillRect 盖一层
+  //   卡片背景色，避免「销毁瞬间最后那一帧变成白底」（用户反馈的
+  //   "重新编译/收起时背景全部白了"就是 native 层在清掉 GPU 纹理
+  //   之前暴露了底层 webview 白色）。
+  forceStop() {
+    // #region debug-point E:tree-scene-force-stop
+    // 记录 forceStop 触发时的原生节点状态，验证“是否真的在收起时走到了释放逻辑”。
+    reportTreeSceneDebug('E', 'tree-scene.js:forceStop', 'scene forceStop requested', {
+      running: this.running,
+      ready: this.ready,
+      width: this.W,
+      height: this.H,
+      hasCanvas: !!this.canvas,
+      hasCtx: !!this.ctx
+    })
+    // #endregion
+    this.stop()
+    if (this.ctx && this.canvas) {
+      const W = this.W || (this.canvas && this.canvas.width) || 0
+      const H = this.H || (this.canvas && this.canvas.height) || 0
+      if (W > 0 && H > 0) {
+        // 1) 先 clear（透明）
+        try { this.ctx.clearRect(0, 0, W, H) } catch (e) {}
+        // 2) 再用 tree-section 卡片实色覆盖整张画布，避免 GPU 释放时露白
+        try {
+          this.ctx.save()
+          this.ctx.fillStyle = '#1a0f2e'
+          this.ctx.fillRect(0, 0, W, H)
+          this.ctx.restore()
+        } catch (e) {}
+      }
+    }
+    // 丢掉 ctx / canvas 引用，让 GC 立即回收
+    this.ctx = null
+    this.canvas = null
+    this.geom = null
   }
 
   _rafFn() {
@@ -511,6 +609,18 @@ class TreeScene {
   _draw() {
     const { ctx, geom: g, W, H, layout } = this
     if (!ctx || !g || !layout) return
+
+    // ==================== 【核心修复：画布边界硬裁切】====================
+    // canvas 是小程序原生组件，父容器 overflow:hidden / outline 等对其无效。
+    // 抗锯齿下的文字、发光阴影、果实名牌等可能溢出 canvas 元素矩形，
+    // 进而在页面滚动时盖到底部固定的 tabBar（普通 view 层级比原生 canvas 低）。
+    // 这里在每帧绘制最外层套一个 save + rect clip + restore，
+    // 严格限制所有绘制内容必须落在 canvas 元素的矩形内，从根源上杜绝溢出。
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, 0, W, H)
+    ctx.clip()
+    // 清屏放在裁切区域内，避免抗锯齿清屏残留
     if (!this._staticMode) ctx.clearRect(0, 0, W, H)
 
     this._drawSky(ctx, g)
@@ -538,6 +648,9 @@ class TreeScene {
     this._drawButterflies(ctx, g)  // 小树+：蝴蝶
     this._drawFireflies(ctx, g)
     this._drawEffects(ctx, g)
+
+    // 结束裁切 restore
+    ctx.restore()
   }
 
   _drawSky(ctx, g) {

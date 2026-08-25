@@ -1,8 +1,0 @@
-{
-  "usingComponents": {
-    "task-card": "/components/task-card/task-card",
-    "empty-state": "/components/empty-state/empty-state",
-    "star-rating": "/components/star-rating/star-rating",
-    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi"
-  }
-}

@@ -48,7 +48,7 @@ Component({
      * 查看隐私政策全文
      */
     viewPrivacy() {
-      wx.navigateTo({ url: '/pages/privacy/privacy?type=privacy' })
+      wx.navigateTo({ url: '/pkg-mine/privacy/privacy?type=privacy' })
     },
 
     _hide() {

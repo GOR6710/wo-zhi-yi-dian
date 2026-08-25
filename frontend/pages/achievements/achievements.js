@@ -1,9 +1,48 @@
-const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
+﻿const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
 const { achievementApi, pointApi, taskApi, authApi, notesApi, medalApi, expApi } = require('../../services/api')
 const { MEDALS, MATERIAL_MEDALS, STARTER_MEDALS, withUnlockState } = require('../../config/growth')
 const BACKEND_STATUS = require('../../config/backend-status')
 const { TreeScene } = require('./tree-scene')
 const { TREE_SKINS, DEFAULT_SKIN, getSkinIndexByLevel } = require('./tree-skins')
+
+// #region debug-point A:achievement-tree-collapse-reporter
+// 调试上报函数：把“收起成就树”相关的关键运行时状态发到本地调试服务。
+// 这里故意不用 console.log，而是使用 wx.request 上报，符合调试技能要求。
+// 上报字段说明：
+// - hypothesisId：当前日志服务于哪条假设（A/B/C/D/E）
+// - location：日志来源位置，便于和代码行号对应
+// - msg：短消息，统一加 [DEBUG] 前缀
+// - data：结构化附加信息，只放本次判断必须的数据
+function reportTreeCollapseDebug(hypothesisId, location, msg, data) {
+  // try/catch 的作用：即便调试服务未启动，也绝不影响正常业务逻辑。
+  try {
+    // wx.request 是小程序原生网络能力，开发者工具里可直接回传到本机 127.0.0.1。
+    wx.request({
+      // 调试服务地址：由本次调试会话固定为 7777 端口。
+      url: 'http://127.0.0.1:7777/event',
+      // 方法固定 POST，对应调试服务的 /event 接口。
+      method: 'POST',
+      // data 为服务要求的结构化事件体。
+      data: {
+        // sessionId：本次调试会话唯一标识。
+        sessionId: 'achievement-tree-collapse',
+        // runId：当前属于修复前日志。
+        runId: 'post-fix',
+        // hypothesisId：用于区分命中的假设链路。
+        hypothesisId: hypothesisId,
+        // location：便于后面分析时快速回到具体函数。
+        location: location,
+        // msg：短消息，前缀统一为 [DEBUG]。
+        msg: '[DEBUG] ' + msg,
+        // data：关键运行时状态。
+        data: data || {},
+        // ts：时间戳，便于串联先后顺序。
+        ts: Date.now()
+      }
+    })
+  } catch (e) {}
+}
+// #endregion
 
 // medals 接口是否可用（mock 模式恒可用）
 function useMedalApi() {
@@ -18,6 +57,18 @@ const MAX_FRUITS = 30
 function pinnedStorageKey() {
   const user = getCurrentUser() || {}
   return `pinnedFruits_${user.userId || 'guest'}`
+}
+
+// 皮肤预览的示例果实：用真实勋章配置填满该皮肤全部槽位（直观展示布局与密度）
+function buildPreviewFruits(skin) {
+  const pool = STARTER_MEDALS.concat(MEDALS)
+  const n = Math.min(skin.slots, MAX_FRUITS)
+  const fruits = []
+  for (let i = 0; i < n; i++) {
+    const m = pool[i % pool.length]
+    fruits.push({ code: `preview_${i}`, name: m.name, icon: m.icon, gradient: m.gradient })
+  }
+  return fruits
 }
 
 Page({
@@ -44,12 +95,39 @@ Page({
     skinName: DEFAULT_SKIN.name,
     slotCap: DEFAULT_SKIN.slots,
     skinUnlimited: !!DEFAULT_SKIN.unlimited,
+    skinStageIdx: 0,             // 当前皮肤阶段索引（0–7），用于标题 "N/8 阶段" 徽章
     nextStageText: '',
+    canvasH: DEFAULT_SKIN.canvasH || 640,  // 树画布高度(rpx)，小形态皮肤用较矮画布
+    // 8 阶段皮肤轨道渲染数组（WXML 中 wx:for 循环使用；初始默认种子为当前态，其余未解锁）
+    // 每项字段说明：
+    //   name       - String  阶段中文名（种子 / 幼苗 / 小树 / 青树 / 繁花 / 金叶 / 星辉 / 万象）
+    //   key        - String  皮肤 key（对应 tree-stage-badge--{key} 类，共享渐变配色）
+    //   shortName  - String  阶段第一个汉字，用于当前阶段节点中心展示
+    //   minLevel   - Number  进入本阶段的最低等级（来自 TREE_SKINS.minLevel / config/growth.js GROWTH_STAGES）
+    //   levelLabel - String  展示在阶段名下的等级范围文案（Lv.X–Y / Lv.50+）
+    //   state      - String  阶段状态：'done'（已达成，金色✓）/ 'current'（当前阶段，紫色发光+缩写字）/ 'locked'（未解锁，灰紫+锁）
+    skinStages: [
+      { name: '种子', key: 'seed',   shortName: '种', minLevel: 1,  levelLabel: 'Lv.1–4',   state: 'current' },
+      { name: '幼苗', key: 'sapling',shortName: '幼', minLevel: 5,  levelLabel: 'Lv.5–9',   state: 'locked'  },
+      { name: '小树', key: 'small',  shortName: '小', minLevel: 10, levelLabel: 'Lv.10–14', state: 'locked'  },
+      { name: '青树', key: 'green',  shortName: '青', minLevel: 15, levelLabel: 'Lv.15–19', state: 'locked'  },
+      { name: '繁花', key: 'bloom',  shortName: '繁', minLevel: 20, levelLabel: 'Lv.20–29', state: 'locked'  },
+      { name: '金叶', key: 'gold',   shortName: '金', minLevel: 30, levelLabel: 'Lv.30–39', state: 'locked'  },
+      { name: '星辉', key: 'star',   shortName: '星', minLevel: 40, levelLabel: 'Lv.40–49', state: 'locked'  },
+      { name: '万象', key: 'cosmos', shortName: '万', minLevel: 50, levelLabel: 'Lv.50+',   state: 'locked'  }
+    ],
     // 拖动状态
     draggingMedal: null,
     dragX: 0,
     dragY: 0,
     dragOverTree: false,
+    // 皮肤预览模式（测试用，长按树标题进入）
+    previewMode: false,
+    previewIndex: 0,
+    previewSkinName: '',
+    previewMinLevel: 1,
+    previewSlotsText: '',
+    previewTagline: '',
     // 分享海报
     showShareModal: false,
     shareImagePath: '',
@@ -72,6 +150,8 @@ Page({
     }
     // 皮肤默认青树（6 果实位）；自己的主页会在 refreshData 中按真实等级切换
     this._skin = DEFAULT_SKIN
+    // 首次渲染后把树滚入视口（避开 tabBar 遮挡）
+    this._wantTreeScroll = true
     if (loggedIn) {
       this.loadPinnedFruits()
       this.refreshData(true)
@@ -117,13 +197,41 @@ Page({
       this.loadPinnedFruits()
       this.refreshData(false)
 
-      // ===== 【性能优化】Canvas 懒渲染：只有树展开 + 有果实 才启动动画循环 =====
-      // 原实现：无条件 drawTree() → 每次切 Tab 都重建 canvas 上下文 + 重启动画循环
-      // 优化后：用户展开了树 且 真的有果实（ pinnedFruits.length > 0）才执行 drawTree
-      // 80% 用户是「树收起 或 没果实」的场景，可完全跳过 Canvas 初始化
-      if (this.data.treeExpanded && this.data.pinnedFruits && this.data.pinnedFruits.length > 0) {
-        this.drawTree()
-      }
+      // 注意：空树也必须渲染——种子/幼苗形态与空槽位引导本身就是内容
+      // （「有果实才画」的懒渲染假设只适用于旧的静态占位树，对皮肤体系不成立）
+      // 性能保障由 drawTree 内部（收起时跳过）+ onHide/收起时停止动画循环承担
+      if (this.data.treeExpanded) this.drawTree()
+    }
+  },
+
+  onHide() {
+    // #region debug-point D:on-hide
+    // 记录页面进入后台时，成就树是否仍处于展开态、场景是否已创建。
+    reportTreeCollapseDebug('D', 'achievements.js:onHide', 'page hide', {
+      treeExpanded: this.data.treeExpanded,
+      previewMode: this.data.previewMode,
+      showShareModal: this.data.showShareModal,
+      hasScene: !!this._scene
+    })
+    // #endregion
+    // 页面不可见时：停止动画 + 释放 ctx（避免 native 切后台时最后一帧变白）
+    if (this._scene) this._scene.forceStop()
+  },
+
+  onUnload() {
+    // #region debug-point D:on-unload
+    // 记录页面卸载时的最后状态，用来判断“白一下再消失”是否发生在 unload 阶段。
+    reportTreeCollapseDebug('D', 'achievements.js:onUnload', 'page unload', {
+      treeExpanded: this.data.treeExpanded,
+      previewMode: this.data.previewMode,
+      showShareModal: this.data.showShareModal,
+      hasScene: !!this._scene
+    })
+    // #endregion
+    // 页面销毁时彻底释放场景（RAF 中断 + ctx 释放 + 引用清空）
+    if (this._scene) {
+      this._scene.forceStop()
+      this._scene = null
     }
   },
 
@@ -186,11 +294,50 @@ Page({
             materialMedals: []
           }
 
-          this.setData(update)
-          // 目标用户也懒渲染：有果实才 drawTree
-          if (this.data.treeExpanded && this.data.pinnedFruits && this.data.pinnedFruits.length > 0) {
-            this.drawTree()
-          }
+          // ============ 目标用户的成就树皮肤阶段展示 ============
+          // 优先从 medalRes 中取目标用户等级；若未下发则默认 1（种子阶段）
+          const otherLevel = (medalRes && (medalRes.level || (medalRes.user && medalRes.user.level))) || 1
+          // 根据等级计算皮肤索引（0 = 种子 → 7 = 万象），与 TREE_SKINS 顺序一致
+          const otherSkinIdx = getSkinIndexByLevel(otherLevel)
+          const otherSkin = TREE_SKINS[otherSkinIdx]
+          const otherNextSkin = TREE_SKINS[otherSkinIdx + 1]
+          this._skin = otherSkin
+          // 基础皮肤字段：tree-hero 区和皮肤徽章会用到
+          update.level = otherLevel
+          update.skinKey = otherSkin.key
+          update.skinName = otherSkin.name
+          update.slotCap = otherSkin.slots
+          update.skinUnlimited = !!otherSkin.unlimited
+          update.canvasH = otherSkin.canvasH || 640
+          // 对方已成长至 / 已是最终形态（中性描述，不写"还差"等自身视角文案）
+          update.nextStageText = otherNextSkin
+            ? `对方已成长至「${otherSkin.name}」阶段 · 再 ${otherNextSkin.minLevel - otherLevel} 级进入「${otherNextSkin.name}」`
+            : '对方已达最终形态 · 万象生辉'
+          // 标题进度徽章（显示对方当前在第几阶段）
+          update.skinStageIdx = otherSkinIdx
+          // 8 阶段轨道渲染数组（三态逻辑与自身页面一致）
+          update.skinStages = TREE_SKINS.map(function (s, i) {
+            const next = TREE_SKINS[i + 1]
+            const levelLabel = next
+              ? 'Lv.' + s.minLevel + '–' + (next.minLevel - 1)
+              : 'Lv.' + s.minLevel + '+'
+            let state = 'locked'
+            if (i < otherSkinIdx) state = 'done'
+            else if (i === otherSkinIdx) state = 'current'
+            return {
+              name: s.name,
+              key: s.key,
+              shortName: s.name.charAt(0),
+              minLevel: s.minLevel,
+              levelLabel: levelLabel,
+              state: state
+            }
+          })
+
+          this.setData(update, () => {
+            // 空树也要渲染（皮肤形态 + 空槽位引导）；setData 回调里执行确保画布已按新高度渲染
+            if (this.data.treeExpanded) this.drawTree()
+          })
         })
         .catch(err => {
           console.error('[refreshData] error:', err)
@@ -247,29 +394,59 @@ Page({
 
           // 成就树皮肤：按等级确定阶段（与成长页/后端 growth-rules 同源）
           if (stats) {
+            // 取用户当前等级，缺省按 1 级处理
             const level = stats.level || 1
+            // 根据等级计算皮肤索引（0 = 种子 → 7 = 万象），与 TREE_SKINS 顺序完全对齐
             const skinIdx = getSkinIndexByLevel(level)
             const skin = TREE_SKINS[skinIdx]
             const nextSkin = TREE_SKINS[skinIdx + 1]
             this._skin = skin
+
+            // ============ 基础皮肤字段：WXML tree-hero / hero 区使用 ============
             update.level = level
             update.skinKey = skin.key
             update.skinName = skin.name
             update.slotCap = skin.slots
             update.skinUnlimited = !!skin.unlimited
+            update.canvasH = skin.canvasH || 640
+            // 下阶段达成提示：若有 nextSkin，说明还差多少级；否则已是最终形态
             update.nextStageText = nextSkin
               ? `Lv.${nextSkin.minLevel} 长成「${nextSkin.name}」· ${nextSkin.unlimited ? '果实不限量' : `果实位 ${skin.slots}→${nextSkin.slots}`}`
               : '已是最终形态 · 万象生辉'
+
+            // ============ 皮肤阶段卡专属字段：新增 skinStages / skinStageIdx ============
+            // 当前阶段索引（0–7），用于标题右上角 "N/8 阶段" 徽章
+            update.skinStageIdx = skinIdx
+            // 遍历 8 个皮肤，逐个计算三态（done / current / locked）
+            //   规则：索引 < skinIdx → 已达成；索引 == skinIdx → 当前阶段；索引 > skinIdx → 未解锁
+            update.skinStages = TREE_SKINS.map(function (s, i) {
+              // 等级范围文案：不是最后一阶 → Lv.X–(下一阶minLevel-1)；最后一阶 → Lv.X+
+              const next = TREE_SKINS[i + 1]
+              const levelLabel = next
+                ? 'Lv.' + s.minLevel + '–' + (next.minLevel - 1)
+                : 'Lv.' + s.minLevel + '+'
+              // 阶段状态：按索引与当前阶段索引比较得出
+              let state = 'locked'
+              if (i < skinIdx) state = 'done'
+              else if (i === skinIdx) state = 'current'
+              return {
+                name: s.name,                    // 阶段中文名（复用皮肤定义的 name）
+                key: s.key,                      // 皮肤 key（与 tree-stage-badge 共用 class）
+                shortName: s.name.charAt(0),     // 阶段第一个汉字（当前节点中心显示）
+                minLevel: s.minLevel,            // 进入本阶的最低等级（保留给未来使用）
+                levelLabel: levelLabel,          // 阶段名下展示的等级范围文案
+                state: state                     // 三态：done / current / locked
+              }
+            })
           }
 
           // 勋章墙 + 实体奖牌（双通道 + 新手勋章前置）
           await this.loadMedals(stats, notesRes, update, medalStats)
 
-          this.setData(update)
-          // 【性能优化】懒渲染：树展开 + 有果实 才 drawTree
-          if (this.data.treeExpanded && this.data.pinnedFruits && this.data.pinnedFruits.length > 0) {
-            this.drawTree()
-          }
+          this.setData(update, () => {
+            // 空树也要渲染（皮肤形态 + 空槽位引导）；setData 回调里执行确保画布已按新高度渲染
+            if (this.data.treeExpanded) this.drawTree()
+          })
         })
         .catch(err => {
           console.error('[refreshData] error:', err)
@@ -336,6 +513,10 @@ Page({
 
   pinMedal(medal, from) {
     if (!medal || !medal.unlocked) return
+    if (this.data.previewMode) {
+      wx.showToast({ title: '预览模式中，退出后再挂树', icon: 'none' })
+      return
+    }
     const pinned = this.data.pinnedFruits.slice()
     if (pinned.some(f => f.code === medal.code)) {
       wx.showToast({ title: '该勋章已在树上', icon: 'none' })
@@ -412,6 +593,7 @@ Page({
 
   // 长按开始拖动（仅已解锁勋章）
   onMedalDragStart(e) {
+    if (this.data.previewMode) return
     const { item } = e.currentTarget.dataset
     if (!item || !item.unlocked || item.pinned) return
     const touch = e.touches && e.touches[0]
@@ -491,22 +673,75 @@ Page({
 
   // ========== 星愿树（TreeScene 渲染，含挂树/取下动效） ==========
   toggleTree() {
+    // #region debug-point A:toggle-tree-before
+    // 记录点击收起/展开按钮之前的状态，验证“是否只是样式折叠，原生节点仍挂载”这条假设。
+    reportTreeCollapseDebug('A', 'achievements.js:toggleTree:before', 'toggle tree requested', {
+      currentExpanded: this.data.treeExpanded,
+      nextExpanded: !this.data.treeExpanded,
+      previewMode: this.data.previewMode,
+      showShareModal: this.data.showShareModal,
+      hasScene: !!this._scene,
+      sceneReady: !!(this._scene && this._scene.ready)
+    })
+    // #endregion
     const treeExpanded = !this.data.treeExpanded
-    this.setData({ treeExpanded })
+    this.setData({ treeExpanded }, () => {
+      // #region debug-point A:toggle-tree-after
+      // 记录 setData 生效后的状态，确认数据层是否真的已经切到了收起态。
+      reportTreeCollapseDebug('A', 'achievements.js:toggleTree:after', 'toggle tree committed', {
+        treeExpanded: this.data.treeExpanded,
+        previewMode: this.data.previewMode,
+        showShareModal: this.data.showShareModal,
+        hasScene: !!this._scene,
+        sceneReady: !!(this._scene && this._scene.ready)
+      })
+      // #endregion
+    })
     if (treeExpanded) {
+      // 手动展开后把树滚入视口（避开 tabBar 遮挡）
+      this._wantTreeScroll = true
       setTimeout(() => this.drawTree(), 60)
     } else if (this._scene) {
-      this._scene.stop()
+      // 收起成就树 → 强制释放场景（避免 RAF 继续在 GPU 上跑导致最后帧白屏）
+      this._scene.forceStop()
     }
   },
 
   // 初始化/刷新成就树：attach 一次后复用，后续仅同步果实数据
   drawTree() {
-    if (!this.data.treeExpanded) return
+    // #region debug-point C:draw-tree-entry
+    // 记录 drawTree 被调用时的入口状态，验证“收起后是否仍有异步 drawTree 回流”。
+    reportTreeCollapseDebug('C', 'achievements.js:drawTree:entry', 'drawTree called', {
+      treeExpanded: this.data.treeExpanded,
+      previewMode: this.data.previewMode,
+      showShareModal: this.data.showShareModal,
+      hasScene: !!this._scene,
+      sceneReady: !!(this._scene && this._scene.ready)
+    })
+    // #endregion
+    if (!this.data.treeExpanded) {
+      // #region debug-point C:draw-tree-skip
+      // 这里记录被 treeExpanded 拦截的情况，用来区分“函数进了但提前返回”和“根本没再进来”。
+      reportTreeCollapseDebug('C', 'achievements.js:drawTree:skip', 'drawTree skipped by collapsed state', {
+        treeExpanded: this.data.treeExpanded
+      })
+      // #endregion
+      return
+    }
     this.createSelectorQuery()
       .select('#treeCanvas')
       .fields({ node: true, size: true })
       .exec((res) => {
+        // #region debug-point B:draw-tree-query
+        // 记录查询到的原生 canvas 节点结果，验证收起态时节点是否仍可被选中。
+        reportTreeCollapseDebug('B', 'achievements.js:drawTree:query', 'selector query resolved', {
+          treeExpanded: this.data.treeExpanded,
+          hasResult: !!res,
+          hasNode: !!(res && res[0] && res[0].node),
+          width: res && res[0] ? res[0].width : null,
+          height: res && res[0] ? res[0].height : null
+        })
+        // #endregion
         if (!res || !res[0] || !res[0].node) {
           // canvas 不可用时的兜底：挂树动画退化为即时提示
           if (this._pendingHang) {
@@ -529,8 +764,9 @@ Page({
         const ctx = canvas.getContext('2d')
         ctx.scale(dpr, dpr)
         this._scene.attach({ canvas, ctx, W, H })
-        this._scene.setSkin(this._skin || DEFAULT_SKIN)
-        this._scene.setFruits(this.data.pinnedFruits)
+        // 皮肤：预览模式优先用预览皮肤 + 示例果实；否则用真实皮肤 + 真实挂树果实
+        this._scene.setSkin(this._previewSkin || this._skin || DEFAULT_SKIN)
+        this._scene.setFruits(this._previewFruits || this.data.pinnedFruits)
         this._scene.start()
 
         // 有待播放的挂树动画 → 光点飞入 + 落地粒子爆发
@@ -541,11 +777,46 @@ Page({
             wx.showToast({ title: `「${ph.name}」已挂上成就树`, icon: 'none' })
           })
         }
+
+        // 按需把树完整滚入视口（首次渲染/手动展开/进入预览时），避免画布底部被悬浮 tabBar 遮挡
+        if (this._wantTreeScroll) {
+          this._wantTreeScroll = false
+          this._scrollTreeIntoView()
+        }
+      })
+  },
+
+  // 画布底部若被底部 tabBar 遮挡，则向下滚动至完全露出（一次性修正，不打断用户后续滚动）
+  _scrollTreeIntoView() {
+    this.createSelectorQuery()
+      .select('#treeCanvas').boundingClientRect()
+      .selectViewport().scrollOffset()
+      .exec(res => {
+        const rect = res && res[0]
+        const offset = res && res[1]
+        if (!rect || !offset) return
+        let winH = 0, safeBottom = 0
+        try {
+          const info = wx.getWindowInfo && wx.getWindowInfo()
+          winH = (info && info.windowHeight) || 0
+          safeBottom = info && info.safeArea ? Math.max(0, winH - info.safeArea.bottom) : 0
+        } catch (e) {}
+        if (!winH) return
+        // tabBar 高 120rpx(≈60px) + 安全区；再留 10px 呼吸
+        const clearY = winH - 60 - safeBottom - 10
+        const overflow = rect.bottom - clearY
+        if (overflow > 4) {
+          wx.pageScrollTo({ scrollTop: offset.scrollTop + overflow, duration: 250 })
+        }
       })
   },
 
   // 点击 canvas 上的果实 / 空槽位
   onTreeTap(e) {
+    if (this.data.previewMode) {
+      wx.showToast({ title: '皮肤预览模式 · 果实为示例数据', icon: 'none' })
+      return
+    }
     const scene = this._scene
     if (!scene || !scene.ready) return
     const { x, y } = e.detail
@@ -569,6 +840,58 @@ Page({
         }
       }
     })
+  },
+
+  // ========== 皮肤预览（点 8 阶段轨道节点进入，全尺寸预览，不影响真实数据） ==========
+  // 预览期间：树上渲染示例果实（填满该皮肤全部槽位，可直观看密度），写操作（挂/取/拖）被拦截
+  onSkinStageTap(e) {
+    if (this.data.isGuest) return
+    const idx = Number(e.currentTarget.dataset.index)
+    if (isNaN(idx) || !TREE_SKINS[idx]) return
+    // 再点当前正在预览的节点 → 退出预览
+    if (this.data.previewMode && this.data.previewIndex === idx) {
+      this.exitSkinPreview()
+      return
+    }
+    if (!this.data.previewMode) {
+      const wasExpanded = this.data.treeExpanded
+      if (!wasExpanded) this.setData({ treeExpanded: true })
+      this._expandDelay = wasExpanded ? 0 : 350
+      // 进入预览时把树滚入视口（皮肤切换本身不滚动，避免打断连续切换）
+      this._wantTreeScroll = true
+      this.setData({ previewMode: true })
+      wx.showToast({ title: '皮肤预览模式 · 再点一次退出', icon: 'none' })
+    }
+    this.showPreviewSkin(idx)
+  },
+
+  showPreviewSkin(index) {
+    const len = TREE_SKINS.length
+    const idx = ((index % len) + len) % len
+    const skin = TREE_SKINS[idx]
+    this._previewSkin = skin
+    this._previewFruits = buildPreviewFruits(skin)
+    const delay = this._expandDelay || 0
+    this._expandDelay = 0
+    this.setData({
+      previewIndex: idx,
+      previewSkinName: skin.name,
+      previewMinLevel: skin.minLevel,
+      previewSlotsText: skin.unlimited ? '果实不限量' : `${skin.slots} 果实位`,
+      previewTagline: skin.tagline || '',
+      canvasH: skin.canvasH || 640
+    }, () => setTimeout(() => this.drawTree(), delay))
+  },
+
+  onPreviewPrev() { this.showPreviewSkin(this.data.previewIndex - 1) },
+  onPreviewNext() { this.showPreviewSkin(this.data.previewIndex + 1) },
+
+  exitSkinPreview() {
+    this._previewSkin = null
+    this._previewFruits = null
+    const realSkin = this._skin || DEFAULT_SKIN
+    this.setData({ previewMode: false, canvasH: realSkin.canvasH || 640 }, () => this.drawTree())
+    wx.showToast({ title: '已退出预览', icon: 'none' })
   },
 
   // ========== 成就树一键分享（离屏 canvas 绘制海报） ==========
@@ -636,16 +959,16 @@ Page({
           ctx.fillText('我的成就树', W / 2, 42)
           ctx.font = '11px sans-serif'
           ctx.fillStyle = 'rgba(255,255,255,0.45)'
-          ctx.fillText(`「${this.data.skinName}」· ${this.data.pinnedFruits.length} 颗星愿果已挂上枝头`, W / 2, 66)
+          ctx.fillText(`「${this.data.previewMode ? this.data.previewSkinName : this.data.skinName}」· ${(this._previewFruits || this.data.pinnedFruits).length} 颗星愿果已挂上枝头`, W / 2, 66)
 
-          // 树静态帧（与页面场景同一套绘制，含当前皮肤形态）
+          // 树静态帧（与页面场景同一套绘制，含当前皮肤形态；预览模式下渲染预览皮肤）
           const treeW = W * 0.84
           const treeH = treeW * 460 / 360
           const treeX = (W - treeW) / 2
           const treeY = 84
           ctx.save()
           ctx.translate(treeX, treeY)
-          TreeScene.renderFrame(ctx, treeW, treeH, this.data.pinnedFruits, this._skin)
+          TreeScene.renderFrame(ctx, treeW, treeH, this._previewFruits || this.data.pinnedFruits, this._previewSkin || this._skin)
           ctx.restore()
 
           // 分隔线
@@ -783,20 +1106,20 @@ Page({
   },
 
   goShop() {
-    wx.navigateTo({ url: '/pages/shop/shop' })
+    wx.navigateTo({ url: '/pkg-mine/shop/shop' })
   },
 
   goAchievementCatalog() {
-    wx.navigateTo({ url: '/pages/achievement-catalog/achievement-catalog' })
+    wx.navigateTo({ url: '/pkg-achv/achievement-catalog/achievement-catalog' })
   },
 
   onAchievementTap(e) {
     const { id } = e.detail.achievement
-    wx.navigateTo({ url: `/pages/achievement-detail/achievement-detail?id=${id}` })
+    wx.navigateTo({ url: `/pkg-achv/achievement-detail/achievement-detail?id=${id}` })
   },
 
   goRanking() {
-    wx.navigateTo({ url: '/pages/ranking/ranking' })
+    wx.navigateTo({ url: '/pkg-mine/ranking/ranking' })
   },
 
   goLogin() {

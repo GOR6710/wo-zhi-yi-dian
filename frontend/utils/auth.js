@@ -160,6 +160,73 @@ const setProfile = async (nickname, avatar) => {
   app.setLogin(userInfo)
 }
 
+// ============================================================
+// 【V1.3 新增】手机号绑定 & 首次注册时长 & 激励弹窗
+// ============================================================
+
+/**
+ * 绑定用户手机号（通过微信 <button open-type="getPhoneNumber"> 拿到的 code）
+ * 绑定成功后会自动同步更新 globalData.userInfo 中的 hasPhone / phoneMasked 字段
+ *
+ * 【合规要求调用前必满足】：
+ *   1. 小程序后台「用户隐私保护指引」已声明第 ㉓ 项手机号收集
+ *   2. 页面上已通过 <privacy-popup> 组件让用户同意《隐私政策》
+ *   3. 必须是用户主动点击按钮触发（禁止进入页面就弹授权）
+ *
+ * @param {string} code - 从 getphonenumber 回调的 e.detail.code 取，5分钟有效，一次性
+ * @returns {Promise<{hasPhone:boolean, phoneMasked:string, phoneBoundAt:string}>}
+ *          绑定成功返回 hasPhone=true + 掩码手机号，失败会抛异常（调用方 try/catch 弹 Toast）
+ */
+const bindPhone = async (code) => {
+  const app = getApp()
+  // 调云函数 action=bindPhone 完成绑定
+  const res = await call('auth', { action: 'bindPhone', code })
+  // 绑定成功：同步更新登录态缓存（用户不需要退出重登就能看到"已绑定"状态）
+  const userInfo = app.globalData.userInfo || {}
+  userInfo.hasPhone = !!(res && res.hasPhone)
+  userInfo.phoneMasked = (res && res.phoneMasked) || ''
+  userInfo.phoneBoundAt = (res && res.phoneBoundAt) || null
+  app.setLogin(userInfo)
+  return res
+}
+
+/**
+ * 获取用户首次注册时长信息（激励弹窗专用）
+ * 返回结构：{ firstRegisteredAt, diff:{years,months,days,totalDays,totalWeeks},
+ *              milestone:{reached,reachedDays,reachedLabel,nextDays,nextLabel,daysUntilNext} }
+ *   - milestone.reached=true：最近 3 天内刚到达里程碑，前端建议弹窗
+ *   - 弹窗后请在本地写入 wx.setStorageSync('milestone_shown_' + reachedDays, '1') 做幂等，
+ *     避免用户每次进来都重复弹同一个里程碑
+ *
+ * @returns {Promise<Object>} 见 auth 云函数 getAnniversaryInfo action 注释
+ */
+const getAnniversaryInfo = async () => {
+  return await call('auth', { action: 'getAnniversaryInfo' })
+}
+
+/**
+ * 【激励弹窗幂等判断】：某个里程碑天数是否已弹窗过
+ * 已弹过返回 true（不要再弹），未弹过返回 false
+ * @param {number|string} milestoneDays - 里程碑天数，如 30 / 100 / 365
+ */
+const isMilestoneAlreadyShown = (milestoneDays) => {
+  try {
+    return !!wx.getStorageSync('milestone_shown_' + String(milestoneDays))
+  } catch (e) {
+    return false
+  }
+}
+
+/**
+ * 【激励弹窗幂等】：标记某个里程碑天数为"已弹过"，之后不再弹
+ * @param {number|string} milestoneDays - 里程碑天数
+ */
+const markMilestoneShown = (milestoneDays) => {
+  try {
+    wx.setStorageSync('milestone_shown_' + String(milestoneDays), '1')
+  } catch (e) { /* 静默 */ }
+}
+
 /**
  * 退出登录
  */
@@ -198,5 +265,10 @@ module.exports = {
   login, checkLogin, requireLogin, getCurrentUser, updateRole, register, searchOrgs,
   setProfile, logout, isEnterpriseRole, guardEnterprise,
   // V1.1.0 内测邀请码门禁
-  checkInviteGate, guardInviteGate
+  checkInviteGate, guardInviteGate,
+  // ========== 【V1.3 新增】手机号 & 注册时长 & 激励弹窗 ==========
+  bindPhone,                   // 绑定用户手机号（前端 <button open-type="getPhoneNumber"> 触发）
+  getAnniversaryInfo,          // 获取用户注册时长 + 里程碑到达状态
+  isMilestoneAlreadyShown,     // 判断某个里程碑天数是否已弹窗（幂等用）
+  markMilestoneShown           // 标记某个里程碑天数为已弹窗（幂等用）
 }

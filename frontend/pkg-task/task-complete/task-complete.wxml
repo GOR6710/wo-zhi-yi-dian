@@ -1,0 +1,125 @@
+<!-- pkg-task/task-complete/task-complete.wxml —— 统一任务完成页
+     按任务类型 + 打卡方式加载方式专属模块：
+     - checkin + photo/location/note → 对应打卡组件
+     - normal / checkin 达标终提 → proof-submit
+     - 含里程碑 → milestone-panel
+     - 发布者/leader → 待审核节点凭证列表 -->
+<view class="page-padded" wx:if="{{task}}">
+
+  <!-- 关联任务摘要 -->
+  <view class="summary-card">
+    <view class="summary-label">关联任务</view>
+    <view class="summary-title">{{task.title}}</view>
+    <view class="summary-meta text-secondary" wx:if="{{task.pointsReward}}">积分奖励：{{task.pointsReward}} 分</view>
+  </view>
+
+  <!-- 顶部模式提示条：明确告诉用户当前是哪种打卡方式 -->
+  <view class="mode-banner" wx:if="{{mode === 'checkin'}}">
+    <view class="mode-badge">{{checkinMethodName}}</view>
+    <view class="mode-hint">{{checkinMethodHint}}</view>
+  </view>
+
+  <!-- 三段叠加完成条件清单 -->
+  <view class="section-gap">
+    <condition-checklist items="{{checklistItems}}" />
+  </view>
+
+  <!-- 每日打卡模块（仅打卡任务的认领者，按方式分流；多方式为组合打卡） -->
+  <view class="section-gap" wx:if="{{mode === 'checkin' && isClaimerActionable && progress}}">
+    <checkin-compound
+      wx:if="{{isCompound}}"
+      methods="{{checkinMethods}}"
+      disabled="{{progress.todayCheckedIn}}"
+      bind:submit="onCheckinSubmit"
+      bind:error="onComponentError"
+    />
+    <checkin-photo
+      wx:elif="{{checkinMethod === 'photo'}}"
+      disabled="{{progress.todayCheckedIn}}"
+      bind:submit="onCheckinSubmit"
+      bind:error="onComponentError"
+    />
+    <checkin-location
+      wx:elif="{{checkinMethod === 'location'}}"
+      disabled="{{progress.todayCheckedIn}}"
+      bind:submit="onCheckinSubmit"
+      bind:error="onComponentError"
+    />
+    <checkin-note
+      wx:else
+      disabled="{{progress.todayCheckedIn}}"
+      bind:submit="onCheckinSubmit"
+      bind:error="onComponentError"
+    />
+  </view>
+
+  <!-- 里程碑节点面板（含里程碑且非存量老任务时展示） -->
+  <view class="section-gap" wx:if="{{task.milestones.length > 0 && progress && !progress.legacyMilestones}}">
+    <milestone-panel
+      id="milestonePanel"
+      milestones="{{progress.milestones}}"
+      locked="{{task.status === 'completed' || task.status === 'cancelled'}}"
+      bind:submitMilestone="onMilestoneSubmit"
+      bind:error="onComponentError"
+    />
+  </view>
+
+  <!-- 最终凭证（认领者可见；normal 直提，checkin 达标后解锁） -->
+  <view class="section-gap" wx:if="{{showFinalProof && progress}}">
+    <proof-submit
+      title="{{mode === 'checkin' ? '最终凭证' : '完成凭证'}}"
+      submitText="{{progress.finalStatus === 'rejected' ? '补充材料并重新提交' : (mode === 'checkin' ? '提交最终凭证' : '提交审核')}}"
+      disabled="{{!progress.canSubmitFinal}}"
+      disabledHint="{{finalDisabledHint}}"
+      initialContent="{{initialProofContent}}"
+      bind:submit="onProofSubmit"
+      bind:error="onComponentError"
+    />
+  </view>
+
+  <!-- 发布者/leader：待审核里程碑节点凭证 -->
+  <view class="section-gap" wx:if="{{canReview && milestoneReviews.length > 0}}">
+    <view class="review-card">
+      <view class="review-title">里程碑待审核（{{milestoneReviews.length}}）</view>
+      <view class="review-item" wx:for="{{milestoneReviews}}" wx:key="id">
+        <view class="review-head">
+          <view class="review-user">{{item.userName}}</view>
+          <view class="review-node">节点{{item.milestoneOrder}} · {{item.milestoneTitle}}</view>
+          <view class="review-seq text-secondary" wx:if="{{item.sequence > 1}}">第{{item.sequence}}次提交</view>
+        </view>
+        <view class="review-content">{{item.content}}</view>
+        <view class="review-images" wx:if="{{item.images.length > 0}}">
+          <image
+            wx:for="{{item.images}}"
+            wx:for-item="img"
+            wx:key="*this"
+            src="{{img}}"
+            mode="aspectFill"
+            class="review-img"
+            bindtap="previewImage"
+            data-urls="{{item.images}}"
+            data-current="{{img}}"
+          />
+        </view>
+        <view class="review-files" wx:if="{{item.files && item.files.length > 0}}">
+          <view
+            class="review-file"
+            wx:for="{{item.files}}"
+            wx:for-item="file"
+            wx:key="fileID"
+            bindtap="openFile"
+            data-fileid="{{file.fileID}}"
+          >📎 {{file.name}}</view>
+        </view>
+        <view class="review-actions">
+          <button class="review-btn review-btn--approve" bindtap="onApproveMilestone" data-id="{{item.id}}">通过</button>
+          <button class="review-btn review-btn--reject" bindtap="onRejectMilestone" data-id="{{item.id}}">驳回</button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+</view>
+
+<privacy-popup />
+<float-xiaozhi />

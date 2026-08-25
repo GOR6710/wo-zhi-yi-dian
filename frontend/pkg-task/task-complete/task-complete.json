@@ -1,0 +1,14 @@
+{
+  "usingComponents": {
+    "privacy-popup": "/components/privacy-popup/privacy-popup",
+    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi",
+    "condition-checklist": "/components/condition-checklist/condition-checklist",
+    "checkin-photo": "/components/checkin-photo/checkin-photo",
+    "checkin-location": "/components/checkin-location/checkin-location",
+    "checkin-note": "/components/checkin-note/checkin-note",
+    "checkin-compound": "/components/checkin-compound/checkin-compound",
+    "proof-submit": "/components/proof-submit/proof-submit",
+    "milestone-panel": "/components/milestone-panel/milestone-panel"
+  },
+  "navigationBarTitleText": "任务完成"
+}

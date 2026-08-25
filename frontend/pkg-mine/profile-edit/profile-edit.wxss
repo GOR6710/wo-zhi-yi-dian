@@ -1,0 +1,272 @@
+/* pages/profile-edit/profile-edit.wxss */
+
+.edit-page {
+  padding: 40rpx 32rpx;
+}
+
+/* ===== 头像区 ===== */
+.avatar-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 48rpx;
+}
+
+.avatar-box {
+  position: relative;
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--gradient-avatar);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-img {
+  width: 160rpx;
+  height: 160rpx;
+}
+
+.avatar-placeholder {
+  font-size: 64rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.avatar-edit-badge {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.45);
+  color: #FFFFFF;
+  font-size: 22rpx;
+  text-align: center;
+  padding: 6rpx 0;
+}
+
+.avatar-tip {
+  font-size: 24rpx;
+  margin-top: 16rpx;
+}
+
+/* ===== 表单 ===== */
+.form-card {
+  background: var(--color-bg-card);
+  border-radius: var(--radius-xl);
+  padding: 32rpx;
+  box-shadow: var(--shadow-card);
+}
+
+.form-label {
+  font-size: 26rpx;
+  color: var(--color-text-secondary);
+  margin-bottom: 16rpx;
+}
+
+.form-input {
+  font-size: 32rpx;
+  color: var(--color-text);
+  background: var(--color-input-bg);
+  border-radius: var(--radius-sm);
+  padding: 0 24rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+}
+
+/* ===== 表单 昵称 & 手机号之间的垂直间距 =====
+   Hard Constraint：小程序 wxss 不使用 gap，
+   所以通过给「每个 form-card 追加下边距」的方式控制两张卡片之间的垂直间距 */
+.form-card + .form-card {
+  /* 上一个 form-card（昵称）与下一个 form-card（手机号）之间的垂直间距 24rpx */
+  margin-top: 24rpx;
+}
+
+/* ============================================================
+   【V1.3 新增】手机号字段样式（编辑资料页）
+   - 全程不使用 gap，所有水平/垂直间距通过 margin + flex 基础对齐实现
+   - 兼容旧版微信基础库和低端 Android，避免 flex gap 导致布局错乱
+   ============================================================ */
+
+/* 手机号行容器：左侧（掩码/占位 + 标签）与右侧（按钮）水平排列两端对齐
+   代替 gap：使用 justify-content:space-between，
+   内部左右子元素再通过 margin 控制相邻元素间距 */
+.phone-row {
+  /* 弹性布局：横向排列子项 */
+  display: flex;
+  /* 交叉轴居中：左侧文字与右侧按钮垂直方向居中对齐，高度匹配按钮 */
+  align-items: center;
+  /* 两端对齐：左侧贴左内边距，右侧贴右内边距，中间自动剩余空间作间距 */
+  justify-content: space-between;
+  /* 最小高度：保证即使左侧只有短文字也能容纳按钮高度，视觉上平衡 */
+  min-height: 88rpx;
+}
+
+/* 左侧容器：掩码/占位 + 状态标签横向排列，
+   内部两个元素之间的间距用 margin-right 控制（代替 gap）*/
+.phone-row__left {
+  /* 弹性布局：横向排列子项 */
+  display: flex;
+  /* 交叉轴居中：掩码文字与胶囊标签垂直居中对齐 */
+  align-items: center;
+  /* 允许收缩、不允许增长、基础宽度 0：避免挤压右侧按钮 */
+  flex: 0 1 auto;
+  /* 与右侧按钮之间强制保留最小安全距离（极窄屏下）*/
+  margin-right: 24rpx;
+  /* 最小宽度 0：允许文字超长时省略，不挤压按钮 */
+  min-width: 0;
+}
+
+/* 已绑定状态：掩码手机号文字（前3后4，例 138****8000）*/
+.phone-mask {
+  /* 字号与昵称输入框一致（32rpx），视觉层级同级 */
+  font-size: 32rpx;
+  /* 主文字色：与昵称输入框文字色一致，视觉同一层级 */
+  color: var(--color-text);
+  /* 字重 600：半粗体，突出关键信息 */
+  font-weight: 600;
+  /* 单行不换行 */
+  white-space: nowrap;
+  /* 超出隐藏：超长时截断显示，不会挤压右侧按钮 */
+  overflow: hidden;
+  /* 超出省略号 */
+  text-overflow: ellipsis;
+  /* 最小宽度 0：配合 flex 收缩生效 */
+  min-width: 0;
+  /* 与右侧「已绑定」标签保留间距（代替 flex gap 的兼容性方案）*/
+  margin-right: 12rpx;
+  /* 行高 1.3：基线对齐友好 */
+  line-height: 1.3;
+}
+
+/* 未绑定状态：占位文字「暂未绑定微信手机号」*/
+.phone-placeholder {
+  /* 字号与掩码一致，保持排版节奏 */
+  font-size: 32rpx;
+  /* 次要文字色：浅灰，降低视觉权重，提示用户可操作 */
+  color: var(--color-text-placeholder);
+  /* 单行不换行 */
+  white-space: nowrap;
+  /* 超出隐藏 */
+  overflow: hidden;
+  /* 超出省略 */
+  text-overflow: ellipsis;
+  /* 最小宽度 0：允许收缩省略 */
+  min-width: 0;
+  /* 与右侧「未绑定」标签保留间距（代替 gap 兼容性方案）*/
+  margin-right: 12rpx;
+  /* 行高 1.3：基线对齐友好 */
+  line-height: 1.3;
+}
+
+/* 通用胶囊标签：已绑定（绿色）/ 未绑定（橙色）共用基础样式 */
+.phone-tag {
+  /* 字号：小标签 22rpx，不抢主文字注意力 */
+  font-size: 22rpx;
+  /* 中等字重：保证小号字清晰度 */
+  font-weight: 500;
+  /* 胶囊圆角：高度一半 = 完全圆形两端 */
+  border-radius: 20rpx;
+  /* 内边距：左右 14rpx + 上下 4rpx */
+  padding: 4rpx 14rpx;
+  /* 禁止收缩：防止窄屏下胶囊被挤压变形 */
+  flex-shrink: 0;
+  /* 行高 1.4：保证文字垂直居中 */
+  line-height: 1.4;
+}
+
+/* 绿色「已绑定」标签：与全局 success 色一致，传达「安全/已完成」语义 */
+.phone-tag--bound {
+  /* 背景：成功色（绿色）*/
+  background: var(--color-success);
+  /* 文字：纯白 */
+  color: #FFFFFF;
+}
+
+/* 橙色「未绑定」标签：与全局 warning 色一致，传达「提示可操作」语义 */
+.phone-tag--unbound {
+  /* 背景：警示色（橙色），吸引但不打扰 */
+  background: var(--color-warning);
+  /* 文字：纯白 */
+  color: #FFFFFF;
+}
+
+/* 右侧按钮通用基础样式：微信原生 button 重写
+   覆盖 button 默认的 padding / border / margin，使其贴合表单卡高度与视觉 */
+.phone-row__btn {
+  /* 禁止收缩：防止窄屏下按钮被挤压消失 */
+  flex-shrink: 0;
+  /* 无默认边框：去掉微信 button 自带的 1rpx 灰边 */
+  border: none;
+  /* 默认胶囊形背景：灰色描边 + 白底，作为次要按钮（更换绑定场景用）*/
+  background: #FFFFFF;
+  /* 描边色：次要边框色，与输入框边框呼应 */
+  border: 2rpx solid #E5E7EB;
+  /* 文字色：主文字色（深灰），次要按钮视觉 */
+  color: var(--color-text);
+  /* 圆角：胶囊形 */
+  border-radius: 40rpx;
+  /* 上下内边距 12rpx + 左右内边距 28rpx，形成紧凑按钮大小 */
+  padding: 12rpx 28rpx;
+  /* 字号：与菜单中绑定按钮一致（28rpx）*/
+  font-size: 28rpx;
+  /* 字重 600：半粗体，保证清晰度 */
+  font-weight: 600;
+  /* 行高 1.5：文字垂直居中 */
+  line-height: 1.5;
+  /* 最小宽度：保证最小按钮不会过窄 */
+  min-width: 168rpx;
+  /* 覆盖微信 button 默认外边距 */
+  margin: 0;
+  /* 过渡动画：按下缩放时有平滑过渡 */
+  transition: all var(--transition-fast);
+  /* 单行不换行：按钮文字始终一行 */
+  white-space: nowrap;
+  /* 边框盒模型：padding 不增加整体尺寸 */
+  box-sizing: border-box;
+}
+
+/* 主要按钮变体：未绑定态「立即绑定」按钮用紫色主色，突出 CTA */
+.phone-row__btn--primary {
+  /* 紫色渐变背景：与手机号小卡的按钮主色一致（品牌色）*/
+  background: linear-gradient(135deg, #6D4AFF 0%, #5A36E0 100%);
+  /* 去掉描边（纯填充按钮）*/
+  border: none;
+  /* 文字色：纯白 */
+  color: #FFFFFF;
+  /* 柔和阴影：视觉层次感，像悬浮在卡片上 */
+  box-shadow: 0 4rpx 14rpx rgba(109, 74, 255, 0.3);
+}
+
+/* 次要按钮（更换绑定）按下态：轻微缩放反馈 */
+.phone-row__btn:active {
+  /* 缩小到 96%，模拟物理按钮按下效果 */
+  transform: scale(0.96);
+}
+
+/* 主要按钮（立即绑定）按下态：同样的缩放反馈 */
+.phone-row__btn--primary:active {
+  transform: scale(0.96);
+}
+
+/* 手机号行底部的小提示文字：说明使用用途/保密承诺 */
+.phone-foot {
+  /* 与 form-label（26rpx）字号一致，辅助说明层级 */
+  font-size: 24rpx;
+  /* 上边距 12rpx：与上方按钮行拉开垂直距离；
+     替代 flex-direction:column + gap 的兼容性方案 */
+  margin-top: 12rpx;
+  /* 行高 1.5：换行阅读舒适（虽然单行但保留多行兼容）*/
+  line-height: 1.5;
+}
+
+/* ===== 保存按钮 ===== */
+.save-wrap {
+  margin-top: 48rpx;
+}
+
+.save-btn {
+  width: 100%;
+}

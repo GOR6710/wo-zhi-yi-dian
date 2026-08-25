@@ -1,0 +1,24 @@
+<!-- 拍照上传打卡：图片必传 + 可选说明 -->
+<view class="ck-wrap">
+  <view class="ck-disabled-tip" wx:if="{{disabled}}">✓ 今日已打卡，明天再来吧</view>
+  <block wx:else>
+    <view class="ck-label">打卡照片（必传，最多 3 张）</view>
+    <file-uploader
+      id="uploader"
+      scene="pvp"
+      maxImages="{{3}}"
+      maxDocuments="{{0}}"
+      required="{{true}}"
+      bind:change="onUploaderChange"
+      bind:error="onUploaderError"
+    />
+    <textarea
+      class="ck-textarea"
+      placeholder="补充说明（可选）"
+      value="{{content}}"
+      bindinput="onContentInput"
+      maxlength="500"
+    ></textarea>
+    <button class="ck-btn" bindtap="handleSubmit">提交打卡</button>
+  </block>
+</view>

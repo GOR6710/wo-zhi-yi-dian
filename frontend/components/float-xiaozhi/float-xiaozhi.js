@@ -8,7 +8,7 @@ Component({
     // 待机状态图片
     defaultImage: {
       type: String,
-      value: '/images/xiaozhi-float-side.jpg'
+      value: '/images/xiaozhi-float-side.webp'
     },
     // 打招呼状态图片（正面）
     greetingImage: {

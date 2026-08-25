@@ -1,13 +1,14 @@
 <!-- pages/onboarding-welcome/onboarding-welcome.wxml -->
+<!-- V1.3：新增 Step 4 手机号授权步骤（原 Step 4 出发页 → Step 5），总步骤 6 步 -->
 <view class="onb-page" style="padding-bottom: {{safeBottom}}px;">
 
-  <!-- 公共：跳过 -->
-  <view class="skip-link" bindtap="onSkip" hidden="{{currentStep === 4}}">跳过</view>
+  <!-- 公共：跳过（只有最后一步 Step 5 才隐藏） -->
+  <view class="skip-link" bindtap="onSkip" hidden="{{currentStep === 5}}">跳过</view>
 
   <!-- ========== Step 0: 欢迎页 ========== -->
   <view class="step-container" hidden="{{currentStep !== 0}}">
     <view class="scene-hero scene-hero--welcome">
-      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-welcome.jpg" mode="aspectFill" />
+      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-welcome.webp" mode="aspectFill" />
       <view class="scene-scrim scene-scrim--light"></view>
       <view class="scene-sparkles">
         <text class="sparkle" style="top: 16%; left: 14%; width: 16rpx; height: 16rpx; animation-delay: 0s;"></text>
@@ -56,7 +57,7 @@
   <!-- ========== Step 1: 打卡引导 ========== -->
   <view class="step-container" hidden="{{currentStep !== 1}}">
     <view class="scene-hero scene-hero--checkin">
-      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-checkin.jpg" mode="aspectFill" />
+      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-checkin.webp" mode="aspectFill" />
       <view class="scene-scrim scene-scrim--dark"></view>
       <view class="scene-text scene-text--bottom-left">
         <view class="guide-title">小值陪你打卡</view>
@@ -110,7 +111,7 @@
   <!-- ========== Step 2: 任务冲刺 ========== -->
   <view class="step-container" hidden="{{currentStep !== 2}}">
     <view class="scene-hero scene-hero--sprint">
-      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-sprint.jpg" mode="aspectFill" />
+      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-sprint.webp" mode="aspectFill" />
       <view class="scene-scrim scene-scrim--dark"></view>
       <view class="scene-text scene-text--bottom-left">
         <view class="dynamic-label">任务时间到！</view>
@@ -161,7 +162,7 @@
   <!-- ========== Step 3: 成长轨迹 ========== -->
   <view class="step-container" hidden="{{currentStep !== 3}}">
     <view class="scene-hero scene-hero--growth">
-      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-growth.jpg" mode="aspectFill" />
+      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-growth.webp" mode="aspectFill" />
       <view class="scene-scrim scene-scrim--dark"></view>
       <view class="scene-text scene-text--bottom-left">
         <view class="guide-title">小值会陪你看见自己的成长</view>
@@ -221,10 +222,89 @@
     </view>
   </view>
 
-  <!-- ========== Step 4: 出发页 ========== -->
-  <view class="step-container start-step" hidden="{{currentStep !== 4}}">
+  <!-- ========== Step 4: 手机号授权（V1.3 新增） ========== -->
+  <view class="step-container" hidden="{{currentStep !== 4}}">
+    <view class="scene-hero scene-hero--phone">
+      <!-- 没有图片资源时使用纯渐变背景 -->
+      <view class="scene-gradient scene-gradient--phone"></view>
+      <view class="scene-text scene-text--bottom-center">
+        <view class="phone-hero-emoji">📞</view>
+        <view class="guide-title">让联系更方便</view>
+        <view class="guide-subtitle">授权手机号，小值陪你更好地成长</view>
+      </view>
+    </view>
+
+    <view class="content-sheet">
+
+      <view class="speech-bubble speech-bubble--phone">
+        授权后我们会把你的手机号提供给客户成功小助手，后续遇到任何使用问题都会主动跟进哦～
+      </view>
+
+      <!-- 手机号授权卡（未绑定时显示） -->
+      <view class="phone-card" wx:if="{{!phoneBound}}">
+        <view class="phone-card__icon">🎁</view>
+        <view class="phone-card__title">一键授权微信手机号</view>
+        <view class="phone-card__desc">
+          只需 1 秒，授权后可享受：
+        </view>
+        <view class="phone-benefits">
+          <view class="benefit-item">
+            <view class="benefit-dot">✅</view>
+            <view class="benefit-text">客户成功小助手主动跟进服务</view>
+          </view>
+          <view class="benefit-item">
+            <view class="benefit-dot">✅</view>
+            <view class="benefit-text">重要任务与成就里程碑通知提醒</view>
+          </view>
+          <view class="benefit-item">
+            <view class="benefit-dot">✅</view>
+            <view class="benefit-text">实体礼物兑换时的收货联系</view>
+          </view>
+          <view class="benefit-item">
+            <view class="benefit-dot">🔒</view>
+            <view class="benefit-text">严格保密，仅用于客户服务联系</view>
+          </view>
+        </view>
+
+        <!-- 微信手机号授权按钮（必须用原生 button + open-type="getPhoneNumber"） -->
+        <!-- 注意：用户点击按钮时，微信会自行弹系统级授权弹窗（允许 / 不允许） -->
+        <button
+          class="phone-authorize-btn"
+          open-type="getPhoneNumber"
+          bindgetphonenumber="onGetPhoneNumber"
+          loading="{{bindingPhone}}"
+          disabled="{{bindingPhone}}"
+        >
+          <text wx:if="{{!bindingPhone}}">📱 授权微信手机号（一键绑定）</text>
+          <text wx:else>授权中...</text>
+        </button>
+
+        <!-- 暂不授权：可点此跳过，不影响后续使用 -->
+        <view class="phone-skip-link" bindtap="onSkipPhoneStep">
+          <text>暂不授权，先逛逛 →</text>
+        </view>
+      </view>
+
+      <!-- 已绑定成功提示（绑定后展示，给用户正反馈） -->
+      <view class="phone-card phone-card--done" wx:if="{{phoneBound}}">
+        <view class="phone-card__icon--done">🎉</view>
+        <view class="phone-card__title--done">手机号绑定成功！</view>
+        <view class="phone-mask-row">
+          <text class="phone-mask-label">已绑定手机号：</text>
+          <text class="phone-mask-value">{{phoneMasked}}</text>
+        </view>
+        <view class="phone-card__tip--done">
+          客户成功小助手会很快联系你 💪
+        </view>
+      </view>
+
+    </view>
+  </view>
+
+  <!-- ========== Step 5: 出发页（原 Step 4） ========== -->
+  <view class="step-container start-step" hidden="{{currentStep !== 5}}">
     <view class="scene-hero scene-hero--start">
-      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-start.jpg" mode="aspectFill" />
+      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-start.webp" mode="aspectFill" />
       <view class="scene-scrim scene-scrim--light"></view>
       <view class="scene-confetti">
         <text class="confetti confetti--c1" style="top: 14%; left: 14%; width: 20rpx; height: 20rpx; animation-delay: 0s;"></text>
@@ -271,22 +351,28 @@
   <!-- ========== 底部公共：步骤点 + 导航按钮 ========== -->
   <view class="bottom-area">
     <view class="step-dots">
+      <!-- 6 个步骤点（0~5） -->
       <view wx:for="{{totalSteps}}" wx:key="*this" class="step-dot {{index === currentStep ? 'active' : ''}} {{index < currentStep ? 'completed' : ''}}" bindtap="onChangeStep" data-step="{{index}}"></view>
     </view>
 
-    <view class="nav-bar" wx:if="{{currentStep > 0 && currentStep < 4}}">
+    <!-- 中间步骤（1~4）：上一步 + 下一步 -->
+    <view class="nav-bar" wx:if="{{currentStep > 0 && currentStep < 5}}">
       <button class="nav-button-secondary" bindtap="onPrev">上一步</button>
       <button class="nav-button-primary" bindtap="onNext">下一步</button>
     </view>
 
+    <!-- Step 0：「开始了解」大按钮 -->
     <button class="cta-button" wx:if="{{currentStep === 0}}" bindtap="onNext">
       开始了解 →
     </button>
 
-    <button class="start-button" wx:if="{{currentStep === 4}}" bindtap="onStart">
+    <!-- Step 5：立即开始使用（最终 CTA） -->
+    <button class="start-button" wx:if="{{currentStep === 5}}" bindtap="onStart">
       🚀 立即开始使用
     </button>
   </view>
 
+  <!-- 浮动小值 + 隐私弹窗（必须挂载，手机号授权时微信会自动拉起） -->
   <float-xiaozhi />
+  <privacy-popup id="privacy-popup" />
 </view>

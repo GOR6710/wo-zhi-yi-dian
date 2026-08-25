@@ -247,38 +247,79 @@
   opacity: 0.6;
 }
 
-/* 本周签到日历 */
+/* 本周签到日历容器：7 天签到状态横向排列 */
 .week-calendar {
+  /* 弹性布局横向排列 */
   display: flex;
+  /* 两端对齐：7 个星期项在容器内均匀分布，左右两端贴边 */
   justify-content: space-between;
+  /* 上边距 32rpx：与上方签到按钮区域保持距离 */
   margin-top: 32rpx;
+  /* 左右内边距 8rpx：防止左右第一个/最后一个圆点太靠边 */
   padding: 0 8rpx;
+  /* 边框盒模型：确保 padding 不撑大容器 */
+  box-sizing: border-box;
+  /* 禁止换行：必须保持单行 7 列显示 */
+  flex-wrap: nowrap;
+  /* 最小宽度 0：允许在窄屏下收缩 */
+  min-width: 0;
 }
 
+/* 单个星期项：包含文字标签（日/一/二...）和下方圆点，
+   原实现使用了 flex-direction:column + gap:12rpx，
+   gap 在部分机型兼容性不佳，改为使用 margin-top 控制间距，100% 兼容 */
 .week-day {
+  /* 弹性布局：纵向排列（标签在上，圆点在下） */
   display: flex;
+  /* 主轴方向：垂直 */
   flex-direction: column;
+  /* 交叉轴居中：标签和圆点都水平居中 */
   align-items: center;
-  gap: 12rpx;
+  /* 禁止收缩（极窄屏下也不要挤压单个星期项宽度，否则 7 个不均匀） */
+  flex-shrink: 0;
+  /* 允许在 space-between 模式下参与宽度分配 */
+  flex-grow: 0;
+  /* 边框盒模型 */
+  box-sizing: border-box;
 }
 
+/* 星期标签文字（日/一/二/三/四/五/六） */
 .week-day__label {
+  /* 字号 25rpx：小号，作为辅助信息 */
   font-size: 25rpx;
+  /* 颜色：次要文字色 */
   color: var(--color-text-secondary);
+  /* 单行不换行 */
+  white-space: nowrap;
 }
 
+/* 签到状态圆点：未签到=灰色空心，已签到=绿色实心带勾 */
 .week-day__dot {
+  /* 圆点宽 56rpx（正圆形） */
   width: 56rpx;
+  /* 圆点高 56rpx */
   height: 56rpx;
+  /* 完全圆角形成正圆 */
   border-radius: 50%;
+  /* 背景：使用全局背景色变量（浅灰） */
   background: var(--color-bg);
+  /* 内部文字居中（显示对勾） */
   display: flex;
+  /* 垂直居中 */
   align-items: center;
+  /* 水平居中 */
   justify-content: center;
+  /* 字体 31rpx：显示 ✓ 符号 */
   font-size: 31rpx;
+  /* 文字颜色：占位色（未签到时很淡） */
   color: var(--color-text-placeholder);
+  /* 边框：2rpx 细边 */
   border: 2rpx solid var(--color-border);
+  /* 过渡动画：点击或状态变化时有平滑效果 */
   transition: all var(--transition-fast);
+  /* 替代 gap:12rpx：用 margin-top 实现与上方标签的垂直间距，
+     兼容性远优于 flex gap，全机型可用 */
+  margin-top: 12rpx;
 }
 
 .week-day__dot--signed {
@@ -298,62 +339,154 @@
 }
 
 /* ========== 战绩概览 ========== */
+/* 战绩概览容器：包含四个统计项（总积分/成就数/认领任务/连续签到）及三个分隔线，
+   使用 flex 横向布局，确保在任何屏幕宽度下四项都能等比平分宽度，
+   添加盒模型约束防止溢出 */
 .combat-stats {
+  /* 使用弹性布局：让四个统计项横向排列 */
   display: flex;
+  /* 垂直居中对齐：分隔线高度小于容器，需要垂直居中 */
   align-items: center;
+  /* 卡片背景色：使用全局变量 */
   background: var(--color-bg-card);
+  /* 圆角：使用全局超大圆角变量 */
   border-radius: var(--radius-xl);
+  /* 外边距：左右 32rpx（与页面其他卡片对齐）+ 底部 24rpx（与下方功能卡片保持距离） */
   margin: 0 32rpx 24rpx;
+  /* 内边距：上下 32rpx，左右 16rpx */
   padding: 32rpx 16rpx;
+  /* 卡片阴影：使用全局变量 */
   box-shadow: var(--shadow-card);
+  /* 边框盒模型：确保 padding 不会让卡片宽度超出屏幕 */
+  box-sizing: border-box;
+  /* 防止子项内容过多时撑破容器换行（强制保持单行四列） */
+  flex-wrap: nowrap;
+  /* 最小宽度：防止被其他元素挤压为 0 */
+  min-width: 0;
 }
 
+/* 单个战绩统计项：
+   使用 flex:1 让四个项平分容器宽度，
+   配合 min-width:0 允许在窄屏下收缩，
+   避免文字过长时挤破布局 */
 .combat-stat {
-  flex: 1;
+  /* 关键：可增长、可收缩、基础宽度为 0，实现严格的四等分，
+     即使某一项的数字/文字很长，也不会挤占其他项的空间 */
+  flex: 1 1 0%;
+  /* 文字居中对齐：数字和标签都居中显示 */
   text-align: center;
+  /* 最小宽度设为 0：允许 flex 子项收缩到小于内容宽度，
+     防止文字超长时破坏四等分比例 */
+  min-width: 0;
+  /* 内边距：左右各 4rpx，确保极窄屏下相邻项的文字不会重叠 */
+  padding: 0 4rpx;
+  /* 边框盒模型：padding 从 flex:1 分配的宽度内扣除 */
+  box-sizing: border-box;
 }
 
+/* 统计数值：大数字显示（总积分/成就数等的数字） */
 .combat-stat__value {
+  /* 字号：44rpx 大号字体，突出数据 */
   font-size: 44rpx;
+  /* 字重：800 超粗 */
   font-weight: 800;
+  /* 行高：1 紧凑显示，避免上下空白过多 */
   line-height: 1;
+  /* 防止超长数字换行（极端情况：积分上百万） */
+  white-space: nowrap;
+  /* 超出部分隐藏 */
+  overflow: hidden;
+  /* 超出时用省略号表示（虽然积分不会那么长，但作为兜底） */
+  text-overflow: ellipsis;
 }
 
+/* 各项数值的主题色：使用全局语义化颜色变量 */
 .combat-stat__value--primary { color: var(--color-primary); }
 .combat-stat__value--success { color: var(--color-success); }
 .combat-stat__value--info    { color: var(--color-info); }
 .combat-stat__value--warning { color: var(--color-warning); }
 
+/* 统计标签：位于数值下方的说明文字（总积分/成就数...） */
 .combat-stat__label {
+  /* 字号：25rpx 小号字体，与数字形成视觉层级区分 */
   font-size: 25rpx;
+  /* 颜色：次要文字色，比数字淡 */
   color: var(--color-text-secondary);
+  /* 上边距：与上方数字保持 10rpx 距离 */
   margin-top: 10rpx;
+  /* 防止极窄屏下文字换行导致高度错位 */
+  white-space: nowrap;
+  /* 超出隐藏（兜底） */
+  overflow: hidden;
 }
 
+/* 列之间的分隔线：四条数据之间的三条竖线 */
 .combat-stat__divider {
+  /* 宽度：1rpx 细线 */
   width: 1rpx;
+  /* 高度：56rpx，小于卡片高度，形成视觉上的"断开"效果 */
   height: 56rpx;
+  /* 背景色：使用全局边框色变量 */
   background: var(--color-border);
+  /* 禁止收缩：防止极窄屏下分隔线被挤压消失 */
+  flex-shrink: 0;
+  /* 不参与宽度分配 */
+  flex-grow: 0;
 }
 
 /* ========== 游戏化功能入口 ========== */
+/* 功能入口卡片网格容器：使用 flex + wrap 实现两列布局，
+   完全不依赖 CSS gap 属性（该属性在部分机型/旧版微信基础库兼容性不稳定，
+   容易导致宽度计算异常，卡片从双列退化为单列），
+   改用「子项 calc 精确宽度 + 统一右边距 + 偶数项清除右边距」方案，
+   此方案使用的都是 CSS2.1 基础属性，全机型全版本 100% 兼容 */
 .feature-grid {
+  /* 设置为弹性布局容器，允许子项横向排列 */
   display: flex;
+  /* 允许换行：一行排满两个后，后续子项自动换到下一行 */
   flex-wrap: wrap;
-  gap: 24rpx;
+  /* 外层左右内边距保持 32rpx，与页面上方的签到卡片、战绩卡片对齐 */
   padding: 0 32rpx;
+  /* 底部外边距 24rpx：与下方的菜单列表区域保持垂直间距 */
   margin-bottom: 24rpx;
+  /* 边框盒模型：确保 padding 不会导致容器宽度溢出屏幕 */
+  box-sizing: border-box;
 }
 
+/* 功能入口卡片单项：
+   宽度计算公式：(父容器可用宽度 - 一项右边距) / 2
+   逻辑：两个卡片 + 中间一个间距 = 100%，因此单个宽度 = (100% - 24rpx) / 2
+   再配合：所有项都有 margin-right:24rpx，但第 2、4、6... 项（偶数项）清除右边距，
+   即可实现左右贴边 + 中间 24rpx 间距的完美双列布局 */
 .feature-item {
-  width: calc(50% - 12rpx);
+  /* 精确计算每个卡片宽度：(父容器宽度 - 中间间距24rpx) 除以 2，得到单列宽度 */
+  width: calc((100% - 24rpx) / 2);
+  /* 统一设置右边距 24rpx：用于产生两列之间的水平间距，以及每行第1项后面的空隙 */
+  margin-right: 24rpx;
+  /* 底部外边距 24rpx：控制两行卡片之间的垂直间距 */
+  margin-bottom: 24rpx;
+  /* 卡片背景色：使用全局卡片背景色变量 */
   background: var(--color-bg-card);
+  /* 圆角：使用全局超大圆角变量，保持和战绩卡片、签到卡片视觉一致 */
   border-radius: var(--radius-xl);
-  padding: 32rpx 24rpx;
+  /* 文字居中：图标、标题、副标题都居中对齐 */
   text-align: center;
+  /* 阴影：使用全局卡片阴影变量，提升视觉层次感 */
   box-shadow: var(--shadow-card);
+  /* 边框盒模型：确保 padding、border 都从计算出的宽度中扣除，不会撑大尺寸 */
   box-sizing: border-box;
+  /* 内部内容内边距：上下 32rpx，左右 24rpx，保证卡片内容不贴边 */
+  padding: 32rpx 24rpx;
+  /* 点击缩放过渡：快速过渡动画，提升点击交互反馈感 */
   transition: transform var(--transition-fast);
+}
+
+/* 清除偶数项（第 2、4、6... 个卡片）的右边距，
+   因为一行只有两个卡片，第二个卡片右边不应该有间距，
+   否则会导致第二列右边有空白，或者卡片被挤到下一行变成单列 */
+.feature-item:nth-child(2n) {
+  /* 将右边距设置为 0，保证第二个卡片右侧贴齐父容器的 padding */
+  margin-right: 0;
 }
 
 .feature-item:active {
@@ -604,4 +737,410 @@
 
 .team-ranking-more-arrow {
   font-size: 31rpx;
+}
+
+/* ========== 【V1.3 新增】使用时长徽章 tenure-badge ==========
+   Hard Constraint：全程不使用 CSS gap 属性，
+   所有水平/垂直间距均使用 margin + flex:1 1 0% 实现，
+   确保在旧版微信基础库和低端 Android 机型上 100% 兼容，
+   不会出现双列变单列、间距丢失等兼容性陷阱 */
+
+/* 徽章外层包裹：控制与上方经验条之间的垂直间距 */
+.tenure-badge-wrap {
+  /* 上边距 28rpx：与经验进度条（exp-bar-wrap）拉开视觉距离 */
+  margin-top: 28rpx;
+}
+
+/* 徽章主体：半透明白色胶囊形，水平排列（⏳ 图标 + 文字 + ⓘ 图标）
+   使用 flex 布局，内部三项（emoji/text/arrow）水平排列，
+   间距不依赖 gap，通过 margin 精确控制相邻元素距离 */
+.tenure-badge {
+  /* 弹性布局：内部子项横向排列 */
+  display: flex;
+  /* 交叉轴居中：图标和文字垂直居中对齐 */
+  align-items: center;
+  /* 胶囊形背景：半透明白色，在紫色渐变 Hero 卡上有层次感 */
+  background: rgba(255, 255, 255, 0.18);
+  /* 胶囊形圆角：高度一半 = 完全圆形两端 */
+  border-radius: 48rpx;
+  /* 左右内边距 24rpx：内容不贴边 */
+  padding: 16rpx 24rpx;
+  /* 边框盒模型：padding 不会撑大宽度 */
+  box-sizing: border-box;
+  /* 毛玻璃模糊效果：与 Hero 卡的 backdrop-filter 视觉保持一致 */
+  backdrop-filter: blur(6rpx);
+  /* 半透明白色描边：增加胶囊的边界感 */
+  border: 2rpx solid rgba(255, 255, 255, 0.22);
+  /* 过渡动画：点击缩放时有平滑过渡 */
+  transition: transform var(--transition-fast);
+}
+
+/* 徽章左侧沙漏 emoji：独立容器控制大小和与文字的间距 */
+.tenure-badge__emoji {
+  /* 字号 34rpx：适中，不会太大干扰信息层级 */
+  font-size: 34rpx;
+  /* 右边距 14rpx：与右侧文字区拉开距离，替代 gap 的作用，
+     兼容性远优于 flex gap，全机型全基础库都可靠 */
+  margin-right: 14rpx;
+  /* 禁止收缩：确保 emoji 尺寸不被挤压变形 */
+  flex-shrink: 0;
+  /* 行高 1：去除默认行高产生的上下空白，保证垂直居中准确 */
+  line-height: 1;
+}
+
+/* 徽章中间文字区：flex:1 占满剩余宽度，允许超长省略，
+   内部包含「主标签」和「里程碑提示」两行，垂直间距用 margin 控制 */
+.tenure-badge__text {
+  /* 允许增长、允许收缩、基础宽度 0：占满剩余所有空间 */
+  flex: 1 1 0%;
+  /* 最小宽度 0：允许文本超长时省略，不挤压右侧 ⓘ 图标 */
+  min-width: 0;
+  /* 弹性布局：垂直方向，两个文本（label/hint）上下堆叠 */
+  display: flex;
+  /* 主轴方向：垂直 */
+  flex-direction: column;
+  /* 交叉轴左对齐：文字左对齐，与 emoji 视觉对齐 */
+  align-items: flex-start;
+}
+
+/* 徽章主标签：例如「已使用 4 周」「已使用 2 个月」
+   单行文字，白色半透明，字号略大于提示文字 */
+.tenure-badge__label {
+  /* 字号 29rpx：中等大小，突出核心信息 */
+  font-size: 29rpx;
+  /* 字重 600：半粗体，增强可读性 */
+  font-weight: 600;
+  /* 颜色：白色，在紫色渐变背景上清晰可读 */
+  color: #FFFFFF;
+  /* 单行不换行：确保始终一行显示 */
+  white-space: nowrap;
+  /* 超出隐藏：超长时截断 */
+  overflow: hidden;
+  /* 超出显示省略号：视觉上不突兀 */
+  text-overflow: ellipsis;
+  /* 行高 1.3：垂直居中基线对齐 */
+  line-height: 1.3;
+}
+
+/* 徽章下一个里程碑提示：例如「· 距「使用 30 天」还剩 5 天」
+   字号更小，颜色更淡，作为辅助信息。
+   注意：当无下一个里程碑时（到达最后一个节点 1825 天），
+   此节点通过 wx:if 整体隐藏，不会产生空 margin */
+.tenure-badge__hint {
+  /* 字号 24rpx：小号辅助文字 */
+  font-size: 24rpx;
+  /* 颜色：70% 透明白色，降低视觉权重 */
+  color: rgba(255, 255, 255, 0.7);
+  /* 上边距 2rpx：与主标签拉开极小距离，视觉上仍视为一组；
+     替代 flex-direction:column + gap 的兼容性方案 */
+  margin-top: 2rpx;
+  /* 单行不换行：保持单行 */
+  white-space: nowrap;
+  /* 超出隐藏 */
+  overflow: hidden;
+  /* 超出省略：超长时用 … 表示 */
+  text-overflow: ellipsis;
+  /* 行高 1.3：与主标签保持一致基线 */
+  line-height: 1.3;
+}
+
+/* 徽章右侧信息图标 ⓘ：提示可点击，独立容器控制大小 */
+.tenure-badge__arrow {
+  /* 字号 28rpx：适中大小，不喧宾夺主 */
+  font-size: 28rpx;
+  /* 左边距 12rpx：与左侧文字区拉开距离；替代 gap，兼容性可靠 */
+  margin-left: 12rpx;
+  /* 颜色：80% 透明白色，与 hint 同级视觉权重 */
+  color: rgba(255, 255, 255, 0.8);
+  /* 禁止收缩：防止图标在窄屏下被挤压消失 */
+  flex-shrink: 0;
+  /* 行高 1：去除额外空白 */
+  line-height: 1;
+}
+
+/* ========== 【V1.3 新增】手机号状态小卡 phone-status-card ==========
+   卡片位于签到卡片上方，独立的白色圆角卡片，
+   与页面其他卡片（签到卡、战绩卡、团队贡献卡）视觉风格保持一致；
+   内部布局全部不使用 gap，全部通过 margin 控制间距，
+   严格遵守 Hard Constraint 的 wxss 兼容性要求 */
+
+/* 卡片主容器：白色圆角 + 阴影 + 内边距 */
+.phone-status-card {
+  /* 背景色：使用全局卡片背景色变量（白色） */
+  background: var(--color-bg-card);
+  /* 圆角：使用全局超大圆角变量，与签到卡 sign-in-card 一致 */
+  border-radius: var(--radius-xl);
+  /* 外边距：左右 32rpx（与页面其他卡片对齐），
+     上边距 24rpx（与紫色 Hero 卡底部拉开距离），
+     下边距 24rpx（与下方签到卡拉开距离）；
+     不使用 margin 简写是为了代码可读性，注释每项语义 */
+  margin-left: 32rpx;
+  margin-right: 32rpx;
+  margin-top: 24rpx;
+  margin-bottom: 24rpx;
+  /* 内边距：上下 28rpx，左右 32rpx，内容不贴边 */
+  padding: 28rpx 32rpx;
+  /* 卡片阴影：使用全局卡片阴影变量，与其他卡片层次感一致 */
+  box-shadow: var(--shadow-card);
+  /* 边框盒模型：确保 padding/margin 计算正确，不产生横向滚动条 */
+  box-sizing: border-box;
+  /* 最小相对定位：为内部绝对定位元素预留（当前未用，作为未来扩展） */
+  position: relative;
+}
+
+/* 卡片头部：左侧信息区 + 右侧 CTA 区，横向排列，
+   使用 flex 布局，两项之间的距离通过 justify-content:space-between 控制，
+   代替 margin/gap 的水平间距方案 */
+.phone-status-card__header {
+  /* 弹性布局：子项横向排列 */
+  display: flex;
+  /* 交叉轴居中：左侧文字与右侧按钮在垂直方向上居中对齐 */
+  align-items: center;
+  /* 两端对齐：左侧贴左内边距，右侧贴右内边距，
+     两项之间自动产生最大可用间距，替代 margin-right */
+  justify-content: space-between;
+}
+
+/* 卡片左侧信息区：标题行 + 副标题描述 上下堆叠，
+   flex:1 允许占满除右侧 CTA 之外的所有可用宽度 */
+.phone-status-card__left {
+  /* 允许增长、允许收缩、基础宽度 0：占满剩余空间 */
+  flex: 1 1 0%;
+  /* 最小宽度 0：防止标题或描述文字超长时挤压右侧 CTA 按钮，
+     这是 Flex 布局经典陷阱（min-width 默认 auto 导致不收缩） */
+  min-width: 0;
+  /* 弹性布局：垂直方向堆叠 */
+  display: flex;
+  /* 主轴方向：垂直 */
+  flex-direction: column;
+  /* 交叉轴左对齐：文字左对齐 */
+  align-items: flex-start;
+  /* 右边距 24rpx：与右侧 CTA 区强制保留最小安全距离，
+     即使在极窄屏下（小屏 iPhone SE）也不会紧贴按钮；
+     替代 gap 的水平间距，兼容性 100% */
+  margin-right: 24rpx;
+}
+
+/* 标题行：📱 图标 + 文案 + 已认证徽章，横向排列，
+   子项之间间距通过 margin 控制，绝不使用 gap */
+.phone-status-card__title-row {
+  /* 弹性布局：子项横向排列 */
+  display: flex;
+  /* 交叉轴居中：emoji、文字、徽章垂直居中对齐 */
+  align-items: center;
+  /* 单行不换行：确保标题始终一行显示 */
+  white-space: nowrap;
+  /* 最小宽度 0：允许整体收缩 */
+  min-width: 0;
+}
+
+/* 标题行左侧手机 emoji 图标 */
+.phone-status-card__emoji {
+  /* 字号 38rpx：较大，与其他菜单 emoji 大小保持一致 */
+  font-size: 38rpx;
+  /* 右边距 10rpx：与右侧标题文字拉开距离；替代 gap */
+  margin-right: 10rpx;
+  /* 禁止收缩：防止 emoji 被挤压变小 */
+  flex-shrink: 0;
+  /* 行高 1：去除默认行高的上下空白，保证垂直居中准确 */
+  line-height: 1;
+}
+
+/* 标题主文字：「手机号已绑定」或「绑定手机号」 */
+.phone-status-card__title {
+  /* 字号 34rpx：大号标题，突出卡片主题 */
+  font-size: 34rpx;
+  /* 字重 700：粗体，视觉层级最高 */
+  font-weight: 700;
+  /* 颜色：使用全局主要文字色变量（深灰/黑色） */
+  color: var(--color-text);
+  /* 禁止收缩（保证文字不被挤压），但同时允许超长省略，
+     用 min-width:0 + overflow 组合实现 */
+  min-width: 0;
+  /* 超出隐藏：防止极窄屏下溢出 */
+  overflow: hidden;
+  /* 超出显示省略号 */
+  text-overflow: ellipsis;
+  /* 行高 1.3：正常阅读行高 */
+  line-height: 1.3;
+}
+
+/* 已认证绿色徽章：仅当 hasPhone=true 时显示，
+   胶囊形，绿色背景 + 白色文字，提供已绑定的安全感 */
+.phone-status-card__tag {
+  /* 背景色：使用全局成功色变量（绿色） */
+  background: var(--color-success);
+  /* 文字色：纯白 */
+  color: #FFFFFF;
+  /* 字号 22rpx：极小号标签，不抢主标题注意力 */
+  font-size: 22rpx;
+  /* 字重 500：中等粗细，保证小号字仍清晰 */
+  font-weight: 500;
+  /* 左右内边距 14rpx + 上下 4rpx：胶囊形紧凑布局 */
+  padding: 4rpx 14rpx;
+  /* 圆角：胶囊形 */
+  border-radius: 20rpx;
+  /* 左边距 14rpx：与左侧主标题文字拉开距离；替代 gap */
+  margin-left: 14rpx;
+  /* 禁止收缩：防止窄屏下徽章被挤压变形 */
+  flex-shrink: 0;
+  /* 行高 1.4：保证文字垂直居中 */
+  line-height: 1.4;
+}
+
+/* 副标题描述：根据绑定状态显示不同文案，
+   已绑定：「已绑定微信手机号：138****8000」
+   未绑定：说明 3 项核心权益 */
+.phone-status-card__desc {
+  /* 字号 27rpx：中号辅助文字 */
+  font-size: 27rpx;
+  /* 颜色：使用全局次要文字色变量（浅灰） */
+  color: var(--color-text-secondary);
+  /* 上边距 8rpx：与上方标题行拉开垂直距离；
+     替代 flex-direction:column + gap，兼容性可靠 */
+  margin-top: 8rpx;
+  /* 行高 1.5：阅读舒适，不拥挤 */
+  line-height: 1.5;
+  /* 允许换行：权益说明可能较长，自动换行可读 */
+  word-break: break-all;
+  /* 防止在长英文/数字情况下溢出容器 */
+  overflow-wrap: break-word;
+}
+
+/* 右侧 CTA 区：已绑定 = 绿色对勾；未绑定 = 微信原生授权按钮
+   独立容器控制右对齐和最小宽度 */
+.phone-status-card__cta {
+  /* 禁止收缩：确保 CTA 在任何屏幕宽度下都不被挤压消失 */
+  flex-shrink: 0;
+  /* 弹性布局：内部子项（对勾或按钮）居中对齐 */
+  display: flex;
+  /* 交叉轴居中：垂直方向居中 */
+  align-items: center;
+  /* 主轴居中：水平方向居中 */
+  justify-content: center;
+  /* 最小宽度：与按钮宽度匹配，防止布局跳动 */
+  min-width: 160rpx;
+}
+
+/* 已绑定态：绿色大对勾 ✓，圆形绿色背景 */
+.phone-status-card__ok {
+  /* 宽高一致：64rpx 形成正圆 */
+  width: 64rpx;
+  height: 64rpx;
+  /* 完全圆角：形成正圆 */
+  border-radius: 50%;
+  /* 背景：全局成功色（绿色）渐变，与已认证徽章色调一致 */
+  background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+  /* 颜色：纯白对勾符号 */
+  color: #FFFFFF;
+  /* 字重 800：粗体大对勾，视觉有力量感 */
+  font-weight: 800;
+  /* 字号 38rpx：大号对勾，一眼可见 */
+  font-size: 38rpx;
+  /* 弹性布局：内部对勾字符居中 */
+  display: flex;
+  /* 交叉轴居中：垂直居中 */
+  align-items: center;
+  /* 主轴居中：水平居中 */
+  justify-content: center;
+  /* 柔和阴影：增加立体感，像悬浮在卡片上 */
+  box-shadow: 0 4rpx 12rpx rgba(34, 197, 94, 0.35);
+  /* 行高 1：去除额外空白 */
+  line-height: 1;
+}
+
+/* 未绑定态：立即绑定按钮（微信原生 button 样式重写）
+   微信小程序 button 默认有 padding、border 等默认样式，
+   需要完全重置并重写为符合本项目视觉规范的胶囊形按钮 */
+.phone-status-card__btn {
+  /* 覆盖微信默认 button 背景：主色紫色渐变 */
+  background: linear-gradient(135deg, #6D4AFF 0%, #5A36E0 100%);
+  /* 文字色：纯白 */
+  color: #FFFFFF;
+  /* 无边框：去除 button 默认 1rpx 灰边 */
+  border: none;
+  /* 胶囊形圆角：完全圆形两端 */
+  border-radius: 40rpx;
+  /* 上下内边距 16rpx + 左右 36rpx：胶囊形按钮尺寸适中 */
+  padding: 16rpx 36rpx;
+  /* 字号 30rpx：按钮文字大小适中 */
+  font-size: 30rpx;
+  /* 字重 600：半粗体，按钮文字更清晰 */
+  font-weight: 600;
+  /* 行高 1.5：按钮文字垂直居中 */
+  line-height: 1.5;
+  /* 最小宽度 160rpx：保证即使文字很短，按钮也不会过小 */
+  min-width: 160rpx;
+  /* 覆盖 button 默认外边距：0 */
+  margin: 0;
+  /* 过渡动画：hover/active 时有平滑颜色和缩放变化 */
+  transition: all var(--transition-fast);
+  /* 禁止换行：按钮文字始终单行 */
+  white-space: nowrap;
+  /* 边框盒模型：确保 padding 不增加按钮整体尺寸 */
+  box-sizing: border-box;
+}
+
+/* 立即绑定按钮按下状态：轻微缩放，提供触觉反馈 */
+.phone-status-card__btn:active {
+  /* 缩小到 96%，模拟物理按钮按下效果 */
+  transform: scale(0.96);
+}
+
+/* 卡片底部说明行：小字，提供额外上下文（非必填提示/保密承诺），
+   与主卡片之间用 margin-top 拉开距离 */
+.phone-status-card__foot {
+  /* 上边距 16rpx：与上方 header 区拉开垂直距离；替代 gap */
+  margin-top: 16rpx;
+  /* 字号 24rpx：小号辅助文字 */
+  font-size: 24rpx;
+  /* 行高 1.5：阅读舒适，不拥挤 */
+  line-height: 1.5;
+}
+
+/* ========== 【V1.3 新增】菜单内手机号绑定按钮 phone-menu-btn ==========
+   出现在菜单组2设置列表的第一个菜单项中，
+   样式需贴合菜单项高度（约 100rpx），按钮不能过高撑大菜单项；
+   同样不依赖 gap，所有控制通过 padding/margin 完成 */
+
+/* 菜单项内的微信原生 button 重写：
+   比手机号小卡中的按钮更小、更紧凑，以匹配菜单项的高度和视觉风格 */
+.phone-menu-btn {
+  /* 背景：主色纯色（不用渐变，在菜单中不抢视觉注意力） */
+  background: var(--color-primary);
+  /* 文字色：纯白 */
+  color: #FFFFFF;
+  /* 无边框：去除默认灰边 */
+  border: none;
+  /* 胶囊形圆角：与手机号小卡按钮一致 */
+  border-radius: 36rpx;
+  /* 上下内边距 10rpx（较小）+ 左右 28rpx：
+     保证按钮高度约 60rpx，正好放入菜单项（高约 100rpx）中，
+     上下各有 20rpx 的留白，视觉舒适 */
+  padding: 10rpx 28rpx;
+  /* 字号 28rpx：比小卡按钮略小，与菜单文字大小同级 */
+  font-size: 28rpx;
+  /* 字重 600：半粗体，保证清晰度 */
+  font-weight: 600;
+  /* 行高 1.5：文字垂直居中 */
+  line-height: 1.5;
+  /* 最小宽度 140rpx：保证按钮视觉上不会太窄 */
+  min-width: 140rpx;
+  /* 覆盖 button 默认外边距 */
+  margin: 0;
+  /* 右边距 12rpx：与右侧菜单箭头 › 保留距离（仅当有箭头时，
+     但未绑定态不显示箭头，所以此 margin 主要防止极端布局） */
+  margin-right: 12rpx;
+  /* 过渡动画：按下时有平滑反馈 */
+  transition: all var(--transition-fast);
+  /* 单行不换行：按钮文字始终一行 */
+  white-space: nowrap;
+  /* 边框盒模型 */
+  box-sizing: border-box;
+}
+
+/* 菜单内绑定按钮按下态：轻微缩放提供触觉反馈 */
+.phone-menu-btn:active {
+  /* 缩小到 96% */
+  transform: scale(0.96);
 }

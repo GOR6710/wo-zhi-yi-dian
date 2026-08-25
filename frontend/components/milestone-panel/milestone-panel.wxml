@@ -1,0 +1,51 @@
+<!-- 里程碑节点面板：状态徽标 + 可展开提交区 -->
+<wxs module="m">
+  var STATUS_TEXT = { none: '未提交', pending: '审核中', approved: '已通过', rejected: '已驳回' }
+  module.exports.statusText = function (s) { return STATUS_TEXT[s] || '未提交' }
+  module.exports.canExpand = function (status, locked) {
+    return !locked && (status === 'none' || status === 'rejected')
+  }
+</wxs>
+
+<view class="mp-wrap">
+  <view class="mp-title">里程碑节点</view>
+  <view class="mp-item" wx:for="{{milestones}}" wx:key="order">
+    <!-- 节点头：序号 + 标题 + 状态徽标（未提交/已驳回可点开展开） -->
+    <view
+      class="mp-head {{m.canExpand(item.status, locked) ? 'mp-head--clickable' : ''}}"
+      bindtap="toggleNode"
+      data-order="{{item.order}}"
+    >
+      <view class="mp-order mp-order--{{item.status}}">{{index + 1}}</view>
+      <view class="mp-node-title">{{item.title}}</view>
+      <view class="mp-badge mp-badge--{{item.status}}">{{m.statusText(item.status)}}</view>
+      <view class="mp-arrow" wx:if="{{m.canExpand(item.status, locked)}}">{{expandedOrder === item.order ? '▲' : '▼'}}</view>
+    </view>
+
+    <!-- 驳回原因 -->
+    <view class="mp-reject" wx:if="{{item.status === 'rejected' && item.reviewComment}}">
+      驳回原因：{{item.reviewComment}}
+    </view>
+
+    <!-- 展开提交区（未提交/已驳回 且未锁定） -->
+    <view class="mp-form" wx:if="{{expandedOrder === item.order && m.canExpand(item.status, locked)}}">
+      <textarea
+        class="mp-textarea"
+        placeholder="请说明该节点的完成情况（必填）"
+        value="{{submitContent}}"
+        bindinput="onContentInput"
+        maxlength="500"
+      ></textarea>
+      <file-uploader
+        id="nodeUploader"
+        scene="task-submit"
+        maxImages="{{3}}"
+        maxDocuments="{{2}}"
+        required="{{true}}"
+        bind:change="onUploaderChange"
+        bind:error="onUploaderError"
+      />
+      <button class="mp-btn" bindtap="handleNodeSubmit" data-order="{{item.order}}">提交节点凭证</button>
+    </view>
+  </view>
+</view>

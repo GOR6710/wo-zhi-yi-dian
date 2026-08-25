@@ -1,0 +1,24 @@
+<!-- 文字记录打卡：文字或附件至少一项 -->
+<view class="ck-wrap">
+  <view class="ck-disabled-tip" wx:if="{{disabled}}">✓ 今日已打卡，明天再来吧</view>
+  <block wx:else>
+    <view class="ck-label">打卡内容（文字或附件至少一项）</view>
+    <textarea
+      class="ck-textarea"
+      placeholder="请输入打卡内容（没有内容也可上传文件）"
+      value="{{content}}"
+      bindinput="onContentInput"
+      maxlength="500"
+    ></textarea>
+    <file-uploader
+      id="uploader"
+      scene="checkin-note"
+      maxImages="{{3}}"
+      maxDocuments="{{1}}"
+      required="{{false}}"
+      bind:change="onUploaderChange"
+      bind:error="onUploaderError"
+    />
+    <button class="ck-btn" bindtap="handleSubmit">提交打卡</button>
+  </block>
+</view>

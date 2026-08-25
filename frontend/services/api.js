@@ -10,7 +10,31 @@ const authApi = {
   getTeamRanking: () => call('auth', { action: 'getTeamRanking' }),
   updateRole: (role) => call('auth', { action: 'updateRole', role }),
   setProfile: (nickname, avatar) => call('auth', { action: 'setUserProfile', nickname, avatar }),
-  searchUsers: (keyword) => call('auth', { action: 'searchUsers', keyword })
+  searchUsers: (keyword) => call('auth', { action: 'searchUsers', keyword }),
+  // ========== 【V1.3 新增】手机号绑定与注册时长 ==========
+  /**
+   * 绑定用户手机号
+   * 前端通过 <button open-type="getPhoneNumber" bindgetphonenumber="xxx"> 触发
+   * 用户点击"允许"后拿到 e.detail.code，将该 code 传入即可
+   * @param {string} code - 微信 getPhoneNumber 动态凭证（5分钟有效，一次性）
+   */
+  bindPhone: (code) => call('auth', { action: 'bindPhone', code }),
+  /**
+   * 获取用户首次注册时长信息（激励弹窗专用）
+   * 返回：首次注册时间、与今日的时间差（年/月/日/总天数/周数）、里程碑信息
+   *   - milestone.reached=true 表示最近 3 天内刚到达里程碑，建议弹窗
+   *   - 前端用本地 storage 做幂等（每个 milestone days 只弹一次）
+   */
+  getAnniversaryInfo: () => call('auth', { action: 'getAnniversaryInfo' }),
+  /**
+   * 完成 onboarding 注册/加入引导（补全企业身份 + 角色 + 头像昵称）
+   * （原注册流程已用，这里补上统一封装，保持 api.authApi 一处暴露所有 auth 动作）
+   */
+  register: (payload) => call('auth', Object.assign({ action: 'register' }, payload || {})),
+  /**
+   * 搜索企业（加入企业时使用，原引导流程已有，补封装）
+   */
+  searchOrgs: (keyword) => call('auth', { action: 'searchOrgs', keyword })
 }
 
 // ========== Invite (V1.1.0 内测邀请码) ==========
@@ -60,7 +84,22 @@ const taskApi = {
   listCheckinRecordsByTask: (taskId) => call('tasks', { action: 'listCheckinRecordsByTask', taskId }),
   listCheckinRecordsByUserAndTask: (taskId) => call('tasks', { action: 'listCheckinRecordsByUserAndTask', taskId }),
   approveCheckin: (recordId, comment) => call('tasks', { action: 'approveCheckin', recordId, comment }),
-  rejectCheckin: (recordId, comment) => call('tasks', { action: 'rejectCheckin', recordId, comment })
+  rejectCheckin: (recordId, comment) => call('tasks', { action: 'rejectCheckin', recordId, comment }),
+  // 里程碑节点凭证（提交者=认领者本人；审核=发布者或 leader/admin）
+  // submitMilestone payload: { milestoneOrder, content, images[], files:[{name,fileID,size}] }
+  submitMilestone: (taskId, payload = {}) => call('tasks', {
+    action: 'submitMilestone',
+    taskId,
+    milestoneOrder: payload.milestoneOrder,
+    content: payload.content || '',
+    images: payload.images || [],
+    files: payload.files || []
+  }),
+  approveMilestone: (submissionId, comment) => call('tasks', { action: 'approveMilestone', submissionId, comment }),
+  rejectMilestone: (submissionId, comment) => call('tasks', { action: 'rejectMilestone', submissionId, comment }),
+  listMilestoneSubmissions: (taskId, status) => call('tasks', { action: 'listMilestoneSubmissions', taskId, status }),
+  // 三段叠加完成条件进度聚合（发布者/leader 可传 userId 查看指定认领者）
+  getMyProgress: (taskId, userId) => call('tasks', { action: 'getMyProgress', taskId, userId })
 }
 
 // ========== Achievements ==========

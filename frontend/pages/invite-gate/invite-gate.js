@@ -91,9 +91,21 @@ Page({
 
   goNext() {
     if (this.data.next === 'onboarding') {
+      // 新用户流程：走 onboarding-welcome 引导页
       wx.redirectTo({ url: '/pages/onboarding-welcome/onboarding-welcome' })
     } else {
-      wx.reLaunch({ url: '/pages/task-square/task-square' })
+      // 老用户（next=home）：不再硬跳任务页，优先恢复用户上次访问的页面
+      const app = getApp()
+      if (typeof app.restoreLastRoute === 'function') {
+        // 先打 inviteVerified 标记，避免 App.onShow 里 guardInviteGate 再次跳转
+        app.globalData.inviteVerified = true
+        wx.setStorageSync('inviteVerified', true)
+        // 调用全局恢复：无历史记录或失败兜底回任务页
+        app.restoreLastRoute({ silent: true, fallbackToTask: true })
+      } else {
+        // 极端兜底：全局方法不存在，回原逻辑跳任务页
+        wx.reLaunch({ url: '/pages/task-square/task-square' })
+      }
     }
   },
 

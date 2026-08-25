@@ -28,12 +28,17 @@
   color: var(--color-text-placeholder);
 }
 
-/* V0.1.0 奖励标签行 */
+/* V0.1.0 奖励标签行（Flex-wrap 自动换行，负 margin 容器 + 子元素正 margin 实现行列间距） */
 .reward-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 12rpx;
   margin-top: 16rpx;
+  margin-right: -12rpx;
+  margin-bottom: -12rpx;
+}
+.reward-tags .reward-tag {
+  margin-right: 12rpx;
+  margin-bottom: 12rpx;
 }
 
 .reward-tag {
@@ -104,7 +109,9 @@
   border-radius: 28rpx;
 }
 
-/* ========== V10 奖励盒卡片 ========== */
+/* ========== V10 奖励盒卡片 ==========
+ * 兼容性：子元素用 margin-right 分隔，避免 gap 属性在低端机型失效
+ */
 .v10-card {
   background: #fff;
   border: 1rpx solid #D9D2EA;
@@ -113,8 +120,13 @@
   margin: 0 var(--space-8) 20rpx;
   display: flex;
   align-items: center;
-  gap: 20rpx;
   box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.03);
+}
+.v10-card .v10-reward-box {
+  margin-right: 20rpx;
+}
+.v10-card .v10-info {
+  margin-right: 20rpx;
 }
 
 .v10-reward-box {
@@ -194,11 +206,17 @@
   white-space: nowrap;
 }
 
+/* V10 标签组（Flex-wrap 自动换行，负 margin 容器 + 子元素正 margin 实现行列间距） */
 .v10-tags {
   margin-top: 8rpx;
   display: flex;
   flex-wrap: wrap;
-  gap: 8rpx;
+  margin-right: -8rpx;
+  margin-bottom: -8rpx;
+}
+.v10-tags .v10-tag {
+  margin-right: 8rpx;
+  margin-bottom: 8rpx;
 }
 
 .v10-tag {

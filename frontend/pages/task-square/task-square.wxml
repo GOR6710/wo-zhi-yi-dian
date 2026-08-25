@@ -35,7 +35,10 @@
         <view class="v10-stat-l">我的任务</view>
       </view>
       <view class="v10-stat">
-        <view class="v10-stat-v cyan">{{taskCreateRemaining}}/{{taskCreateLimit}}</view>
+        <view class="v10-stat-v cyan">
+          <text wx:if="{{taskCreateUnlimited}}">∞</text>
+          <text wx:else>{{taskCreateRemaining}}/{{taskCreateLimit}}</text>
+        </view>
         <view class="v10-stat-l">➕ 可创建任务</view>
       </view>
       <view class="v10-stat">

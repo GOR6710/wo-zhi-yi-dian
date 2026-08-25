@@ -14,49 +14,60 @@ const TREE_SKINS = [
   {
     key: 'seed', name: '种子', slots: 3,
     tagline: '土中一颗种子，微微发光',
+    // canvasH：画布高度(rpx)。降低画布高度 = 画布矩形整体上移，
+    //   避免 canvas（原生组件，层级高于 tabBar）橡皮筋回弹时盖到底部菜单栏。
+    // cropTop：裁剪场景顶部无内容的天空(设计px)，小形态主体更饱满
     tree: { kind: 'seed' },
+    canvasH: 340, cropTop: 170,
     effects: { halo: 0.5 }
   },
   {
     key: 'sapling', name: '幼苗', slots: 5,
     tagline: '破土而出的嫩芽',
     tree: { kind: 'sprout' },
+    canvasH: 360, cropTop: 170,
     effects: { halo: 0.6 }
   },
   {
     key: 'small', name: '小树', slots: 8,
     tagline: '树色随现实季节微调',
     tree: { kind: 'tree', scale: 0.62 },
+    canvasH: 440, cropTop: 20,
     effects: { halo: 0.7, seasonal: true }
   },
   {
     key: 'green', name: '青树', slots: 12,
     tagline: '蝴蝶环绕',
     tree: { kind: 'tree', scale: 0.85 },
+    canvasH: 480, cropTop: 10,
     effects: { halo: 0.8, seasonal: true, butterflies: 2 }
   },
   {
     key: 'bloom', name: '繁花', slots: 16,
     tagline: '花簇点缀，花瓣飘落',
     tree: { kind: 'tree', scale: 1.0 },
+    canvasH: 500, cropTop: 10,
     effects: { halo: 0.9, seasonal: true, butterflies: 4, petals: true, petalColor: '249,168,212', blossoms: true }
   },
   {
     key: 'gold', name: '金叶', slots: 20,
     tagline: '金叶满枝，金光浮动',
     tree: { kind: 'tree', scale: 1.12 },
+    canvasH: 500, cropTop: 10,
     effects: { halo: 1.0, seasonal: false, butterflies: 2, petals: true, petalColor: '252,211,77', goldCanopy: true, goldRim: true, goldDust: true }
   },
   {
     key: 'star', name: '星辉', slots: 25,
     tagline: '树冠连接星空',
     tree: { kind: 'tree', scale: 1.18 },
+    canvasH: 520, cropTop: 10,
     effects: { halo: 1.1, seasonal: true, butterflies: 2, petals: true, petalColor: '196,181,253', starOrbit: true }
   },
   {
     key: 'cosmos', name: '万象', slots: COSMOS_SLOT_CAP, unlimited: true,
     tagline: '传说光环，星云流转',
     tree: { kind: 'tree', scale: 1.28 },
+    canvasH: 540, cropTop: 10,
     effects: { halo: 1.35, seasonal: true, butterflies: 3, petals: true, petalColor: '240,171,252', starOrbit: true, legendHalo: true, nebula: true, goldRim: true, goldDust: true }
   }
 ]

@@ -1,0 +1,32 @@
+<!-- 凭证提交：完成说明（必填）+ 凭证附件（必传） -->
+<view class="ps-wrap {{disabled ? 'ps-wrap--disabled' : ''}}">
+  <view class="ps-title">{{title}}</view>
+
+  <!-- 置灰提示（未达标/待审核时展示） -->
+  <view class="ps-disabled-hint" wx:if="{{disabled && disabledHint}}">{{disabledHint}}</view>
+
+  <view class="ps-label">完成说明（必填）</view>
+  <textarea
+    class="ps-textarea {{disabled ? 'ps-textarea--disabled' : ''}}"
+    placeholder="请描述任务完成情况、产出物及关键数据"
+    value="{{content}}"
+    bindinput="onContentInput"
+    maxlength="1000"
+    disabled="{{disabled}}"
+  ></textarea>
+
+  <view class="ps-label">凭证附件（必传：图片最多 3 张，文档最多 2 份）</view>
+  <file-uploader
+    id="uploader"
+    scene="task-submit"
+    maxImages="{{3}}"
+    maxDocuments="{{2}}"
+    required="{{true}}"
+    bind:change="onUploaderChange"
+    bind:error="onUploaderError"
+  />
+
+  <button class="ps-btn {{disabled ? 'ps-btn--disabled' : ''}}" bindtap="handleSubmit" disabled="{{disabled}}">
+    {{submitText}}
+  </button>
+</view>

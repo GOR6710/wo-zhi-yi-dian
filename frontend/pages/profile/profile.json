@@ -3,6 +3,6 @@
     "skeleton": "/components/skeleton/skeleton",
     "privacy-popup": "/components/privacy-popup/privacy-popup",
     "search-component": "/components/search/search",
-    "draggable-signin-btn": "/components/draggable-signin-btn/draggable-signin-btn"
+    "milestone-modal": "/components/milestone-modal/milestone-modal"
   }
 }

@@ -70,8 +70,9 @@ Page({
     totalExp: 0,
     claimedCount: 0,
     taskCreateUsed: 0,
-    taskCreateLimit: 5,
-    taskCreateRemaining: 5,
+    taskCreateLimit: 10,
+    taskCreateRemaining: 10,
+    taskCreateUnlimited: false,
     taskProgress: 0,
     // V0.1.0 启程任务（新手引导，自成就页迁入）
     starterTasks: [],
@@ -179,8 +180,9 @@ Page({
           totalExp: stats.totalExp || 0,
           claimedCount: stats.claimedCount || 0,
           taskCreateUsed: stats.taskCreateUsed || 0,
-          taskCreateLimit: stats.taskCreateLimit || 5,
-          taskCreateRemaining: stats.taskCreateRemaining || 5
+          taskCreateLimit: stats.taskCreateLimit || 10,
+          taskCreateRemaining: stats.taskCreateRemaining || 10,
+          taskCreateUnlimited: stats.taskCreateUnlimited || false
         })
       })
       .catch(err => console.warn('[loadHeaderStats] skip:', err.message || err))
@@ -466,17 +468,17 @@ Page({
       console.warn('[onTaskTap] invalid task:', e.detail)
       return
     }
-    wx.navigateTo({ url: `/pages/task-detail/task-detail?id=${task.id}` })
+    wx.navigateTo({ url: `/pkg-task/task-detail/task-detail?id=${task.id}` })
   },
 
   goCreateTask() {
     if (!requireLogin()) return
-    wx.navigateTo({ url: '/pages/task-create/task-create' })
+    wx.navigateTo({ url: '/pkg-task/task-create/task-create' })
   },
 
   goPending() {
     if (!requireLogin()) return
-    wx.navigateTo({ url: '/pages/task-certify/task-certify?mode=list' })
+    wx.navigateTo({ url: '/pkg-task/task-certify/task-certify?mode=list' })
   },
 
   goMyTasks() {

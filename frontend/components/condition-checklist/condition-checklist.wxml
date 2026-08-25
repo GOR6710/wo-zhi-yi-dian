@@ -1,0 +1,17 @@
+<!-- 完成条件清单：三态图标 + 标题 + 描述 + 状态标签 -->
+<view class="cc-wrap" wx:if="{{items.length > 0}}">
+  <view class="cc-item" wx:for="{{items}}" wx:key="key">
+    <view class="cc-icon cc-icon--{{item.state}}">
+      <text wx:if="{{item.state === 'met'}}">✓</text>
+      <text wx:elif="{{item.state === 'pending'}}">●</text>
+      <text wx:else>○</text>
+    </view>
+    <view class="cc-body">
+      <view class="cc-label">{{item.label}}</view>
+      <view class="cc-desc" wx:if="{{item.desc}}">{{item.desc}}</view>
+    </view>
+    <view class="cc-state cc-state--{{item.state}}">
+      {{item.state === 'met' ? '已达成' : (item.state === 'pending' ? '进行中' : '未达成')}}
+    </view>
+  </view>
+</view>

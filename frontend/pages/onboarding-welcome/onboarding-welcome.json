@@ -1,9 +1,6 @@
 {
-  "navigationBarTitleText": "欢迎",
-  "navigationBarBackgroundColor": "#F6F4FC",
-  "navigationBarTextStyle": "black",
-  "backgroundColor": "#F6F4FC",
   "usingComponents": {
+    "privacy-popup": "/components/privacy-popup/privacy-popup",
     "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi"
   }
 }

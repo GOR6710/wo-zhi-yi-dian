@@ -1,0 +1,176 @@
+/* pkg-task/task-complete/task-complete.wxss —— 统一任务完成页
+   页面级样式可使用全局 CSS 变量（组件内部不行，故组件内写字面值） */
+
+/* 关联任务摘要卡 */
+.summary-card {
+  background: var(--color-primary-light);
+  border-radius: 24rpx;
+  padding: 28rpx 24rpx;
+  margin-bottom: 24rpx;
+}
+
+.summary-label {
+  font-size: 22rpx;
+  color: var(--color-primary-dark);
+  margin-bottom: 8rpx;
+}
+
+.summary-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.4;
+}
+
+.summary-meta {
+  font-size: 24rpx;
+  margin-top: 8rpx;
+}
+
+/* 顶部模式徽章条 */
+.mode-banner {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  background: linear-gradient(90deg, rgba(109, 74, 255, 0.1), rgba(109, 74, 255, 0.03));
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+  margin-bottom: 24rpx;
+}
+
+.mode-badge {
+  background: rgba(109, 74, 255, 0.14);
+  color: var(--color-primary-dark);
+  font-size: 24rpx;
+  font-weight: 600;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  flex-shrink: 0;
+}
+
+.mode-hint {
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+/* 模块间距 */
+.section-gap {
+  margin-bottom: 24rpx;
+}
+
+/* ========== 发布者/leader：待审核节点凭证卡 ========== */
+.review-card {
+  background: var(--color-bg-card);
+  border-radius: 24rpx;
+  padding: 28rpx 24rpx;
+}
+
+.review-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: 12rpx;
+}
+
+.review-item {
+  border-top: 1rpx solid #F0EDF9;
+  padding: 24rpx 0;
+}
+
+.review-item:first-of-type {
+  border-top: none;
+}
+
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 12rpx;
+}
+
+.review-user {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.review-node {
+  font-size: 22rpx;
+  color: var(--color-primary-dark);
+  background: rgba(109, 74, 255, 0.1);
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+}
+
+.review-seq {
+  font-size: 22rpx;
+  margin-left: auto;
+}
+
+.review-content {
+  font-size: 26rpx;
+  color: var(--color-text);
+  line-height: 1.6;
+  margin-bottom: 16rpx;
+}
+
+.review-images {
+  display: flex;
+  gap: 16rpx;
+  flex-wrap: wrap;
+  margin-bottom: 16rpx;
+}
+
+.review-img {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 12rpx;
+  background: var(--color-bg);
+}
+
+.review-files {
+  margin-bottom: 16rpx;
+}
+
+.review-file {
+  font-size: 24rpx;
+  color: var(--color-primary-dark);
+  background: var(--color-bg);
+  border-radius: 12rpx;
+  padding: 14rpx 18rpx;
+  margin-bottom: 10rpx;
+}
+
+.review-actions {
+  display: flex;
+  gap: 20rpx;
+}
+
+.review-btn {
+  flex: 1;
+  border: none;
+  border-radius: 12rpx;
+  padding: 16rpx 0;
+  font-size: 26rpx;
+  font-weight: 600;
+  text-align: center;
+}
+
+.review-btn--approve {
+  background: rgba(18, 183, 106, 0.12);
+  color: var(--color-success);
+}
+
+.review-btn--approve:active {
+  background: rgba(18, 183, 106, 0.22);
+}
+
+.review-btn--reject {
+  background: rgba(240, 68, 56, 0.1);
+  color: var(--color-danger);
+}
+
+.review-btn--reject:active {
+  background: rgba(240, 68, 56, 0.2);
+}

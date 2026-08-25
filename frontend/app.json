@@ -7,35 +7,85 @@
     "pages/onboarding/onboarding",
     "pages/achievements/achievements",
     "pages/profile/profile",
-    "pages/task-detail/task-detail",
-    "pages/task-create/task-create",
-    "pages/task-submit/task-submit",
-    "pages/task-certify/task-certify",
-    "pages/points-history/points-history",
-    "pages/ranking/ranking",
-    "pages/achievement-detail/achievement-detail",
-    "pages/achievement-catalog/achievement-catalog",
-    "pages/heatmap/heatmap",
-    "pages/profile-edit/profile-edit",
-    "pages/pvp-home/pvp-home",
-    "pages/pvp-create/pvp-create",
-    "pages/pvp-detail/pvp-detail",
-    "pages/pvp-rank/pvp-rank",
-    "pages/privacy/privacy",
-    "pages/growth/growth",
-    "pages/signin/signin",
-    "pages/growth-report/growth-report",
-    "pages/note-publish/note-publish",
-    "pages/circle/circle",
-    "pages/shop/shop",
-    "pages/notification/notification",
-    "pages/task-mine/task-mine",
-    "pages/enterprise/overview/overview",
-    "pages/enterprise/tasks/tasks",
-    "pages/enterprise/approval/approval",
-    "pages/enterprise/ranking/ranking",
-    "pages/enterprise/ai/ai"
+    "pages/growth/growth"
   ],
+  "subPackages": [
+    {
+      "root": "pkg-task",
+      "name": "task",
+      "pages": [
+        "task-detail/task-detail",
+        "task-create/task-create",
+        "task-complete/task-complete",
+        "task-certify/task-certify",
+        "task-mine/task-mine"
+      ]
+    },
+    {
+      "root": "pkg-pvp",
+      "name": "pvp",
+      "pages": [
+        "pvp-home/pvp-home",
+        "pvp-create/pvp-create",
+        "pvp-detail/pvp-detail",
+        "pvp-rank/pvp-rank"
+      ]
+    },
+    {
+      "root": "pkg-ent",
+      "name": "enterprise",
+      "pages": [
+        "enterprise/overview/overview",
+        "enterprise/tasks/tasks",
+        "enterprise/approval/approval",
+        "enterprise/ranking/ranking",
+        "enterprise/ai/ai"
+      ]
+    },
+    {
+      "root": "pkg-mine",
+      "name": "mine",
+      "pages": [
+        "profile-edit/profile-edit",
+        "signin/signin",
+        "points-history/points-history",
+        "ranking/ranking",
+        "growth-report/growth-report",
+        "heatmap/heatmap",
+        "privacy/privacy",
+        "notification/notification",
+        "shop/shop"
+      ]
+    },
+    {
+      "root": "pkg-achv",
+      "name": "achv",
+      "pages": [
+        "achievement-detail/achievement-detail",
+        "achievement-catalog/achievement-catalog",
+        "note-publish/note-publish",
+        "circle/circle"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/task-square/task-square": {
+      "network": "all",
+      "packages": ["task"]
+    },
+    "pages/achievements/achievements": {
+      "network": "all",
+      "packages": ["achv"]
+    },
+    "pages/profile/profile": {
+      "network": "all",
+      "packages": ["mine", "achv"]
+    },
+    "pages/growth/growth": {
+      "network": "all",
+      "packages": ["mine"]
+    }
+  },
   "window": {
     "backgroundTextStyle": "light",
     "navigationBarBackgroundColor": "#6D4AFF",
@@ -78,7 +128,6 @@
     }
   },
   "requiredPrivateInfos": [
-    "getLocation",
     "chooseLocation"
   ]
 }

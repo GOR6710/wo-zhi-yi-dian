@@ -18,12 +18,17 @@ Page({
     const app = getApp()
     const user = app.globalData.userInfo
     if (user && user.orgId) {
-      // 已完成引导，直接回首页
-      wx.reLaunch({ url: '/pages/task-square/task-square' })
+      // 已完成引导：不再硬跳任务页，优先恢复用户上次访问的页面
+      if (typeof app.restoreLastRoute === 'function') {
+        app.restoreLastRoute({ silent: true, fallbackToTask: true })
+      } else {
+        // 极端兜底：全局方法不存在时，回原逻辑跳任务页
+        wx.reLaunch({ url: '/pages/task-square/task-square' })
+      }
       return
     }
     if (!app.globalData.isLogin) {
-      // 未登录：先去登录页（含隐私协议与登录）
+      // 未登录：先去登录页（登录页自己会处理恢复逻辑）
       wx.reLaunch({ url: '/pages/login/login' })
     }
   },

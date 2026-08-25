@@ -24,7 +24,7 @@
 var MODULE_PREFIXES = [
   ['task-square', 'task'],
   ['task-detail', 'task'],
-  ['task-submit', 'task'],
+  ['task-complete', 'task'],
   ['task-certify', 'task'],
   ['task-mine', 'task'],
   ['task-create', 'taskCreate'],

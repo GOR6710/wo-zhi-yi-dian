@@ -1,0 +1,88 @@
+<!-- components/milestone-modal/milestone-modal.wxml -->
+<!-- 里程碑激励弹窗：展示用户与小值共同成长的天数 + 到达里程碑庆祝 -->
+
+<view class="milestone-mask" hidden="{{!visible}}" bindtap="onMaskTap">
+
+  <!-- 内容区（catchtap 阻止冒泡到遮罩） -->
+  <view class="milestone-wrap" catchtap="onContentTap">
+    <!-- 顶部彩带粒子（仅在刚到达里程碑时显示） -->
+    <view class="confetti-area" wx:if="{{showConfetti}}">
+      <text class="confetti c1" style="animation-delay:0s;"></text>
+      <text class="confetti c2" style="animation-delay:0.1s;"></text>
+      <text class="confetti c3" style="animation-delay:0.2s;"></text>
+      <text class="confetti c4" style="animation-delay:0.3s;"></text>
+      <text class="confetti c5" style="animation-delay:0.05s;"></text>
+      <text class="confetti c6" style="animation-delay:0.15s;"></text>
+      <text class="confetti c7" style="animation-delay:0.25s;"></text>
+      <text class="confetti c8" style="animation-delay:0.35s;"></text>
+      <text class="confetti c9" style="animation-delay:0.08s;"></text>
+      <text class="confetti c10" style="animation-delay:0.22s;"></text>
+      <text class="confetti c11" style="animation-delay:0.12s;"></text>
+      <text class="confetti c12" style="animation-delay:0.28s;"></text>
+    </view>
+
+    <!-- 顶部徽章：里程碑天数 -->
+    <view class="badge-top">
+      <view class="badge-top__icon">🏆</view>
+      <view class="badge-top__days">{{reachedDays}} 天</view>
+      <view class="badge-top__label">{{reachedLabel}}</view>
+    </view>
+
+    <!-- 主标题 -->
+    <view class="title-wrap">
+      <view class="title-main">
+        <text wx:if="{{showConfetti}}">🎊 恭喜！</text>
+        <text wx:else>💪 与小值一起成长</text>
+      </view>
+      <!-- 人性化副标题：1年2个月5天 或者 128天 -->
+      <view class="title-sub" wx:if="{{years > 0 || months > 0}}">
+        你已经和小值一起努力了
+        <text wx:if="{{years > 0}}"> {{years}} 年</text>
+        <text wx:if="{{months > 0}}"> {{months}} 个月</text>
+        <text wx:if="{{days > 0}}"> {{days}} 天</text>
+      </view>
+      <view class="title-sub" wx:else>
+        你已经和小值一起努力了 <text class="num-emph">{{totalDays}}</text> 天
+      </view>
+    </view>
+
+    <!-- 数据展示卡：总天数 / 总周数 左右分栏 -->
+    <view class="stats-row">
+      <view class="stat-card">
+        <view class="stat-num">{{totalDays}}</view>
+        <view class="stat-label">总天数</view>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-card">
+        <view class="stat-num">{{totalWeeks}}</view>
+        <view class="stat-label">总周数</view>
+      </view>
+    </view>
+
+    <!-- 下一个里程碑进度 -->
+    <view class="next-wrap" wx:if="{{nextDays > 0}}">
+      <view class="next-header">
+        <text class="next-title">🚀 下一个里程碑：{{nextLabel}}</text>
+        <text class="next-left">{{daysUntilNext > 0 ? '还差 ' + daysUntilNext + ' 天' : '就在今天！'}}</text>
+      </view>
+      <!-- 进度条：当前 totalDays / 下一个 nextDays -->
+      <view class="progress-bar">
+        <view
+          class="progress-bar__fill"
+          style="width: {{totalDays > 0 && nextDays > 0 ? (totalDays / nextDays * 100 > 100 ? 100 : totalDays / nextDays * 100) : 0}}%;"
+        ></view>
+      </view>
+      <view class="next-foot">
+        <text class="foot-reg" wx:if="{{firstRegisteredAt}}">📅 加入于：{{firstRegisteredAt}}</text>
+      </view>
+    </view>
+
+    <!-- 按钮组：分享（左）+ 继续加油（右） -->
+    <view class="btn-row">
+      <!-- 分享按钮（留扩展，当前弹 Toast） -->
+      <view class="btn-ghost" bindtap="onShareTap">✨ 分享成就</view>
+      <!-- 主按钮：继续加油 -->
+      <view class="btn-primary" bindtap="onConfirmTap">继续加油 →</view>
+    </view>
+  </view>
+</view>

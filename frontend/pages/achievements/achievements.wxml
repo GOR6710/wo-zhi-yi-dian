@@ -48,8 +48,89 @@
       </view>
     </view>
 
+    <!-- 成长轨迹 · 成就树皮肤 8 阶段（从成长页迁移并重新设计为夜间金属质感） -->
+    <view class="glass-card skin-stage-card">
+      <!-- 顶部星空装饰（与背景 night-glow 呼应） -->
+      <view class="skin-stage-stars" aria-hidden="true">
+        <text class="skin-star skin-star--1">✦</text>
+        <text class="skin-star skin-star--2">·</text>
+        <text class="skin-star skin-star--3">✧</text>
+        <text class="skin-star skin-star--4">·</text>
+        <text class="skin-star skin-star--5">✦</text>
+      </view>
+      <!-- 卡片标题行：左主标题 + 右进度徽章 -->
+      <view class="skin-stage-header">
+        <view class="skin-stage-title">
+          <text class="skin-stage-title-icon">🌱</text>
+          <text class="skin-stage-title-text">成长轨迹 · 成就树皮肤</text>
+        </view>
+        <view class="skin-stage-badge-main">
+          <!-- 已解锁阶段数 / 总阶段数 -->
+          <text class="skin-stage-badge-num">{{skinStageIdx + 1}}</text>
+          <text class="skin-stage-badge-sep">/</text>
+          <text class="skin-stage-badge-total">8</text>
+          <text class="skin-stage-badge-label">阶段</text>
+        </view>
+      </view>
+
+      <!-- 8 阶段轨道（可横向滚动，小屏下不被挤压） -->
+      <scroll-view scroll-x class="skin-stage-rail" enhanced show-scrollbar="{{false}}">
+        <view class="skin-stage-track">
+          <view
+            wx:for="{{skinStages}}"
+            wx:key="key"
+            class="skin-stage-node skin-stage-node--{{item.state}} {{previewMode && previewIndex === index ? 'skin-stage-node--previewing' : ''}}"
+            data-index="{{index}}"
+            bindtap="onSkinStageTap"
+          >
+            <!-- 连接线：画在节点右侧（最后一个不画） -->
+            <view class="skin-stage-line" wx:if="{{index < skinStages.length - 1}}"></view>
+            <!-- 节点圆点：分状态（已达成done/当前current/未解锁locked）显示不同颜色 -->
+            <view class="skin-stage-dot">
+              <!-- 已达成：绿色对勾 -->
+              <text wx:if="{{item.state === 'done'}}" class="skin-stage-dot-check">✓</text>
+              <!-- 当前阶段：中心显示皮肤 key 的缩写字（如"种"）-->
+              <text wx:elif="{{item.state === 'current'}}" class="skin-stage-dot-char">{{item.shortName}}</text>
+              <!-- 未解锁：小锁图标（CSS 画，不依赖 emoji）-->
+              <view wx:else class="skin-stage-dot-lock"></view>
+            </view>
+            <!-- 阶段名（种子 / 幼苗 / 小树 ...）-->
+            <text class="skin-stage-name">{{item.name}}</text>
+            <!-- 等级范围（Lv.1–4 / Lv.5–9 ...）-->
+            <text class="skin-stage-lv">{{item.levelLabel}}</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <!-- 预览引导 -->
+      <view class="skin-stage-tip">点击阶段节点，可预览对应皮肤形态（不影响真实数据）</view>
+
+      <!-- 底部当前状态详情：和下方成就树 hero 皮肤徽章呼应 -->
+      <view class="skin-stage-current">
+        <!-- 左侧：皮肤信息 -->
+        <view class="skin-stage-current-info">
+          <text class="skin-stage-current-label">当前皮肤形态</text>
+          <view class="skin-stage-current-main">
+            <!-- 皮肤徽章：和 tree-stage-badge 共用同色系渐变，视觉连续 -->
+            <view class="tree-stage-badge tree-stage-badge--{{skinKey}}">{{skinName}}</view>
+            <text class="skin-stage-current-level">Lv.{{level}}</text>
+            <text class="skin-stage-current-slot">· {{skinUnlimited ? '果实不限量' : '可挂 ' + slotCap + ' 颗果实'}}</text>
+          </view>
+        </view>
+        <!-- 右侧：下阶段成长提示 -->
+        <view class="skin-stage-current-next" wx:if="{{nextStageText}}">
+          <text class="skin-stage-next-arrow">↗</text>
+          <text class="skin-stage-next-text">{{nextStageText}}</text>
+        </view>
+      </view>
+    </view>
+
     <!-- 星愿树（TreeScene canvas：星空 + 动效） -->
-    <view class="tree-section {{treeExpanded ? 'tree-section--open' : ''}} {{dragOverTree ? 'tree-section--droppable' : ''}}" id="treeSection">
+    <view
+      wx:if="{{treeExpanded}}"
+      class="tree-section tree-section--open {{dragOverTree ? 'tree-section--droppable' : ''}}"
+      id="treeSection"
+    >
       <view class="tree-hero">
         <view class="tree-hero-title">我的成就树</view>
         <view class="tree-stage-row">
@@ -63,7 +144,24 @@
       </view>
 
       <view class="tree-canvas-wrap">
-        <canvas type="2d" id="treeCanvas" class="tree-canvas" bindtap="onTreeTap"></canvas>
+        <canvas type="2d" id="treeCanvas" class="tree-canvas" style="height: {{canvasH}}rpx" bindtap="onTreeTap"></canvas>
+        <!-- cover-view 遮挡 canvas 底部溢出（canvas 是原生组件，父容器 overflow:hidden 无效）
+             颜色与 tree-section 卡片背景一致，视觉上把树的底部"收住"，避免戳进 tabBar -->
+        <cover-view class="tree-canvas-mask"></cover-view>
+      </view>
+
+      <!-- 皮肤预览工具条（点上方阶段轨道节点进入；示例果实填满槽位，不影响真实数据） -->
+      <view class="skin-preview-bar" wx:if="{{previewMode}}">
+        <view class="skin-preview-arrow" bindtap="onPreviewPrev">‹</view>
+        <view class="skin-preview-body">
+          <view class="skin-preview-name">
+            <text>{{previewSkinName}}</text>
+            <text class="skin-preview-lv">Lv.{{previewMinLevel}}+</text>
+          </view>
+          <view class="skin-preview-meta">{{previewSlotsText}} · {{previewTagline}} · 示例果实</view>
+        </view>
+        <view class="skin-preview-arrow" bindtap="onPreviewNext">›</view>
+        <view class="skin-preview-exit" bindtap="exitSkinPreview">退出</view>
       </view>
 
       <!-- 果实统计 + 分享 -->
@@ -262,4 +360,5 @@
     </view>
   </view>
   <privacy-popup id="privacy-popup" />
+
 </view>

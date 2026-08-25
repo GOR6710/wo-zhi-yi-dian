@@ -1,0 +1,45 @@
+<!-- 组合打卡：一次提交同时提供每种方式的凭证 -->
+<view class="ck-wrap">
+  <view class="ck-disabled-tip" wx:if="{{disabled}}">✓ 今日已打卡，明天再来吧</view>
+  <block wx:else>
+    <view class="ck-summary">组合打卡：需同时提供 {{summaryText}} 凭证</view>
+
+    <!-- 定位（必传） -->
+    <block wx:if="{{needLocation}}">
+      <view class="ck-label">打卡位置（必传）</view>
+      <view class="ck-location-box" wx:if="{{location}}">
+        <view class="ck-location-icon">📍</view>
+        <view class="ck-location-info">
+          <view class="ck-location-name">{{location.name || '已选择位置'}}</view>
+          <view class="ck-location-address">{{location.address}}</view>
+        </view>
+        <view class="ck-location-clear" bindtap="clearLocation">✕</view>
+      </view>
+      <button class="ck-btn-outline" bindtap="chooseLocation">📍 在地图上选择位置</button>
+    </block>
+
+    <!-- 打卡内容（note 方式必填，否则可选） -->
+    <view class="ck-label">{{needNote ? '打卡内容（文字或文档至少一项）' : '补充说明（可选）'}}</view>
+    <textarea
+      class="ck-textarea"
+      placeholder="{{needNote ? '请输入打卡内容（没有内容也可上传文件）' : '补充说明（可选）'}}"
+      value="{{content}}"
+      bindinput="onContentInput"
+      maxlength="500"
+    ></textarea>
+
+    <!-- 附件（photo 方式图片必传；note 方式可附文档） -->
+    <view class="ck-label">{{needPhoto ? '打卡照片（必传，最多 3 张）' : '附件（可选）'}}</view>
+    <file-uploader
+      id="uploader"
+      scene="checkin-note"
+      maxImages="{{3}}"
+      maxDocuments="{{needNote ? 1 : 0}}"
+      required="{{needPhoto}}"
+      bind:change="onUploaderChange"
+      bind:error="onUploaderError"
+    />
+
+    <button class="ck-btn" bindtap="handleSubmit">提交打卡</button>
+  </block>
+</view>

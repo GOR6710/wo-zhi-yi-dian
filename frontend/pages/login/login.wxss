@@ -1,96 +1,276 @@
-/* pages/login/login.wxss · 严格对齐设计稿 */
+/* pages/login/login.wxss · 严格对齐设计稿
+ * 质感升级版：保持原有紫色渐变色调不变，叠加极光光斑、星光粒子、
+ * 玻璃拟态 Logo、渐变标题字、呼吸光晕与按钮流光，营造高级感。 */
 
 .login-page {
+  position: relative;
+  overflow: hidden;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: 15vh var(--space-20) var(--space-20);
-  background: linear-gradient(135deg, var(--color-login-gradient-start) 0%, var(--color-login-gradient-mid) 50%, var(--color-login-gradient-end) 100%);
+  padding: 13vh var(--space-20) var(--space-20);
+  box-sizing: border-box;
+  background: linear-gradient(160deg, var(--color-login-gradient-start) 0%, var(--color-login-gradient-mid) 46%, var(--color-login-gradient-end) 100%);
   text-align: center;
   color: var(--color-white);
 }
 
-/* Logo */
+/* ===== 背景装饰：极光光斑 ===== */
+.bg-aurora {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 20% 6%, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 55%),
+    radial-gradient(ellipse at 88% 30%, rgba(255, 209, 255, 0.16) 0%, rgba(255, 209, 255, 0) 60%),
+    radial-gradient(ellipse at 8% 62%, rgba(154, 120, 255, 0.35) 0%, rgba(154, 120, 255, 0) 58%),
+    radial-gradient(ellipse at 50% 108%, rgba(24, 10, 82, 0.42) 0%, rgba(24, 10, 82, 0) 62%);
+}
+
+/* ===== 背景装饰：星光粒子 ===== */
+.bg-stars {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 10rpx rgba(255, 255, 255, 0.6);
+  animation: star-twinkle 3s ease-in-out infinite;
+}
+
+@keyframes star-twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.75); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/* ===== 入场动效：整体依次上浮淡入 ===== */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(36rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Logo：玻璃拟态 + 光晕 + 轻微悬浮 */
 .login-logo {
+  position: relative;
   width: 200rpx;
   height: 200rpx;
   border-radius: 56rpx;
-  background: rgba(255, 255, 255, 0.2);
-  border: 2rpx solid rgba(255, 255, 255, 0.3);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.10) 100%);
+  border: 2rpx solid rgba(255, 255, 255, 0.48);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 96rpx;
   margin-bottom: var(--space-12);
+  backdrop-filter: blur(12rpx);
+  -webkit-backdrop-filter: blur(12rpx);
+  box-shadow:
+    0 24rpx 48rpx -16rpx rgba(30, 10, 90, 0.5),
+    inset 0 2rpx 6rpx rgba(255, 255, 255, 0.5);
+  animation:
+    rise-in 0.6s ease-out both,
+    logo-float 4.5s ease-in-out 0.7s infinite;
 }
 
-/* 标题 */
+/* Logo 顶部高光 */
+.login-logo::before {
+  content: '';
+  position: absolute;
+  top: 6rpx;
+  left: 18rpx;
+  right: 18rpx;
+  height: 44%;
+  border-radius: 44rpx;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+
+/* Logo 背后的呼吸光晕 */
+.login-logo::after {
+  content: '';
+  position: absolute;
+  top: -36rpx;
+  left: -36rpx;
+  right: -36rpx;
+  bottom: -36rpx;
+  border-radius: 90rpx;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0) 68%);
+  z-index: -1;
+  animation: halo-breathe 4.5s ease-in-out infinite;
+}
+
+.login-logo-char {
+  font-size: 96rpx;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 4rpx 14rpx rgba(67, 39, 201, 0.45);
+}
+
+@keyframes logo-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12rpx); }
+}
+
+@keyframes halo-breathe {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+/* 标题：白→浅紫渐变字 */
 .login-title {
-  font-size: 64rpx;
+  font-size: 68rpx;
   font-weight: 800;
-  letter-spacing: 4rpx;
+  letter-spacing: 6rpx;
   margin-bottom: var(--space-4);
-  text-shadow: 0 4rpx 16rpx rgba(67, 39, 201, 0.35);
+  background: linear-gradient(180deg, #FFFFFF 30%, #DCCFFF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6rpx 18rpx rgba(67, 39, 201, 0.4));
+  animation: rise-in 0.6s ease-out 0.08s both;
 }
 
+/* 副标题：加宽字距 + 两侧渐变装饰线 */
 .login-subtitle {
-  font-size: 32rpx;
-  opacity: 0.95;
-  margin-bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  letter-spacing: 10rpx;
+  color: rgba(255, 255, 255, 0.92);
+  margin-bottom: var(--space-6);
   text-shadow: 0 2rpx 8rpx rgba(67, 39, 201, 0.3);
+  animation: rise-in 0.6s ease-out 0.16s both;
+}
+
+.login-subtitle::before,
+.login-subtitle::after {
+  content: '';
+  width: 56rpx;
+  height: 2rpx;
+  border-radius: 2rpx;
+}
+
+.login-subtitle::before {
+  margin-right: 24rpx;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.65) 100%);
+}
+
+.login-subtitle::after {
+  margin-left: 24rpx;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 100%);
 }
 
 .login-desc {
-  font-size: 28rpx;
-  opacity: 0.85;
-  line-height: 1.7;
-  margin-bottom: var(--space-20);
+  font-size: 27rpx;
+  color: rgba(255, 255, 255, 0.78);
+  letter-spacing: 2rpx;
+  line-height: 1.9;
+  margin-bottom: var(--space-16);
   text-shadow: 0 2rpx 8rpx rgba(67, 39, 201, 0.25);
+  animation: rise-in 0.6s ease-out 0.24s both;
 }
 
-/* 微信登录按钮 */
+/* 微信登录按钮：胶囊形 + 内高光 + 投影光晕 + 流光扫过 */
 .login-btn {
+  position: relative;
+  overflow: hidden;
   width: 100%;
-  background: var(--gradient-primary);
+  height: 96rpx;
+  line-height: 96rpx;
+  padding: 0;
+  background: linear-gradient(135deg, #FFB25E 0%, #F97316 52%, #EA580C 100%);
   color: var(--color-white);
   border: none;
-  border-radius: var(--radius-lg);
-  padding: 32rpx 0;
+  border-radius: 999rpx;
   font-size: 32rpx;
   font-weight: 700;
+  letter-spacing: 2rpx;
   text-align: center;
   margin-bottom: var(--space-6);
-  box-shadow: 0 4rpx 16rpx rgba(249, 115, 22, 0.35);
-  transition: background var(--transition-fast);
+  box-shadow:
+    0 14rpx 36rpx -10rpx rgba(249, 115, 22, 0.6),
+    inset 0 2rpx 0 rgba(255, 255, 255, 0.38);
+  transition: opacity var(--transition-fast);
+  animation: rise-in 0.6s ease-out 0.4s both;
+}
+
+.login-btn-text {
+  position: relative;
+  z-index: 1;
+}
+
+/* 流光扫过（未禁用时才闪） */
+.login-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -45%;
+  width: 36%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.4) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: skewX(-18deg);
+  animation: btn-shine 3.4s ease-in-out infinite;
+}
+
+@keyframes btn-shine {
+  0%, 58% { left: -45%; }
+  88%, 100% { left: 135%; }
 }
 
 .login-btn:active {
-  background: var(--gradient-primary-hover);
+  opacity: 0.92;
 }
 
+.login-btn::after {
+  border: none;
+}
+
+/* 未勾选协议：玻璃态弱化（而不是橙色半透明发粉） */
 .login-btn-disabled {
-  opacity: 0.5;
+  background: rgba(255, 255, 255, 0.16);
+  border: 2rpx solid rgba(255, 255, 255, 0.32);
+  box-shadow: none;
+  opacity: 1;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.login-btn-disabled::before {
+  display: none;
 }
 
 /* 暂不登录：审核要求的拒绝/取消入口 */
 .skip-login-btn {
   width: 100%;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.85);
-  border: 2rpx solid rgba(255, 255, 255, 0.5);
-  border-radius: var(--radius-lg);
-  padding: 28rpx 0;
+  height: 92rpx;
+  line-height: 92rpx;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.88);
+  border: 2rpx solid rgba(255, 255, 255, 0.42);
+  border-radius: 999rpx;
   font-size: 30rpx;
   font-weight: 500;
+  letter-spacing: 2rpx;
   text-align: center;
   margin-bottom: var(--space-12);
   transition: all var(--transition-fast);
+  animation: rise-in 0.6s ease-out 0.48s both;
 }
 
 .skip-login-btn:active {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.18);
   border-color: rgba(255, 255, 255, 0.8);
 }
 
@@ -102,6 +282,7 @@
 .agreement-section {
   width: 100%;
   margin-bottom: var(--space-8);
+  animation: rise-in 0.6s ease-out 0.32s both;
 }
 
 .agreement-check {
@@ -112,10 +293,10 @@
 }
 
 .check-box {
-  width: 36rpx;
-  height: 36rpx;
-  border: 3rpx solid rgba(255, 255, 255, 0.6);
-  border-radius: 8rpx;
+  width: 34rpx;
+  height: 34rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.65);
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -127,17 +308,19 @@
 .check-active {
   background: var(--color-white);
   border-color: var(--color-white);
+  box-shadow: 0 0 14rpx rgba(255, 255, 255, 0.55);
 }
 
 .check-icon {
   color: var(--color-primary);
-  font-size: 24rpx;
+  font-size: 22rpx;
   font-weight: 700;
+  line-height: 1;
 }
 
 .agreement-text {
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.85);
   line-height: 1.5;
 }
 
@@ -218,8 +401,9 @@
 .login-footer {
   text-align: center;
   font-size: 24rpx;
-  opacity: 0.65;
+  opacity: 0.6;
   padding-bottom: env(safe-area-inset-bottom);
+  animation: rise-in 0.6s ease-out 0.56s both;
 }
 
 /* 订阅消息授权弹窗（登录后首次进入） */
@@ -310,6 +494,7 @@
   flex-direction: column;
   align-items: center;
   margin: 24rpx 0;
+  animation: rise-in 0.6s ease-out 0.52s both;
 }
 
 .debug-hint {

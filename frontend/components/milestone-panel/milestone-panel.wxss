@@ -1,0 +1,153 @@
+/* components/milestone-panel/milestone-panel.wxss —— 里程碑节点面板
+   组件内不使用 page 级 CSS 变量，颜色一律写字面值 */
+
+.mp-wrap {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 28rpx 24rpx;
+  box-sizing: border-box;
+}
+
+.mp-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1E1A2E;
+  margin-bottom: 12rpx;
+}
+
+.mp-item {
+  border-bottom: 1rpx solid #F0EDF9;
+  padding: 20rpx 0;
+}
+
+.mp-item:last-child {
+  border-bottom: none;
+}
+
+.mp-head {
+  display: flex;
+  align-items: center;
+}
+
+.mp-head--clickable:active {
+  opacity: 0.7;
+}
+
+.mp-order {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: 600;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+  background: #F6F4FC;
+  color: #9E8FBA;
+}
+
+.mp-order--pending {
+  background: rgba(46, 144, 250, 0.12);
+  color: #2E90FA;
+}
+
+.mp-order--approved {
+  background: rgba(18, 183, 106, 0.12);
+  color: #12B76A;
+}
+
+.mp-order--rejected {
+  background: rgba(240, 68, 56, 0.1);
+  color: #F04438;
+}
+
+.mp-node-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1E1A2E;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-badge {
+  font-size: 22rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  flex-shrink: 0;
+  margin-left: 12rpx;
+  background: #F6F4FC;
+  color: #9E8FBA;
+}
+
+.mp-badge--pending {
+  background: rgba(46, 144, 250, 0.12);
+  color: #2E90FA;
+}
+
+.mp-badge--approved {
+  background: rgba(18, 183, 106, 0.12);
+  color: #12B76A;
+}
+
+.mp-badge--rejected {
+  background: rgba(240, 68, 56, 0.1);
+  color: #F04438;
+}
+
+.mp-arrow {
+  font-size: 20rpx;
+  color: #9E8FBA;
+  margin-left: 12rpx;
+  flex-shrink: 0;
+}
+
+.mp-reject {
+  margin-top: 12rpx;
+  background: rgba(240, 68, 56, 0.06);
+  color: #F04438;
+  font-size: 24rpx;
+  border-radius: 12rpx;
+  padding: 12rpx 16rpx;
+  line-height: 1.5;
+}
+
+.mp-form {
+  margin-top: 20rpx;
+  background: #F6F4FC;
+  border-radius: 16rpx;
+  padding: 20rpx;
+}
+
+.mp-textarea {
+  width: 100%;
+  min-height: 140rpx;
+  background: #FFFFFF;
+  border-radius: 12rpx;
+  padding: 16rpx;
+  box-sizing: border-box;
+  font-size: 28rpx;
+  color: #1E1A2E;
+  margin-bottom: 20rpx;
+}
+
+.mp-btn {
+  margin-top: 20rpx;
+  width: 100%;
+  background: #6D4AFF;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 12rpx;
+  padding: 20rpx 0;
+  font-size: 28rpx;
+  font-weight: 600;
+  text-align: center;
+}
+
+.mp-btn:active {
+  background: #5A36E0;
+}

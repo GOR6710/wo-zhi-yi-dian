@@ -67,7 +67,7 @@ Component({
     onTaskTap() {
       const note = this.data.note || {}
       if (!note.taskId) return
-      wx.navigateTo({ url: `/pages/task-detail/task-detail?id=${note.taskId}` })
+      wx.navigateTo({ url: `/pkg-task/task-detail/task-detail?id=${note.taskId}` })
     },
 
     // 音频点击：交由父页播放（父页持有 InnerAudioContext，避免组件内销毁问题）

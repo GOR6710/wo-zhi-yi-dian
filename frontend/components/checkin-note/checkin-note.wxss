@@ -1,0 +1,54 @@
+/* components/checkin-note/checkin-note.wxss —— 文字记录打卡
+   组件内不使用 page 级 CSS 变量，颜色一律写字面值 */
+
+.ck-wrap {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 28rpx 24rpx;
+  box-sizing: border-box;
+}
+
+.ck-disabled-tip {
+  text-align: center;
+  font-size: 28rpx;
+  color: #12B76A;
+  padding: 40rpx 0;
+  font-weight: 600;
+}
+
+.ck-label {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #1E1A2E;
+  margin-bottom: 20rpx;
+}
+
+.ck-textarea {
+  width: 100%;
+  min-height: 180rpx;
+  background: #F6F4FC;
+  border-radius: 16rpx;
+  padding: 20rpx;
+  box-sizing: border-box;
+  font-size: 28rpx;
+  color: #1E1A2E;
+  margin-bottom: 24rpx;
+}
+
+.ck-btn {
+  margin-top: 28rpx;
+  width: 100%;
+  background: #6D4AFF;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 16rpx;
+  padding: 24rpx 0;
+  font-size: 30rpx;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 4rpx 16rpx rgba(109, 74, 255, 0.25);
+}
+
+.ck-btn:active {
+  background: #5A36E0;
+}

@@ -9,7 +9,11 @@ page {
   min-height: 100vh;
   position: relative;
   overflow-y: auto;
-  padding-bottom: calc(env(safe-area-inset-bottom) + 160rpx);
+  /* 底部预留足够空间：自定义 tabBar 约 120rpx + 安全区 + 200rpx 大缓冲。
+     canvas 是小程序原生组件，层级高于普通 view（包括 tabBar），
+     必须通过增大底部间距确保画布永远不会滚进 tabBar 区域。
+     之前 240rpx 在小屏机型（如 SE 4.7寸）仍会碰撞，提升至 320rpx。 */
+  padding-bottom: calc(env(safe-area-inset-bottom) + 320rpx);
   box-sizing: border-box;
 }
 
@@ -211,10 +215,18 @@ page {
   margin: 0 32rpx 0;
   background: linear-gradient(180deg, #0f0524 0%, #1a0f2e 60%, #1e1038 100%);
   border-radius: 32rpx;
+  /* 【用户要求】所有成就树相关组件严格限制在此卡片内：
+     1) overflow: hidden 让任何溢出 canvas 矩形的内容都被裁切
+     2) position: relative + z-index: 1 建立独立的层叠上下文
+        避免 canvas（原组件，层级默认极高）覆盖到 tabBar */
   overflow: hidden;
   position: relative;
   z-index: 1;
   border: 1rpx solid transparent;
+  /* 底部加大内边距，让 canvas（原生组件，overflow:hidden 无法裁剪）
+     的底部远离卡片底边，避免与底部 tabBar 视觉重叠 */
+  padding-bottom: 32rpx;
+  box-sizing: border-box;
   /* 收起时完全隐藏 + 高度收平，避免与顶部摘要卡产生重影 */
   max-height: 0;
   opacity: 0;
@@ -223,14 +235,15 @@ page {
               opacity 0.3s ease 0.05s,
               margin-bottom 0.4s ease,
               transform 0.3s ease,
-              border-color 0.3s ease;
+              border-color 0.3s ease,
+              padding-bottom 0.3s ease;
   pointer-events: none;
 }
 
 .tree-section--open {
-  max-height: 1700rpx;
+  max-height: 2000rpx;
   opacity: 1;
-  margin-bottom: 24rpx;
+  margin-bottom: 96rpx;
   transform: translateY(0);
   border-color: rgba(168, 85, 247, 0.15);
   pointer-events: auto;
@@ -318,14 +331,60 @@ page {
   width: 100%;
   max-width: 600rpx;
   margin: 0 auto;
-  padding: 0 20rpx;
+  padding: 0 20rpx 24rpx;
   box-sizing: border-box;
+  position: relative;
+  /* 显式建立层叠上下文：让内部 canvas（原生组件，层级比 view 高）被锁在此容器内 */
+  z-index: 0;
+  /* 兜底裁切：虽然 canvas 是原生组件，理论上 overflow 对其无效，
+     但部分基础库下 overflow:hidden + transform:translateZ(0)
+     能让原生组件在子元素的滚动计算中被视为"普通元素"裁切。
+     这里用 isolation 隔离 + overflow:hidden 双保险。 */
+  overflow: hidden;
+  isolation: isolate;
+  /* canvas 是小程序原生组件，父容器 overflow:hidden 对其无效。
+     这里加大底部内边距，把画布整体往上推，避免树的底部/地面光晕
+     溢出卡片后与底部 tabBar 产生视觉重叠。
+     原 48rpx → 提升至 120rpx，形成"画布上方空出一大段"的安全区。 */
+  padding-bottom: 120rpx;
 }
 
 .tree-canvas {
   width: 100%;
   height: 640rpx;
   display: block;
+  /* 【兼容性补充】display:block 仍可能在某些机型下出现
+     1–2rpx 的底部行内间隙。再叠一条 vertical-align:middle 兜底。 */
+  vertical-align: middle;
+  /* 显式声明 z-index=0，强制 canvas 在 wrap 创建的层叠上下文内部 */
+  position: relative;
+  z-index: 0;
+}
+
+/* canvas 底部遮罩：cover-view 是小程序唯一能盖在原生组件上面的视图。
+   放在 tree-canvas-wrap 内部底部，用【上半渐隐 + 下半实色】的样式，
+   解决 canvas（原生组件，overflow:hidden 无效）溢出父容器的问题。
+   高度从 80rpx → 180rpx（几乎覆盖 wrap 的 padding-bottom 全部），
+   且下半段直接用 tree-section 卡片实色 #1a0f2e，保证即便有溢出
+   （发光阴影、文字、果实标签）也会被完全盖住，视觉上无缝衔接。 */
+.tree-canvas-mask {
+  position: absolute;
+  left: 20rpx;
+  right: 20rpx;
+  /* bottom 由 48rpx 改为紧贴 wrap 底边（0），因为 padding-bottom 已经加到 120rpx 了 */
+  bottom: 0;
+  height: 180rpx;
+  background: linear-gradient(180deg,
+    /* 顶部 0–20%：全透明，允许光晕自然渐隐 */
+    rgba(26, 15, 46, 0) 0%,
+    /* 20–55%：快速过渡，收住溢出边 */
+    rgba(26, 15, 46, 0.85) 45%,
+    /* 55% 以下：tree-section 实色，视觉上是卡片延伸，完全裁切 */
+    #1a0f2e 65%,
+    #1a0f2e 100%);
+  pointer-events: none;
+  /* 再保险：额外加一层 inset box-shadow 强化底边裁切感 */
+  box-shadow: inset 0 -8rpx 24rpx #1a0f2e;
 }
 
 /* 成就树统计卡 */
@@ -335,6 +394,9 @@ page {
   background: rgba(255, 255, 255, 0.05);
   border: 1rpx solid rgba(168, 85, 247, 0.2);
   border-radius: 24rpx;
+  /* 明确 z-index=2，确保统计卡位于 canvas(z-index:0) 之上 */
+  position: relative;
+  z-index: 2;
 }
 
 .tree-stats-title {
@@ -408,6 +470,9 @@ page {
   color: #fbbf24;
   font-weight: 600;
   transition: all 0.15s ease;
+  /* 显式声明层级，确保分享按钮在 canvas 之上 */
+  position: relative;
+  z-index: 2;
 }
 
 .tree-share-btn:active {
@@ -417,6 +482,93 @@ page {
 
 .tree-share-icon {
   font-size: 29rpx;
+}
+
+/* ========== 皮肤预览工具条 ========== */
+.skin-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin: 4rpx 24rpx 16rpx;
+  padding: 16rpx 20rpx;
+  background: rgba(251, 191, 36, 0.07);
+  border: 1rpx dashed rgba(251, 191, 36, 0.45);
+  border-radius: 20rpx;
+}
+
+.skin-preview-arrow {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 50%;
+  background: rgba(251, 191, 36, 0.12);
+  color: #fbbf24;
+  font-size: 34rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: filter 0.15s;
+}
+
+.skin-preview-arrow:active {
+  filter: brightness(1.3);
+}
+
+.skin-preview-body {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.skin-preview-name {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #fde68a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+}
+
+.skin-preview-lv {
+  font-size: 20rpx;
+  font-weight: 500;
+  color: rgba(253, 230, 138, 0.65);
+}
+
+.skin-preview-meta {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.5);
+  margin-top: 4rpx;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.skin-preview-exit {
+  padding: 10rpx 20rpx;
+  border-radius: 18rpx;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 22rpx;
+  flex-shrink: 0;
+  transition: filter 0.15s;
+}
+
+.skin-preview-exit:active {
+  filter: brightness(1.25);
+}
+
+/* 轨道节点：预览中的高亮 */
+.skin-stage-node--previewing .skin-stage-dot {
+  box-shadow: 0 0 0 4rpx rgba(251, 191, 36, 0.55), 0 0 16rpx rgba(251, 191, 36, 0.5);
+}
+
+.skin-stage-tip {
+  text-align: center;
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.35);
+  margin-top: 16rpx;
 }
 
 /* ========== 区域卡片 ========== */
@@ -1073,4 +1225,374 @@ page {
 
 .badge-medal--ghost .badge-medal-icon {
   font-size: 52rpx;
+}
+
+/* ======================================================
+   皮肤阶段卡 · 成长轨迹 8 阶段（从成长页迁移并重设计）
+   设计基准：夜间深紫玻璃 + 金紫成就色 + 与 tree-hero 衔接
+   ====================================================== */
+
+/* 卡片外层：glass-card 基础上覆写内边距与外边距，与 summary-card 对齐 */
+.skin-stage-card {
+  position: relative;
+  margin: 0 32rpx 24rpx;
+  padding: 32rpx 32rpx 28rpx;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(168, 85, 247, 0.18), transparent 55%),
+    radial-gradient(ellipse at 95% 10%, rgba(251, 191, 36, 0.12), transparent 60%),
+    rgba(26, 16, 51, 0.92);
+}
+
+/* 顶部星空装饰：与成就页全局 night-glow 呼应，低参与度动画 */
+.skin-stage-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.skin-star {
+  position: absolute;
+  color: rgba(255, 255, 255, 0.55);
+  text-shadow: 0 0 6rpx rgba(255, 255, 255, 0.8);
+  animation: skin-star-twinkle 3s ease-in-out infinite;
+}
+.skin-star--1 { top: 14rpx;  left: 10%;  font-size: 20rpx; animation-delay: 0.0s; }
+.skin-star--2 { top: 22rpx;  left: 34%;  font-size: 14rpx; color: rgba(251, 191, 36, 0.7); animation-delay: 0.7s; }
+.skin-star--3 { top: 12rpx;  right: 24%; font-size: 18rpx; animation-delay: 1.4s; color: rgba(167, 139, 250, 0.75);}
+.skin-star--4 { top: 28rpx;  right: 8%;  font-size: 12rpx; animation-delay: 0.3s; }
+.skin-star--5 { top: 40rpx;  left: 62%;  font-size: 16rpx; animation-delay: 2.1s; }
+@keyframes skin-star-twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50%      { opacity: 1;    transform: scale(1.2); }
+}
+
+/* 标题行：左标题 + 右进度徽章 */
+.skin-stage-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28rpx;
+  z-index: 1;
+}
+.skin-stage-title {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+.skin-stage-title-icon {
+  font-size: 32rpx;
+}
+.skin-stage-title-text {
+  /* 金紫渐变字：与 summary-title 的金色徽章 + 页面紫色相呼应 */
+  font-size: 33rpx;
+  font-weight: 700;
+  letter-spacing: 1rpx;
+  background: linear-gradient(135deg, #fde68a 0%, #fbbf24 40%, #c084fc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.skin-stage-badge-main {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 8rpx 20rpx 8rpx 20rpx;
+  border-radius: 999rpx;
+  background: rgba(251, 191, 36, 0.10);
+  border: 1rpx solid rgba(251, 191, 36, 0.35);
+  box-shadow: inset 0 0 18rpx rgba(251, 191, 36, 0.15);
+}
+.skin-stage-badge-num {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #fde047;
+  text-shadow: 0 0 10rpx rgba(251, 191, 36, 0.55);
+}
+.skin-stage-badge-sep {
+  margin: 0 2rpx;
+  font-size: 22rpx;
+  color: rgba(251, 191, 36, 0.6);
+}
+.skin-stage-badge-total {
+  font-size: 22rpx;
+  color: rgba(251, 191, 36, 0.75);
+}
+.skin-stage-badge-label {
+  margin-left: 10rpx;
+  padding-left: 10rpx;
+  border-left: 1rpx solid rgba(251, 191, 36, 0.3);
+  font-size: 22rpx;
+  color: rgba(253, 224, 71, 0.85);
+}
+
+/* 轨道外层：scroll-view 包裹，小屏可横向滑动但默认能完整看到 */
+.skin-stage-rail {
+  position: relative;
+  width: 100%;
+  z-index: 1;
+}
+.skin-stage-track {
+  display: flex;
+  align-items: flex-start;
+  /* 不用 gap（兼容），用节点间 margin-right 预留连接线空间 */
+  padding: 12rpx 4rpx 20rpx;
+}
+
+/* 单个阶段节点 */
+.skin-stage-node {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  /* 固定宽度，8 节点共约 760rpx，比 750rpx 稍宽，确保可横滑；
+     宽度：760 / 8 = 95rpx → 取整至 96rpx，内容居中溢出时也好看 */
+  width: 108rpx;
+  flex-shrink: 0;
+}
+
+/* 节点间连接线（画在每个节点右侧，最后一个不画） */
+.skin-stage-line {
+  position: absolute;
+  top: 22rpx;
+  /* 起点：从本节点圆心右边开始 → left = 50% + 节点半径(24rpx) */
+  left: calc(50% + 24rpx);
+  /* 终点：到下一个节点圆心左边为止 → 宽度 = 单个节点宽 - 左50% - 下一节点半径
+     即 108rpx - 54rpx - 24rpx = 30rpx，再稍微延伸让视觉更连续 → 36rpx */
+  width: 36rpx;
+  height: 4rpx;
+  border-radius: 2rpx;
+  /* 默认：未解锁连接线 = 紫色半透明虚线（用渐变模拟虚线） */
+  background: linear-gradient(
+    90deg,
+    rgba(167, 139, 250, 0.18) 0%,
+    rgba(167, 139, 250, 0.18) 45%,
+    transparent 45%,
+    transparent 55%,
+    rgba(167, 139, 250, 0.18) 55%,
+    rgba(167, 139, 250, 0.18) 100%
+  );
+  z-index: 0;
+}
+/* 已达成节点之间的连接线：金紫渐变实线（与成就金呼应） */
+.skin-stage-node--done .skin-stage-line {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.85), rgba(192, 132, 252, 0.75));
+  box-shadow: 0 0 8rpx rgba(251, 191, 36, 0.4);
+}
+/* 已达成→当前的连接线：前半金色，后半紫色渐变带发光 */
+.skin-stage-node--current .skin-stage-line {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.9) 0%, rgba(167, 139, 250, 0.85) 60%, rgba(167, 139, 250, 0.3) 100%);
+  box-shadow: 0 0 12rpx rgba(167, 139, 250, 0.55), 0 0 6rpx rgba(251, 191, 36, 0.45);
+  animation: skin-line-pulse 2s ease-in-out infinite;
+}
+@keyframes skin-line-pulse {
+  0%, 100% { opacity: 0.8; }
+  50%      { opacity: 1;   }
+}
+
+/* 节点圆点（通用容器） */
+.skin-stage-dot {
+  position: relative;
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  transition: transform 0.3s ease;
+}
+
+/* ============== 三态节点颜色：已达成 / 当前 / 未解锁 ============== */
+/* 1. 已达成：成就金实心 + 白色对勾，外圈金色辉光 */
+.skin-stage-node--done .skin-stage-dot {
+  background: linear-gradient(135deg, #fde68a 0%, #fbbf24 50%, #d97706 100%);
+  box-shadow:
+    0 0 0 4rpx rgba(251, 191, 36, 0.22),
+    0 4rpx 12rpx rgba(217, 119, 6, 0.45),
+    inset 0 -3rpx 6rpx rgba(0, 0, 0, 0.18);
+}
+.skin-stage-dot-check {
+  color: #fff;
+  font-size: 26rpx;
+  font-weight: 700;
+  text-shadow: 0 1rpx 2rpx rgba(0, 0, 0, 0.3);
+}
+
+/* 2. 当前阶段：紫色发光 + 放大 + 白色描边 + 呼吸动画 */
+.skin-stage-node--current .skin-stage-dot {
+  /* 紫色渐变：与 tree-hero-title 的紫渐变同色系，前后连续 */
+  background: linear-gradient(135deg, #e9d5ff 0%, #a78bfa 40%, #7c3aed 100%);
+  border: 3rpx solid #ffffff;
+  transform: scale(1.18);
+  box-shadow:
+    0 0 0 6rpx rgba(167, 139, 250, 0.28),
+    0 0 28rpx 4rpx rgba(167, 139, 250, 0.55),
+    0 6rpx 16rpx rgba(124, 58, 237, 0.5),
+    inset 0 -3rpx 6rpx rgba(0, 0, 0, 0.2);
+  animation: skin-dot-breath 2.4s ease-in-out infinite;
+}
+@keyframes skin-dot-breath {
+  0%, 100% {
+    box-shadow:
+      0 0 0 6rpx rgba(167, 139, 250, 0.28),
+      0 0 28rpx 4rpx rgba(167, 139, 250, 0.55),
+      0 6rpx 16rpx rgba(124, 58, 237, 0.5),
+      inset 0 -3rpx 6rpx rgba(0, 0, 0, 0.2);
+  }
+  50% {
+    box-shadow:
+      0 0 0 9rpx rgba(167, 139, 250, 0.22),
+      0 0 38rpx 6rpx rgba(167, 139, 250, 0.7),
+      0 6rpx 18rpx rgba(124, 58, 237, 0.55),
+      inset 0 -3rpx 6rpx rgba(0, 0, 0, 0.2);
+  }
+}
+.skin-stage-dot-char {
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 800;
+  letter-spacing: 0rpx;
+  text-shadow: 0 1rpx 3rpx rgba(124, 58, 237, 0.55);
+}
+
+/* 3. 未解锁：灰紫色半透 + 虚线描边 + 内部小锁（纯 CSS 画） */
+.skin-stage-node--locked .skin-stage-dot {
+  background: rgba(255, 255, 255, 0.05);
+  border: 2rpx dashed rgba(167, 139, 250, 0.35);
+  box-shadow: inset 0 0 10rpx rgba(167, 139, 250, 0.08);
+}
+/* 纯 CSS 小锁：矩形（锁身）+ 半圆弧（锁环） */
+.skin-stage-dot-lock {
+  position: relative;
+  width: 16rpx;
+  height: 12rpx;
+  border-radius: 3rpx;
+  background: rgba(167, 139, 250, 0.55);
+}
+.skin-stage-dot-lock::before {
+  content: '';
+  position: absolute;
+  top: -10rpx;
+  left: 3rpx;
+  width: 8rpx;
+  height: 8rpx;
+  border: 2rpx solid rgba(167, 139, 250, 0.55);
+  border-bottom: none;
+  border-top-left-radius: 8rpx;
+  border-top-right-radius: 8rpx;
+}
+
+/* 阶段名称：三态分别配色 */
+.skin-stage-name {
+  margin-top: 14rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+  text-align: center;
+  line-height: 1.2;
+}
+.skin-stage-node--done .skin-stage-name {
+  color: #fde047;
+  text-shadow: 0 0 8rpx rgba(251, 191, 36, 0.5);
+}
+.skin-stage-node--current .skin-stage-name {
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 700;
+  text-shadow: 0 0 10rpx rgba(167, 139, 250, 0.75);
+}
+.skin-stage-node--locked .skin-stage-name {
+  color: rgba(255, 255, 255, 0.38);
+}
+
+/* 等级范围：小一号字 */
+.skin-stage-lv {
+  margin-top: 5rpx;
+  font-size: 20rpx;
+  text-align: center;
+  line-height: 1.2;
+}
+.skin-stage-node--done .skin-stage-lv {
+  color: rgba(253, 224, 71, 0.75);
+}
+.skin-stage-node--current .skin-stage-lv {
+  color: rgba(233, 213, 255, 0.95);
+}
+.skin-stage-node--locked .skin-stage-lv {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+/* 底部：当前状态详情（与 tree-hero 的皮肤徽章视觉衔接） */
+.skin-stage-current {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20rpx;
+  padding: 22rpx 24rpx;
+  border-radius: 24rpx;
+  background:
+    linear-gradient(90deg, rgba(168, 85, 247, 0.14), rgba(251, 191, 36, 0.10));
+  border: 1rpx solid rgba(168, 85, 247, 0.22);
+  z-index: 1;
+}
+.skin-stage-current-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+.skin-stage-current-label {
+  font-size: 22rpx;
+  color: rgba(233, 213, 255, 0.75);
+  letter-spacing: 1rpx;
+}
+.skin-stage-current-main {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+/* 当前皮肤等级：金色徽章色大字 */
+.skin-stage-current-level {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #fde047;
+  text-shadow: 0 0 10rpx rgba(251, 191, 36, 0.5);
+}
+/* 果实槽位数量：白色小字，突出这张卡片的「成就奖励感」 */
+.skin-stage-current-slot {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* 右下角：下阶段成长提示（箭头 + 文案） */
+.skin-stage-current-next {
+  display: inline-flex;
+  align-items: center;
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1rpx solid rgba(251, 191, 36, 0.35);
+  max-width: 42%;
+}
+.skin-stage-next-arrow {
+  font-size: 26rpx;
+  color: #fbbf24;
+  margin-right: 8rpx;
+  animation: skin-next-arrow 1.6s ease-in-out infinite;
+}
+@keyframes skin-next-arrow {
+  0%, 100% { transform: translate(0, 0); }
+  50%      { transform: translate(4rpx, -4rpx); }
+}
+.skin-stage-next-text {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: rgba(253, 224, 71, 0.95);
+  line-height: 1.3;
+  /* 文案过长自动省略 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

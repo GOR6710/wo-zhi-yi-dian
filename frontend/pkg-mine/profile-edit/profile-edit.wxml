@@ -1,0 +1,103 @@
+<!-- pages/profile-edit/profile-edit.wxml -->
+<view class="edit-page">
+
+  <!-- 头像：点击更换，实时预览本地临时图 -->
+  <view class="avatar-section">
+    <view class="avatar-box" bindtap="chooseAvatar">
+      <image wx:if="{{avatarUrl}}" class="avatar-img" src="{{avatarUrl}}" mode="aspectFill"></image>
+      <view wx:else class="avatar-placeholder">{{nickname ? nickname[0] : '我'}}</view>
+      <!-- 右下角「更换」徽标 -->
+      <view class="avatar-edit-badge">更换</view>
+    </view>
+    <view class="avatar-tip text-secondary">点击头像可更换</view>
+  </view>
+
+  <!-- 昵称表单：左标签 + 右 input，带 maxlength 限制 -->
+  <view class="form-card">
+    <view class="form-label">昵称</view>
+    <input
+      class="form-input"
+      value="{{nickname}}"
+      placeholder="请输入昵称"
+      maxlength="20"
+      bindinput="onNicknameInput"
+    />
+  </view>
+
+  <!-- ========== 【V1.3 新增】手机号表单（统一管理：绑定 / 换绑都在这里）========== -->
+  <!-- 样式与昵称 form-card 保持一致，形成视觉一组 -->
+  <view class="form-card">
+    <view class="form-label">手机号</view>
+
+    <!-- ===== 状态 A：已绑定手机号 ===== -->
+    <!-- 展示：掩码手机号 + 更换绑定按钮（微信原生授权） -->
+    <block wx:if="{{hasPhone}}">
+      <view class="phone-row">
+        <!-- 左：掩码手机号（前3后4）+ 绿色「已绑定」标签 -->
+        <view class="phone-row__left">
+          <!-- 掩码值：例 138****8000 -->
+          <text class="phone-mask">{{phoneMasked}}</text>
+          <!-- 绿色已绑定小标签：给用户安全感，清晰表示已认证状态 -->
+          <view class="phone-tag phone-tag--bound">已绑定</view>
+        </view>
+        <!-- 右：更换绑定按钮（微信原生 open-type="getPhoneNumber"）
+             注意：微信没有「修改手机号」API，每次换绑也必须重新点击授权按钮重新拿 code
+             （用户微信换绑手机号后，需重新授权一次） -->
+        <button
+          class="phone-row__btn"
+          open-type="getPhoneNumber"
+          bindgetphonenumber="onGetPhoneNumber"
+          loading="{{phoneBinding}}"
+          disabled="{{phoneBinding}}"
+        >
+          更换绑定
+        </button>
+      </view>
+      <!-- 小提示：说明使用用途 + 保密承诺 -->
+      <view class="phone-foot text-placeholder">
+        仅用于客户成功小助手主动跟进与任务提醒，严格保密
+      </view>
+    </block>
+
+    <!-- ===== 状态 B：未绑定手机号 ===== -->
+    <!-- 展示：占位提示 + 紫色大号「立即绑定」按钮 -->
+    <block wx:else>
+      <view class="phone-row">
+        <!-- 左：占位提示（灰色）+ 橙色「未绑定」标签 -->
+        <view class="phone-row__left">
+          <!-- 占位文字：弱显示，降低视觉权重 -->
+          <text class="phone-placeholder">暂未绑定微信手机号</text>
+          <!-- 橙色未绑定小标签：提示用户可以操作 -->
+          <view class="phone-tag phone-tag--unbound">未绑定</view>
+        </view>
+        <!-- 右：立即绑定按钮（微信原生 open-type="getPhoneNumber"）
+             必须由用户主动点击触发；点后微信弹系统授权（允许/不允许），再回调 onGetPhoneNumber -->
+        <button
+          class="phone-row__btn phone-row__btn--primary"
+          open-type="getPhoneNumber"
+          bindgetphonenumber="onGetPhoneNumber"
+          loading="{{phoneBinding}}"
+          disabled="{{phoneBinding}}"
+        >
+          立即绑定
+        </button>
+      </view>
+      <!-- 小提示：说明非必填 + 3 项权益 -->
+      <view class="phone-foot text-placeholder">
+        非必填 · 绑定后可接收重要任务提醒与客户成功跟进
+      </view>
+    </block>
+  </view>
+
+  <!-- 保存：提交 nickname + avatar（手机号是独立异步保存流程，不在这里） -->
+  <view class="save-wrap">
+    <button class="btn-primary save-btn" bindtap="handleSave" loading="{{saving}}" disabled="{{saving}}">
+      保存
+    </button>
+  </view>
+
+  <!-- 浮动小值：全局客服/帮助入口 -->
+  <float-xiaozhi />
+</view>
+<!-- 隐私协议弹窗（必须挂载，errno 112 时会主动调 .show() 弹协议） -->
+<privacy-popup id="privacy-popup" />

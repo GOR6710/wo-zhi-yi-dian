@@ -1100,7 +1100,7 @@ function handleAchievements(data, db) {
         certifierName: ach.certifierName,
         certifiedAt: ach.certifiedAt,
         userName: ach.userName,
-        sharePath: `/pages/achievement-detail/achievement-detail?id=${ach._id}`
+        sharePath: `/pkg-achv/achievement-detail/achievement-detail?id=${ach._id}`
       }
     }
 

@@ -1,24 +1,52 @@
+// 引入认证相关工具方法：login() 执行微信登录，checkInviteGate() 校验邀请码门禁是否通过
 const { login, checkInviteGate } = require('../../utils/auth')
+// 引入云函数工具方法：requestSubscribeMessage() 请求订阅消息授权，isNotificationGranted() 查询是否已授权
 const { requestSubscribeMessage, isNotificationGranted } = require('../../utils/cloud')
+// 引入 5 种订阅消息模板 ID（来自配置文件，集中管理便于替换）
 const { TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_REJECTED, TEMPLATE_CERTIFIED, TEMPLATE_DEADLINE } = require('../../config/notification')
+// 引入集中式功能开关配置（所有「发布前要一键隐藏」的按钮/功能都在这里统一管理）
+const FEATURES = require('../../config/features')
 
 Page({
   data: {
-    loading: false,
-    agreed: false,  // 是否同意隐私协议
-    showNotifyPopup: false,  // 订阅消息授权弹窗
-    debugMode: false  // 调试模式：true 时显示“重置为首次登录”按钮
+    loading: false,             // 登录按钮的 loading 状态：true=登录中禁用按钮
+    agreed: false,              // 用户是否勾选同意隐私协议：false 时禁止点击登录
+    showNotifyPopup: false,     // 订阅消息授权自定义弹窗是否显示：true=弹出遮罩+对话框
+    debugMode: false,           // （兼容旧代码，已不再直接用于绑定 WXML）
+    showResetBtn: false         // 【核心开关】登录页底部「重置为首次登录」按钮是否可见
+                                // 同时需要满足 2 个条件：① FEATURES.SHOW_RESET_LOGIN_BTN = true
+                                // ② app.globalData.debug.showLog = true（双保险避免误开）
   },
 
   onLoad() {
-    // 已登录用户（含 orgId）直接进入首页，避免重复点登录
+    // 取全局 App 实例，后续读取 globalData / 调用全局方法都通过它
     const app = getApp()
+
+    // 已登录用户（且登录态未过期）不再硬跳任务页，优先恢复用户上次访问的页面
+    // 避免用户从签到页跳登录再回不去签到页的尴尬体验
     if (app.globalData.isLogin && !app.isLoginExpired()) {
-      wx.reLaunch({ url: '/pages/task-square/task-square' })
+      // 调用全局 restoreLastRoute：内部会读取上次 saveCurrentRoute 记录的合法页
+      //   - 有历史记录：恢复到上次的 Tab（成长/成就/我的/任务）或值圈
+      //   - 无历史记录或失败：兜底 switchTab 到任务页（fallbackToTask 默认 true）
+      //   - 跳转失败自动兜底，不会卡死
+      if (typeof app.restoreLastRoute === 'function') {
+        app.restoreLastRoute({ silent: false, fallbackToTask: true })
+      } else {
+        // 极端兜底：如果全局方法不存在（理论不会发生），保持原来逻辑回任务页
+        wx.reLaunch({ url: '/pages/task-square/task-square' })
+      }
     }
-    // 调试模式：开启调试开关后显示重置入口
-    if (app.globalData.debug && app.globalData.debug.showLog) {
-      this.setData({ debugMode: true })
+
+    // 【双保险机制】「重置为首次登录」按钮显示条件：
+    // 条件①：features.js 里 SHOW_RESET_LOGIN_BTN 必须显式 = true（发布版默认 false，一键就关）
+    // 条件②：app.globalData.debug.showLog = true（运行时调试开关，旧逻辑保留）
+    // 只有两个条件同时满足时才显示按钮 → 正式发布时只要 FEATURES 关掉就 100% 不会露出来
+    if (
+      FEATURES.SHOW_RESET_LOGIN_BTN === true &&
+      app.globalData.debug &&
+      app.globalData.debug.showLog === true
+    ) {
+      this.setData({ showResetBtn: true })
     }
   },
 
@@ -37,12 +65,12 @@ Page({
 
   // 跳转隐私政策
   goPrivacy() {
-    wx.navigateTo({ url: '/pages/privacy/privacy?type=privacy' })
+    wx.navigateTo({ url: '/pkg-mine/privacy/privacy?type=privacy' })
   },
 
   // 跳转服务协议
   goAgreement() {
-    wx.navigateTo({ url: '/pages/privacy/privacy?type=agreement' })
+    wx.navigateTo({ url: '/pkg-mine/privacy/privacy?type=agreement' })
   },
 
   async handleLogin() {

@@ -1,0 +1,28 @@
+<!-- 定位打卡：位置必传 + 可选说明 -->
+<view class="ck-wrap">
+  <view class="ck-disabled-tip" wx:if="{{disabled}}">✓ 今日已打卡，明天再来吧</view>
+  <block wx:else>
+    <view class="ck-label">打卡位置（必传）</view>
+
+    <!-- 已选位置卡片 -->
+    <view class="ck-location-box" wx:if="{{location}}">
+      <view class="ck-location-icon">📍</view>
+      <view class="ck-location-info">
+        <view class="ck-location-name">{{location.name || '已选择位置'}}</view>
+        <view class="ck-location-address">{{location.address}}</view>
+      </view>
+      <view class="ck-location-clear" bindtap="clearLocation">✕</view>
+    </view>
+
+    <button class="ck-btn-outline" bindtap="chooseLocation">📍 在地图上选择位置</button>
+
+    <textarea
+      class="ck-textarea"
+      placeholder="补充说明（可选）"
+      value="{{content}}"
+      bindinput="onContentInput"
+      maxlength="500"
+    ></textarea>
+    <button class="ck-btn" bindtap="handleSubmit">提交打卡</button>
+  </block>
+</view>

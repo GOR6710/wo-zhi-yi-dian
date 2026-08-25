@@ -1,0 +1,8 @@
+{
+  "usingComponents": {
+    "privacy-popup": "/components/privacy-popup/privacy-popup",
+    "float-xiaozhi": "/components/float-xiaozhi/float-xiaozhi",
+    "condition-checklist": "/components/condition-checklist/condition-checklist"
+  },
+  "enablePullDownRefresh": true
+}

@@ -1,0 +1,89 @@
+/* components/condition-checklist/condition-checklist.wxss —— 完成条件清单
+   组件内不使用 page 级 CSS 变量，颜色一律写字面值（小程序组件样式隔离） */
+
+.cc-wrap {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+
+.cc-item {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #F0EDF9;
+}
+
+.cc-item:last-child {
+  border-bottom: none;
+}
+
+.cc-icon {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+
+.cc-icon--met {
+  background: rgba(18, 183, 106, 0.12);
+  color: #12B76A;
+}
+
+.cc-icon--pending {
+  background: rgba(109, 74, 255, 0.1);
+  color: #6D4AFF;
+}
+
+.cc-icon--unmet {
+  background: #F6F4FC;
+  color: #9E8FBA;
+}
+
+.cc-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.cc-label {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1E1A2E;
+  line-height: 1.4;
+}
+
+.cc-desc {
+  font-size: 24rpx;
+  color: #7E6FA0;
+  margin-top: 4rpx;
+  line-height: 1.4;
+}
+
+.cc-state {
+  font-size: 22rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+
+.cc-state--met {
+  background: rgba(18, 183, 106, 0.12);
+  color: #12B76A;
+}
+
+.cc-state--pending {
+  background: rgba(109, 74, 255, 0.1);
+  color: #6D4AFF;
+}
+
+.cc-state--unmet {
+  background: #F6F4FC;
+  color: #9E8FBA;
+}

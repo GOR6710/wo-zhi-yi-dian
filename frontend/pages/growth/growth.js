@@ -9,7 +9,7 @@ const {
   ZHI_SCORE_STAGES, getZhiStage, buildZhiRail
 } = require('../../config/growth')
 
-// 我的任务卡片视图模型：按任务类型（结果认证/时间打卡）与打卡方式生成主按钮
+// 我的任务卡片视图模型：按任务类型（结果认证/时间打卡）与当前状态生成主按钮
 function mapMyTask(t) {
   const base = {
     id: t.id,
@@ -19,10 +19,16 @@ function mapMyTask(t) {
     rewardPoints: t.rewardPoints || t.pointsReward || 0,
     status: t.status,
     primaryText: '',
-    primaryAction: '',     // 'submit'（提交成果）| 'checkin'（去打卡）
+    primaryAction: '',     // 'submit'（提交成果）| 'checkin'（去打卡）| ''（禁用态）
     primaryResubmit: false,
     primaryDisabled: true
   }
+
+  // 兜底：老任务/异常任务可能缺失 taskType，用 checkinConfig 或标题关键词推断
+  const taskType = t.taskType
+    || (t.checkinConfig ? 'checkin' : '')
+    || (/打卡|签到/.test(t.title || '') ? 'checkin' : 'normal')
+
   if (t.status === 'completed') {
     base.primaryText = '已完成'
     return base
@@ -31,10 +37,20 @@ function mapMyTask(t) {
     base.primaryText = '待认证'
     return base
   }
-  // in_progress：进行中
-  if (t.taskType === 'checkin') {
-    const method = (t.checkinConfig && t.checkinConfig.checkinMethod) || 'photo'
-    base.primaryText = method === 'photo' ? '上传照片' : method === 'location' ? '上传定位' : '上传文件'
+  // 可行动状态：进行中 / 多人任务未招满时仍 open
+  const isWorking = ['open', 'in_progress'].includes(t.status)
+  if (!isWorking) {
+    base.primaryText = '不可操作'
+    return base
+  }
+
+  if (taskType === 'checkin') {
+    // V2.0 组合打卡：多方式拼接（老数据只有 checkinMethod → 单方式）
+    const methodMap = { photo: '拍照', location: '定位', note: '文字' }
+    const methods = (t.checkinConfig && Array.isArray(t.checkinConfig.checkinMethods) && t.checkinConfig.checkinMethods.length > 0)
+      ? t.checkinConfig.checkinMethods
+      : [(t.checkinConfig && t.checkinConfig.checkinMethod) || 'photo']
+    base.primaryText = `打卡 · ${methods.map(m => methodMap[m] || m).join('+')}`
     base.primaryAction = 'checkin'
   } else {
     base.primaryResubmit = (t.rejectedCount || 0) > 0
@@ -55,8 +71,6 @@ Page({
     title: '',
     stageName: '种子',
     stageDesc: '',
-    // 成长轨迹：成就树 8 阶段皮肤（借鉴原型「8 阶段皮肤」）
-    growthStages: ['种子', '幼苗', '小树', '青树', '繁花', '金叶', '星辉', '万象'],
     // 值分（胜任评估，周更）
     zhiScore: 30,          // 新用户初始值分（新种期起点，依据《调和》文档"新种·注册即得"）
     zhiLevelName: '新种',
@@ -467,17 +481,18 @@ Page({
   onMyTaskCardTap(e) {
     const { id } = e.currentTarget.dataset
     if (!id) return
-    wx.navigateTo({ url: `/pages/task-detail/task-detail?id=${id}` })
+    wx.navigateTo({ url: `/pkg-task/task-detail/task-detail?id=${id}` })
   },
 
   // 主按钮：提交节点成果 / 上传照片 / 上传定位 / 上传文件
+  // V2.0：两个分支统一进 task-complete 完成页（按任务类型/打卡方式自动分流模块）
   onMyTaskPrimary(e) {
     const { id, action, disabled, resubmit } = e.currentTarget.dataset
     if (!id || disabled) return
     if (action === 'submit') {
-      wx.navigateTo({ url: `/pages/task-submit/task-submit?id=${id}${resubmit ? '&resubmit=1' : ''}` })
+      wx.navigateTo({ url: `/pkg-task/task-complete/task-complete?id=${id}${resubmit ? '&resubmit=1' : ''}` })
     } else if (action === 'checkin') {
-      wx.navigateTo({ url: `/pages/task-detail/task-detail?id=${id}&action=checkin` })
+      wx.navigateTo({ url: `/pkg-task/task-complete/task-complete?id=${id}` })
     }
   },
 
@@ -485,7 +500,7 @@ Page({
   onMyTaskNote(e) {
     const { id } = e.currentTarget.dataset
     if (!id) return
-    wx.navigateTo({ url: `/pages/note-publish/note-publish?taskId=${id}` })
+    wx.navigateTo({ url: `/pkg-achv/note-publish/note-publish?taskId=${id}` })
   },
 
   goTaskSquare() {
@@ -495,7 +510,7 @@ Page({
   // ========== 学习笔记 ==========
   goNotePublish() {
     if (!requireLogin()) return
-    wx.navigateTo({ url: '/pages/note-publish/note-publish' })
+    wx.navigateTo({ url: '/pkg-achv/note-publish/note-publish' })
   },
 
   loadMoreNotes() {
@@ -609,7 +624,7 @@ Page({
   onNoteEdit(e) {
     const { id } = e.detail
     if (!id) return
-    wx.navigateTo({ url: `/pages/note-publish/note-publish?noteId=${id}&source=growth` })
+    wx.navigateTo({ url: `/pkg-achv/note-publish/note-publish?noteId=${id}&source=growth` })
   },
 
   onNoteDelete(e) {
@@ -636,7 +651,7 @@ Page({
 
   // ========== 入口跳转 ==========
   goGrowthReport() {
-    wx.navigateTo({ url: '/pages/growth-report/growth-report' })
+    wx.navigateTo({ url: '/pkg-mine/growth-report/growth-report' })
   },
 
   // 分享成长报告（复制链接占位）
@@ -657,7 +672,7 @@ Page({
   },
 
   goSignin() {
-    wx.switchTab({ url: '/pages/signin/signin' })
+    wx.navigateTo({ url: '/pkg-mine/signin/signin' })
   },
 
   goLogin() {

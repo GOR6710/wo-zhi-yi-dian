@@ -1,0 +1,265 @@
+/* components/milestone-modal/milestone-modal.wxss */
+/* 里程碑激励弹窗样式：主色与项目一致（#7c3aed 紫色） */
+/* ⚠️ 兼容性约束：严禁使用 CSS gap 属性（历史 hard constraint，低端 Android 会布局错乱）
+ *   所以所有间距统一使用 margin / calc() 宽度实现。
+ */
+
+/* ---------- 遮罩层 ---------- */
+.milestone-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;                         /* 最顶层，覆盖 tabBar 与所有页面内容 */
+  background: rgba(10, 8, 30, 0.55);    /* 深紫半透明遮罩（比普通黑遮罩更符合成长氛围） */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- 弹窗内容容器 ---------- */
+.milestone-wrap {
+  position: relative;
+  width: 86%;                            /* 最大宽度 86%，两端留出 7% 边距 */
+  max-width: 620rpx;                     /* 小屏手机不撑满，大屏保持固定最大宽 */
+  background: #ffffff;
+  border-radius: 32rpx;                  /* 大圆角：符合游戏化风格 */
+  padding: 0 40rpx 40rpx 40rpx;          /* 顶部 0（让彩带粒子区露出来），左右底 40rpx */
+  box-sizing: border-box;
+  overflow: hidden;                      /* 让顶部圆角能盖住粒子区 */
+}
+
+/* ---------- 顶部彩带粒子（达到里程碑时才显示） ---------- */
+.confetti-area {
+  position: relative;
+  width: 100%;
+  height: 160rpx;                        /* 彩带下落动画的可视高度 */
+  overflow: visible;                     /* 允许粒子超出容器一点点 */
+}
+/* 彩带基础样式 + 下落动画 */
+.confetti {
+  position: absolute;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 4rpx;
+  top: -20rpx;                           /* 起始点在弹窗上方外，从空中落下来 */
+  animation: confettiFall 2.2s ease-in-out infinite;
+}
+/* 12 种颜色+位置组合，避免 12 个粒子完全重叠 */
+.c1 { left: 15%; background: #fb7185; }   /* 粉红 */
+.c2 { left: 28%; background: #f59e0b; }   /* 橙 */
+.c3 { left: 40%; background: #10b981; }   /* 绿 */
+.c4 { left: 52%; background: #3b82f6; }   /* 蓝 */
+.c5 { left: 65%; background: #a855f7; }   /* 紫 */
+.c6 { left: 78%; background: #ec4899; }   /* 粉紫 */
+.c7 { left: 22%; background: #f97316; width: 10rpx; height: 18rpx; }
+.c8 { left: 35%; background: #06b6d4; width: 16rpx; height: 10rpx; }
+.c9 { left: 48%; background: #eab308; width: 10rpx; height: 18rpx; }
+.c10 { left: 60%; background: #ef4444; width: 16rpx; height: 10rpx; }
+.c11 { left: 72%; background: #8b5cf6; width: 10rpx; height: 18rpx; }
+.c12 { left: 85%; background: #22d3ee; width: 16rpx; height: 10rpx; }
+
+/* 彩带下落动画：从上落下 + 左右轻微摆动 + 旋转 */
+@keyframes confettiFall {
+  0% {
+    top: -20rpx;
+    transform: translateX(0) rotate(0deg);
+    opacity: 0;
+  }
+  10% { opacity: 1; }
+  100% {
+    top: 170rpx;
+    transform: translateX(60rpx) rotate(540deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- 顶部里程碑徽章 ---------- */
+.badge-top {
+  position: relative;
+  top: -20rpx;                          /* 往上浮出一点，打破卡片的规整感 */
+  margin-left: auto;
+  margin-right: auto;
+  width: 520rpx;
+  background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%);  /* 紫 → 玫红渐变 */
+  border-radius: 24rpx;
+  padding: 24rpx 28rpx;
+  box-sizing: border-box;
+  box-shadow: 0 16rpx 40rpx -12rpx rgba(124, 58, 237, 0.45);
+  text-align: center;
+  color: #ffffff;
+}
+.badge-top__icon {
+  font-size: 52rpx;
+  line-height: 1;
+  margin-bottom: 8rpx;
+}
+.badge-top__days {
+  font-size: 56rpx;
+  font-weight: 900;
+  line-height: 1.1;
+  margin-bottom: 6rpx;
+  letter-spacing: 2rpx;
+  text-shadow: 0 4rpx 10rpx rgba(0, 0, 0, 0.15);
+}
+.badge-top__label {
+  font-size: 26rpx;
+  font-weight: 500;
+  line-height: 1.4;
+  opacity: 0.92;
+}
+
+/* ---------- 标题区 ---------- */
+.title-wrap {
+  margin-top: 8rpx;
+  margin-bottom: 32rpx;
+  text-align: center;
+}
+.title-main {
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #1e1b4b;
+  line-height: 1.4;
+  margin-bottom: 12rpx;
+}
+.title-sub {
+  font-size: 28rpx;
+  color: #64748b;
+  line-height: 1.6;
+}
+.title-sub .num-emph {
+  font-weight: 800;
+  color: #7c3aed;
+  font-size: 34rpx;
+  margin-left: 8rpx;
+  margin-right: 8rpx;
+}
+
+/* ---------- 总天数 / 总周数 双栏卡片 ---------- */
+.stats-row {
+  background: linear-gradient(135deg, #ede9fe 0%, #fce7f3 100%);
+  border-radius: 20rpx;
+  padding: 28rpx 0;                       /* 上下 padding，左右让子卡片的 margin 生效 */
+  margin-bottom: 28rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.stat-card {
+  flex: 1 1 0%;                          /* 两栏等分，避免 gap（hard constraint） */
+  text-align: center;
+  box-sizing: border-box;
+}
+.stat-card .stat-num {
+  font-size: 48rpx;
+  font-weight: 900;
+  color: #7c3aed;
+  line-height: 1.1;
+}
+.stat-card .stat-label {
+  font-size: 24rpx;
+  color: #6b21a8;
+  margin-top: 8rpx;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+/* 中间分割竖线（用中间元素而不是 gap，兼容低端机） */
+.stat-divider {
+  width: 2rpx;
+  height: 64rpx;
+  background: rgba(124, 58, 237, 0.2);
+  flex-shrink: 0;                        /* 不被压缩 */
+}
+
+/* ---------- 下一个里程碑进度 ---------- */
+.next-wrap {
+  background: #f8fafc;
+  border-radius: 20rpx;
+  padding: 24rpx 28rpx;
+  box-sizing: border-box;
+  margin-bottom: 36rpx;
+}
+.next-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18rpx;
+  flex-wrap: nowrap;                     /* 单行展示，不换行 */
+}
+.next-title {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.4;
+  flex-shrink: 1;                        /* 长文案允许收缩 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 16rpx;                   /* 右侧与 daysUntilNext 的间距（替代 gap） */
+}
+.next-left {
+  font-size: 24rpx;
+  color: #7c3aed;
+  font-weight: 700;
+  flex-shrink: 0;                        /* 天数部分不被压缩 */
+}
+/* 进度条外框 */
+.progress-bar {
+  width: 100%;
+  height: 14rpx;
+  background: #e2e8f0;
+  border-radius: 999rpx;
+  overflow: hidden;
+  margin-bottom: 16rpx;
+}
+/* 进度条填充（紫→粉渐变） */
+.progress-bar__fill {
+  height: 100%;
+  background: linear-gradient(90deg, #7c3aed 0%, #ec4899 100%);
+  border-radius: 999rpx;
+  transition: width 0.6s ease-out;       /* 宽度变化时带平滑动画 */
+}
+.next-foot {
+  margin-top: 4rpx;
+}
+.foot-reg {
+  font-size: 22rpx;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+
+/* ---------- 底部按钮区 ---------- */
+.btn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;        /* 两按钮分别靠左右，中间用 margin 加额外间距 */
+  /* 不使用 gap：hard constraint */
+}
+.btn-ghost {
+  width: calc(50% - 12rpx);              /* 两栏各占一半，中间留 24rpx 间距（12rpx×2） */
+  height: 88rpx;
+  line-height: 88rpx;
+  text-align: center;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #7c3aed;
+  background: #ede9fe;
+  border-radius: 20rpx;
+  margin-right: 12rpx;                    /* 与主按钮的左间距（总和 24rpx，替代 gap） */
+  box-sizing: border-box;
+}
+.btn-primary {
+  width: calc(50% - 12rpx);
+  height: 88rpx;
+  line-height: 88rpx;
+  text-align: center;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, #7c3aed 0%, #ec4899 100%);
+  border-radius: 20rpx;
+  margin-left: 12rpx;                     /* 与次按钮的右间距 */
+  box-sizing: border-box;
+  box-shadow: 0 12rpx 28rpx -10rpx rgba(124, 58, 237, 0.55);
+}
