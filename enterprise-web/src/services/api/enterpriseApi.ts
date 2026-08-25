@@ -39,6 +39,17 @@ export interface DashboardStats {
   growthTrend: Array<{ label: string; value: number }>;
 }
 
+export interface ClaimerInfo {
+  /** 认领者用户ID */
+  userId: string;
+  /** 认领者昵称 */
+  name: string;
+  /** 认领者头像URL */
+  avatar: string;
+  /** 认领时间 ISO 字符串，未认领则为null */
+  claimedAt: string | null;
+}
+
 export interface EnterpriseTask {
   id: string;
   title: string;
@@ -57,6 +68,18 @@ export interface EnterpriseTask {
   claimerName: string;
   createdAt: string | null;
   completedAt: string | null;
+  /** V1.1 任务5：认领人数上限，1=单人任务 */
+  maxClaimants: number;
+  /** V1.1 任务5：是否为多人协作任务（maxClaimants > 1） */
+  isMultiClaim: boolean;
+  /** V1.1 任务5：已认领人数 */
+  claimedCount: number;
+  /** V1.1 任务5：剩余可认领名额，满员时为0 */
+  remainingSlots: number;
+  /** V1.1 任务5：是否已满员（满员后广场不可见、不可再认领） */
+  isFull: boolean;
+  /** V1.1 任务5：认领者列表，用于头像组渲染与协作名单展示 */
+  claimers: ClaimerInfo[];
 }
 
 export interface TaskDetail extends EnterpriseTask {
