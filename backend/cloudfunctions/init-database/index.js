@@ -185,6 +185,18 @@ const collections = [
       // 按任务列出打卡记录并倒序（listCheckinRecordsByTask: where(task_id).orderBy(checkin_date,'desc')）
       { name: 'idx_task_date', keys: { task_id: 1, checkin_date: -1 } }
     ]
+  },
+  // ===== 里程碑节点凭证集合（三段叠加完成条件：tasks.submitMilestone 写入，逐节点审核） =====
+  {
+    name: 'milestone_submissions',
+    indexes: [
+      // 某用户某任务的全部节点提交（computeCompletion 聚合）
+      { name: 'idx_task_user', keys: { task_id: 1, user_id: 1 } },
+      // 某用户某任务某节点的最新提交（submitMilestone 并发闸门 + 驳回重提）
+      { name: 'task_user_milestone', keys: { task_id: 1, user_id: 1, milestone_order: 1 } },
+      // 发布者/leader 查任务的待审核节点凭证列表
+      { name: 'idx_task_status', keys: { task_id: 1, status: 1 } }
+    ]
   }
 ]
 

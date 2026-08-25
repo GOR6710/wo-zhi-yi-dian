@@ -148,8 +148,10 @@ async function sendSubscribeMessage(event) {
 
 async function sendDeadlineReminders() {
   const now = new Date()
+  // 截止窗口：24小时内到期的任务（给用户充足的最后处理时间）
   const deadlineBefore = new Date(now.getTime() + 24 * 60 * 60 * 1000)
 
+  // 查询符合条件的任务：状态为开放/进行中，且截止时间落在「现在 ~ 24h 后」窗口内
   const { data: tasks } = await db.collection('tasks')
     .where({
       status: _.in(['open', 'in_progress']),
@@ -162,47 +164,67 @@ async function sendDeadlineReminders() {
   let failed = 0
 
   for (const task of tasks) {
-    const alreadySent = await checkAlreadySent(task._id, 'deadline_reminder')
-    if (alreadySent) continue
-
+    // 计算剩余小时数（向上取整，避免显示 0 小时造成困惑）
     const remainHours = Math.ceil((task.deadline - now) / (60 * 60 * 1000))
+    // 构造截止提醒的模板数据（与 SCENE_FIELDS.deadline_reminder 字段顺序一致）
     const data = buildTemplateData('deadline_reminder', {
-      thing4: task.title,
-      time1: formatTime(task.deadline),
-      phrase5: `还剩约 ${remainHours} 小时`,
-      time6: formatTime(now)
+      thing4: task.title,                                             // 处理任务 = 任务标题
+      time1: formatTime(task.deadline),                               // 时间 = 截止时间（东八区格式化）
+      phrase5: `还剩约 ${remainHours} 小时`,                          // 当前状态 = 剩余时长文案
+      time6: formatTime(now)                                          // 完成时间 = 本次提醒发送时间
     })
 
-    // 发给发布者
+    // 构造「该任务需要接收提醒的所有用户列表」
+    // —— 修复【High·截止提醒多人漏发 + 去重粒度太粗】——
+    // 旧问题 1：只取 task.claimer_id（首位认领者），多人任务 claimers 数组的第 2..N 位永远收不到提醒。
+    // 旧问题 2：checkAlreadySent 只按 taskId + scene 去重，任意一位用户收到后，
+    //           其他用户被判定「已提醒过」，永远漏掉。
+    // 新逻辑：
+    //   1. 聚合「发布者 + 所有认领者」完整名单（按 user_id 去重，避免一人同时是发布者又是认领者时重复发送）；
+    //   2. 按 [taskId + scene + userId] 三元组独立去重，每人独立判定是否发过提醒。
+    const recipients = []
+    // —— 加入发布者（若存在）——
     if (task.publisher_id) {
-      const publisher = await getUserById(task.publisher_id)
-      if (publisher && publisher.openid) {
-        const result = await safeSend({
-          scene: 'deadline_reminder',
-          taskId: task._id,
-          touser: publisher.openid,
-          page: `/pages/task-detail/task-detail?id=${task._id}`,
-          data,
-          userId: publisher._id
-        })
-        result.success ? sent++ : failed++
-      }
+      recipients.push({ user_id: task.publisher_id, role: 'publisher' })
     }
-
-    // 发给认领者
-    if (task.claimer_id) {
-      const claimer = await getUserById(task.claimer_id)
-      if (claimer && claimer.openid) {
-        const result = await safeSend({
-          scene: 'deadline_reminder',
-          taskId: task._id,
-          touser: claimer.openid,
-          page: `/pages/task-detail/task-detail?id=${task._id}`,
-          data,
-          userId: claimer._id
-        })
-        result.success ? sent++ : failed++
+    // —— 加入认领者列表（兼容单人任务：仅有 claimer_id，无 claimers 数组的老数据）——
+    if (Array.isArray(task.claimers) && task.claimers.length > 0) {
+      // 多人模式：遍历 claimers 数组中每一位
+      for (const c of task.claimers) {
+        if (c && c.user_id) recipients.push({ user_id: c.user_id, role: 'claimer', name: c.name || '' })
       }
+    } else if (task.claimer_id) {
+      // 单人兼容：claimer_id 作为唯一认领者
+      recipients.push({ user_id: task.claimer_id, role: 'claimer', name: task.claimer_name || '' })
+    }
+    // 按 user_id 去重（发布者同时认领自己发的任务时不重复发）
+    const seen = new Set()
+    const uniqueRecipients = recipients.filter(r => {
+      if (seen.has(r.user_id)) return false
+      seen.add(r.user_id)
+      return true
+    })
+
+    // 遍历每个接收人，独立查询是否已发过提醒，独立发送
+    for (const recipient of uniqueRecipients) {
+      // 修复：使用 [taskId + scene + userId] 三元组独立去重，每人独立判定
+      const alreadySent = await checkAlreadySent(task._id, 'deadline_reminder', recipient.user_id)
+      if (alreadySent) continue
+
+      // 查询接收人详情（拿 openid 供订阅消息发送）
+      const user = await getUserById(recipient.user_id)
+      if (!user || !user.openid) continue
+
+      // 安全发送（自动记录日志，失败不阻塞）
+      const result = await safeSend({
+        scene: 'deadline_reminder',
+        taskId: task._id,
+        touser: user.openid,
+        page: `/pkg-task/task-detail/task-detail?id=${task._id}`,
+        data,
+        userId: recipient.user_id
+      })
+      result.success ? sent++ : failed++
     }
   }
 
@@ -217,15 +239,18 @@ async function sendDeadlineReminders() {
 
 /**
  * 每分钟扫描一次「时间打卡」任务：对 checkin_config.remindTime 落在最近 10 分钟
- * 窗口内、任务进行中、且认领者今天既没打卡也没收到过提醒的，发「打卡提醒」订阅消息。
+ * 窗口内、任务进行中的，给「今天该打卡但还没打」的认领者发「打卡提醒」订阅消息。
  *
  * 设计要点：
  *  - 定时触发器最小粒度 1 分钟，且微信不保证整分准点（可能延迟几十秒），
  *    故用 10 分钟窗口 + notification_records 按天去重：宁可多查，不漏发、不重发；
  *  - 时区：云函数容器是 UTC，remindTime / checkin_date 都是北京时间口径，
  *    与 tasks 云函数的打卡日期算法保持一致（Date.now() + 8h）；
- *  - 订阅消息由微信以「服务通知」下发，小程序关闭也能收到；
- *    前提是该模板还有发送额度（一次授权 = 一条），前端在认领/每次打卡时都会请求授权补充额度。
+ *  - 提醒节奏对齐打卡频率（daily=每1天 / weekly=每7天 / custom=每N天）：
+ *    订阅消息一次授权只能发一条，用户每次打卡时前端会补充一条额度，
+ *    只有提醒消耗 ≤ 打卡补充，额度才能长期自给自足，用户无需专门打开小程序「养」提醒；
+ *  - 已达到总打卡次数要求（requiredCheckins）的认领者不再提醒；
+ *  - 订阅消息由微信以「服务通知」下发，小程序关闭也能收到。
  */
 async function sendCheckinReminders() {
   const beijingNow = new Date(Date.now() + 8 * 3600 * 1000)
@@ -260,40 +285,77 @@ async function sendCheckinReminders() {
       : (task.claimer_id ? [{ user_id: task.claimer_id, name: task.claimer_name || '' }] : [])
     if (!claimers.length) continue
 
-    // 每个任务各查一次：今天已打卡的人、今天已提醒过的人（含发送失败，避免窗口内反复打扰）
-    const [{ data: todayCheckins }, { data: todayReminders }] = await Promise.all([
+    // 打卡节奏：daily=每1天，weekly=每7天，custom=每N天（间隔与前端表单 1~30 天一致）
+    const cfg = task.checkin_config || {}
+    const intervalDays = cfg.frequency === 'weekly' ? 7
+      : cfg.frequency === 'custom' ? Math.min(Math.max(parseInt(cfg.customFrequency, 10) || 1, 1), 30)
+      : 1
+    const requiredCheckins = Math.max(parseInt(cfg.requiredCheckins, 10) || 0, 0) // 0/缺省 = 不限次数
+
+    // 每个任务各查一次：本任务全部打卡记录（算今天是否已打/上次打卡日/累计次数）、
+    // 今天已提醒过的人（含发送失败，避免窗口内反复打扰）
+    const [{ data: allCheckins }, { data: todayReminders }] = await Promise.all([
       db.collection('checkin_records')
-        .where({ task_id: task._id, checkin_date: today })
-        .limit(100)
+        .where({ task_id: task._id })
+        .limit(1000)
         .get(),
       db.collection('notification_records')
         .where({ scene: 'checkin_reminder', task_id: task._id, remind_date: today })
         .limit(100)
         .get()
     ])
-    const checkedInIds = new Set(todayCheckins.map(r => r.user_id))
+    const checkedInTodayIds = new Set()
+    // 累计「已通过」打卡次数（V2.0 起与完成门槛 approved 口径一致：
+    // 被驳回的打卡不计入达标数，用户未真正达标前不应停止提醒）
+    const totalCountMap = new Map()   // user_id -> 累计 approved 打卡次数
+    const lastDateMap = new Map()     // user_id -> 最近一次打卡日期（YYYY-MM-DD 字符串可直接比大小）
+    for (const r of allCheckins) {
+      if (r.checkin_date === today) checkedInTodayIds.add(r.user_id)
+      if (r.status === 'approved') {
+        totalCountMap.set(r.user_id, (totalCountMap.get(r.user_id) || 0) + 1)
+      }
+      const prev = lastDateMap.get(r.user_id)
+      if (!prev || r.checkin_date > prev) lastDateMap.set(r.user_id, r.checkin_date)
+    }
     const remindedIds = new Set(todayReminders.map(r => r.user_id))
 
+    // 两个日期串（YYYY-MM-DD）相差的整天数
+    const daysBetween = (fromDate, toDate) => Math.round((Date.parse(toDate) - Date.parse(fromDate)) / (24 * 3600 * 1000))
+
+    // 今天是否是该认领者的打卡日：间隔 <=1 天则每天都是；否则距上次打卡满 N 天才到期
+    // 从未打卡过的视为立即到期（催首次打卡）
+    const isDueToday = (userId) => {
+      if (intervalDays <= 1) return true
+      const lastDate = lastDateMap.get(userId)
+      if (!lastDate) return true
+      return daysBetween(lastDate, today) >= intervalDays
+    }
+
     // thing14（打卡地点字段）不允许为空，复用打卡方式文案
-    const methodText = { photo: '拍照打卡', location: '定位打卡', note: '文字记录' }[(task.checkin_config || {}).checkinMethod] || '每日打卡'
+    const methodText = { photo: '拍照打卡', location: '定位打卡', note: '文字记录' }[cfg.checkinMethod] || '每日打卡'
 
     for (const claimer of claimers) {
-      if (!claimer.user_id || checkedInIds.has(claimer.user_id) || remindedIds.has(claimer.user_id)) continue
+      if (!claimer.user_id) continue
+      if (checkedInTodayIds.has(claimer.user_id)) continue                    // 今天已打卡
+      if (remindedIds.has(claimer.user_id)) continue                          // 今天已提醒过
+      if (requiredCheckins > 0 && (totalCountMap.get(claimer.user_id) || 0) >= requiredCheckins) continue // 已达总次数
+      if (!isDueToday(claimer.user_id)) continue                              // 还没到下一个打卡日
 
       const recipient = await getUserById(claimer.user_id)
       if (!recipient || !recipient.openid) continue
 
+      const doneCount = totalCountMap.get(claimer.user_id) || 0
       const result = await safeSend({
         scene: 'checkin_reminder',
         taskId: task._id,
         touser: recipient.openid,
-        page: `/pages/task-detail/task-detail?id=${task._id}`,
+        page: `/pkg-task/task-detail/task-detail?id=${task._id}`,
         data: buildTemplateData('checkin_reminder', {
           thing9: (task.title || '打卡任务').slice(0, 20),          // thing 类型最长 20 字符
           thing11: (claimer.name || recipient.nickname || '用户').slice(0, 20),
           time7: `${today} ${nowHHMM}`,
           thing14: methodText,
-          thing5: '今日还未打卡'
+          thing5: requiredCheckins > 0 ? `已通过${doneCount}/${requiredCheckins}次` : `已通过${doneCount}次`
         }),
         userId: claimer.user_id,
         extraRecord: { kind: 'subscribe', remind_date: today }      // remind_date 供按天去重
@@ -317,9 +379,17 @@ async function getUserById(userId) {
   return user
 }
 
-async function checkAlreadySent(taskId, scene) {
+async function checkAlreadySent(taskId, scene, userId) {
+  // 构造查询条件：taskId + scene 为必选，userId 为可选（多人任务场景需按用户独立去重）
+  const where = { task_id: taskId, scene }
+  // —— 修复【截止提醒去重粒度太粗】——
+  // 旧逻辑：仅按 (task_id, scene) 二元组去重，只要任务发过任意一人提醒，
+  //         其他用户都不再发，导致多人任务第 2..N 位永远收不到。
+  // 新逻辑：传入 userId 时追加 user_id 条件，按 (task_id, scene, user_id) 三元组独立去重；
+  //         未传 userId 时保持向后兼容（适用于全局只需要一次的场景，如每日独立打卡提醒已另有去重字段）。
+  if (userId) where.user_id = userId
   const { total } = await db.collection('notification_records')
-    .where({ task_id: taskId, scene })
+    .where(where)
     .count()
   return total > 0
 }
@@ -388,6 +458,10 @@ const MESSAGE_TYPE = {
   task_rejected: { icon: '❌', title: '任务被驳回' },
   task_certified: { icon: '🏆', title: '任务认证通过' },
   task_sub_rejected: { icon: '⚠️', title: '提交被驳回' },
+  task_submitted: { icon: '📤', title: '有新的完成凭证' },
+  milestone_submitted: { icon: '📋', title: '有新的节点凭证' },
+  milestone_approved: { icon: '✅', title: '节点审核通过' },
+  milestone_rejected: { icon: '❌', title: '节点被驳回' },
   checkin_submitted: { icon: '📝', title: '有新的打卡记录' },
   checkin_approved: { icon: '✅', title: '打卡审批通过' },
   checkin_rejected: { icon: '❌', title: '打卡被驳回' },
@@ -398,9 +472,10 @@ const MESSAGE_TYPE = {
  * 发送应用内消息（供其他云函数调用）
  * 1. 写消息中心记录（必做）
  * 2. 若配置了订阅消息模板，顺带发微信服务通知（尽力而为）
+ *    —— skipSubscribe=true 时跳过第 2 步：调用方已自行发订阅消息时避免双发
  */
 async function notify(event) {
-  const { type, userId, taskId, content, extra = {} } = event
+  const { type, userId, taskId, content, extra = {}, skipSubscribe = false } = event
 
   if (!MESSAGE_TYPE[type]) {
     return { code: -1, message: `未知消息类型: ${type}` }
@@ -431,8 +506,10 @@ async function notify(event) {
 
   const { _id } = await db.collection('notification_records').add({ data: record })
 
-  // 尝试发订阅消息（模板未配置则静默跳过）
-  trySendSubscribe(type, recipient, taskId, extra)
+  // 尝试发订阅消息（模板未配置则静默跳过；调用方要求时整体跳过，避免双发）
+  if (!skipSubscribe) {
+    trySendSubscribe(type, recipient, taskId, extra)
+  }
 
   return { code: 0, message: '消息已送达', data: { messageId: _id } }
 }
@@ -443,6 +520,11 @@ function trySendSubscribe(type, recipient, taskId, extra) {
   const sceneMap = {
     task_approved: 'achievement',       // 用成就模板：成就名称/时间/奖励
     task_rejected: 'task_rejected',     // 任务名称/驳回原因/驳回时间（待申请模板）
+    task_sub_rejected: 'task_rejected', // 提交驳回复用任务驳回模板
+    task_submitted: 'task_submitted',   // 有新的完成凭证（复用提交模板）
+    milestone_submitted: 'task_submitted', // 节点凭证复用提交模板
+    milestone_approved: 'checkin_submitted', // 复用打卡模板（暂无独立节点通过模板）
+    milestone_rejected: 'checkin_rejected',  // 节点驳回复用打卡驳回模板
     checkin_submitted: 'checkin_submitted', // 打卡名称/打卡人/时间/地点/进度
     checkin_approved: 'checkin_submitted', // 复用打卡模板（暂无独立审批通过模板）
     checkin_rejected: 'checkin_rejected'   // 打卡名称/驳回原因/驳回时间（待申请模板）
@@ -481,6 +563,12 @@ function trySendSubscribe(type, recipient, taskId, extra) {
       phrase4: '已驳回',
       time5: now,
       thing9: (extra.comment || '打卡内容不符合要求').slice(0, 20)
+    },
+    // ── 完成凭证/节点凭证提交（任务提交模板：thing1=任务名, name2=提交人, time3=时间）──
+    task_submitted: {
+      thing1: (extra.taskTitle || '任务').slice(0, 20),
+      name2: (extra.userName || '用户').slice(0, 20),
+      time3: now
     }
   }
 
@@ -488,7 +576,7 @@ function trySendSubscribe(type, recipient, taskId, extra) {
     scene,
     taskId,
     touser: recipient.openid,
-    page: taskId ? `/pages/task-detail/task-detail?id=${taskId}` : '',
+    page: taskId ? `/pkg-task/task-detail/task-detail?id=${taskId}` : '',
     data: buildTemplateData(scene, dataMap[scene] || {}),
     userId: recipient._id
   }).catch(err => console.error('[trySendSubscribe] error:', err))

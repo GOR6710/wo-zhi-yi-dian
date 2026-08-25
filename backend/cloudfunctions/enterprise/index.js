@@ -38,6 +38,47 @@ const PUBLIC_ACTIONS = ['login']
 const MAX_LOGIN_FAILS = 5
 const LOCK_DURATION_MS = 15 * 60 * 1000
 
+// V1.1 任务5：单个任务认领上限硬顶，防止误填导致名额失控
+const MAX_CLAIMANTS_LIMIT = 50
+
+/**
+ * 读取任务的认领上限（历史数据无该字段时按单人任务处理）
+ * @param {object} task 任务原始数据库对象
+ * @returns {number} >=1 的整数，单人任务返回 1
+ */
+function getMaxClaimants(task) {
+  // 解析 max_claimants 字段为整数
+  const n = parseInt(task && task.max_claimants)
+  // 解析失败或小于1 则降级为单人任务
+  if (isNaN(n) || n < 1) return 1
+  // 不超过系统硬顶上限
+  return Math.min(n, MAX_CLAIMANTS_LIMIT)
+}
+
+/**
+ * 归一化任务的认领者列表
+ * 兼容历史数据：老任务只有 claimer_id，没有 claimers 数组 → 用 claimer_id 合成一条
+ * @param {object} task 任务原始数据库对象
+ * @returns {Array<{user_id:string, name:string, avatar:string, claimed_at:Date|string|null}>}
+ */
+function normalizeClaimers(task) {
+  // 新格式：claimers 数组有数据则直接使用
+  if (Array.isArray(task.claimers) && task.claimers.length > 0) {
+    return task.claimers
+  }
+  // 老格式：仅有 claimer_id（单人任务），合成一条认领记录
+  if (task.claimer_id) {
+    return [{
+      user_id: task.claimer_id,
+      name: task.claimer_name || '',
+      avatar: task.claimer_avatar || '',
+      claimed_at: task.claimed_at || null
+    }]
+  }
+  // 无任何认领记录返回空数组
+  return []
+}
+
 // ============================================================
 // 入口
 // ============================================================
@@ -650,6 +691,14 @@ function toISO (v) {
 }
 
 function formatEntTask (task) {
+  // V1.1 任务5：派生认领名额相关字段（与小程序端 formatTask 输出保持一致）
+  const maxClaimants = getMaxClaimants(task)               // 认领上限，1=单人任务
+  const claimerList = normalizeClaimers(task)              // 归一化后的认领者列表
+  // 已认领人数：优先用 claimed_count 字段，老数据无则用 claimerList 长度兜底
+  const claimedCount = typeof task.claimed_count === 'number'
+    ? task.claimed_count
+    : claimerList.length
+
   return {
     id: task._id,
     title: task.title,
@@ -667,7 +716,20 @@ function formatEntTask (task) {
     claimerId: task.claimer_id || '',
     claimerName: task.claimer_name || '',
     createdAt: toISO(task.created_at),
-    completedAt: toISO(task.completed_at)
+    completedAt: toISO(task.completed_at),
+    // V1.1 任务5：多人认领协作字段
+    maxClaimants,                                          // 认领人数上限
+    isMultiClaim: maxClaimants > 1,                        // 是否为多人协作任务
+    claimedCount,                                          // 已认领人数
+    remainingSlots: Math.max(0, maxClaimants - claimedCount), // 剩余可认领名额
+    isFull: claimedCount >= maxClaimants,                  // 是否满员（满员后不可再认领）
+    // 认领者列表（用于头像组渲染），统一序列化为 ISO 时间字符串
+    claimers: claimerList.map(c => ({
+      userId: c.user_id,
+      name: c.name || '',
+      avatar: c.avatar || '',
+      claimedAt: toISO(c.claimed_at)
+    }))
   }
 }
 

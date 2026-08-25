@@ -68,32 +68,79 @@ function ymdBJ(date) {
 
 async function collectWeekDim(user, weekStart, weekEnd) {
   const uid = user._id
+  // 本周起止日期字符串（东八区口径，与 sign_in_records.sign_in_date 字段完全一致）
   const startStr = ymdBJ(weekStart)
   const endStr = ymdBJ(new Date(weekEnd.getTime() - 1))
-  const [signRes, taskRes, shareRes, chalRes] = await Promise.all([
-    db.collection('sign_in_records').where({
-      user_id: uid,
-      sign_in_date: _.gte(startStr).and(_.lte(endStr))
-    }).count(),
+  // —— 修复【High·值分「持续性」维度口径偏差】——
+  // 旧逻辑：streak = user.consecutive_days（历史总连续天数，可能几十上百天），
+  //         与文档 §2.3 要求的「本周连续天数 × 3」完全不符，
+  //         导致本周断签的用户因前几周历史连续值高而持续性得分异常偏高。
+  // 新逻辑：
+  //   1. 查询「本周实际签到的日期集合」（从 sign_in_records 拿所有本周的签到日）；
+  //   2. 从「本周第一天（周一）」开始逐日往后判断是否签，取最长「连续前缀」作为本周连续天数；
+  //   3. signins 维度 = 本周签到总次数（与文档 §2.3 完成任务数口径一致，上限 20 次×5分 = 100），
+  //      streak 维度  = 本周连续天数（下方 calcWeeklyZhiScore 会再 × 3，上限 33 天≈100，
+  //                      一周最多 7 天，所以本周内的合理得分就是 7×3=21 分，完全符合周维度语义）。
+  // 复用一次 sign_in_records 查询同时拿到「签到日期列表」，避免 DB 二次查询。
+  const [signListRes, taskRes, shareRes, chalRes] = await Promise.all([
+    // 查询本周所有签到记录（只取 sign_in_date 字段，减少传输量）
+    db.collection('sign_in_records')
+      .where({
+        user_id: uid,
+        sign_in_date: _.gte(startStr).and(_.lte(endStr))
+      })
+      .field({ sign_in_date: true })
+      .limit(100)
+      .get(),
+    // 本周认证通过的成就数 = 本周完成任务数
     db.collection('achievements').where({
       user_id: uid,
       certified_at: _.gte(weekStart).and(_.lte(weekEnd))
     }).count(),
+    // 本周公开到值圈的笔记 = 分享行为
     db.collection('notes').where({
       user_id: uid,
       created_at: _.gte(weekStart).and(_.lte(weekEnd)),
-      visibility: 'org'   // 公开到值圈 = 分享行为
+      visibility: 'org'
     }).count(),
+    // 本周 PVP 挑战记录数
     db.collection('pvp_records').where({
       user_id: uid,
       created_at: _.gte(weekStart).and(_.lte(weekEnd))
     }).count()
   ])
+
+  // ===== 本周连续天数（streak）计算：从周一到周日逐天判断，取连续前缀 =====
+  // 1. 把本周签到的 sign_in_date 收集到 Set 中（O(1) 判重）
+  const signedSet = new Set(
+    (signListRes.data || []).map(r => r.sign_in_date).filter(Boolean)
+  )
+  // 2. 生成本周 7 天的日期字符串（weekStart 是周一 00:00 CST）
+  const WEEK_DAYS = 7
+  let weekStreak = 0
+  for (let i = 0; i < WEEK_DAYS; i++) {
+    // 逐天加 i 天，得到本周第 i 天的日期（东八区字符串）
+    const dayDate = new Date(weekStart.getTime() + i * 24 * 3600 * 1000)
+    const dayStr = ymdBJ(dayDate)
+    // Set 中存在 = 当天已签
+    if (signedSet.has(dayStr)) {
+      weekStreak++
+    } else {
+      // 遇到第一个未签到的日期即中断（取「连续前缀」，与文档 §2.3「本周连续」语义一致）
+      break
+    }
+  }
+
   return {
-    signins: signRes.total || 0,
-    streak: Number(user.consecutive_days) || 0,
+    // 本周签到总次数（= Set 大小，防止同一天重复写多条记录导致计数虚高）
+    signins: signedSet.size || 0,
+    // 本周连续签到天数（从周一开始的最长连续前缀，范围 0~7）
+    streak: weekStreak,
+    // 本周完成任务数（= 本周认证通过的 achievements 数）
     tasks: taskRes.total || 0,
+    // 本周分享笔记数（公开到值圈）
     shares: shareRes.total || 0,
+    // 本周挑战创新数（PVP 记录）
     challenges: chalRes.total || 0
   }
 }

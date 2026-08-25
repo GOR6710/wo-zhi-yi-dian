@@ -371,13 +371,22 @@ async function signIn(user) {
   })
 
   // 步骤 3：写入积分流水（point_transactions），保证积分余额变动可追溯
+  // —— 修复【High·积分流水与实际入账不一致】——
+  // 旧逻辑：amount = rewards.points（applyPointsCap 折算前的原始奖励），
+  //         当用户余额超企业 8000 上限时，钱包实际增加 creditedPts，流水却记录 rewards.points，
+  //         导致「流水求和 ≠ 余额」，对账与审计出现永久性差异。
+  // 新逻辑：amount = creditedPts（applyPointsCap 折算后的实际入账值），
+  //         在 description 中同时记录原值与折算值，便于审计时了解折算情况。
   await db.collection('point_transactions').add({
     data: {
-      user_id: user._id,
-      type: 'sign_in',
-      amount: rewards.points,
-      description: `每日签到奖励（连续${consecutiveDays}天）`,
-      created_at: db.serverDate()
+      user_id: user._id,                      // 签到用户 ID（与 users._id 对应）
+      type: 'sign_in',                        // 交易类型：签到入账
+      amount: creditedPts,                    // 实际入账积分（已按 8000 上限折算）
+      // 描述中附加原值与折算说明：若原值与实际值不同说明触发了上限折半，否则正常签到
+      description: (creditedPts === rewards.points)
+        ? `每日签到奖励（连续${consecutiveDays}天）：+${creditedPts} 积分`
+        : `每日签到奖励（连续${consecutiveDays}天）：原+${rewards.points}，实际入账+${creditedPts}（触发企业积分上限折半）`,
+      created_at: db.serverDate()             // 交易创建时间（服务器时间，用于排序与过期判定）
     }
   })
 

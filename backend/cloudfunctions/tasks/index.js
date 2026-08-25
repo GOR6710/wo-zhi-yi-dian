@@ -3,6 +3,7 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
 const growth = require('./growth-rules') // 成长值计算规则（可配置，见 growth-rules.js）
+const { computeCompletion, isMilestoneReviewer } = require('./completion') // 三段叠加完成条件判定引擎（与 achievements/completion.js 保持同步）
 const https = require('https') // 腾讯地图逆地址解析（可选，依赖 QQMAP_KEY 环境变量，无 key 时自动跳过）
 
 /**
@@ -229,6 +230,45 @@ function sanitizeMaxClaimants(raw) {
   return { ok: true, value: n }
 }
 
+/**
+ * 规整 taskType / checkinConfig（create / update / resubmit 三处共用）
+ * - taskType 仅接受 normal / checkin，缺省或非法按 normal 计
+ * - normal → checkinConfig 一律落 null（无视入参，杜绝脏配置）
+ * - checkin → checkinConfig 逐字段规整（缺省值与前端 task-create 默认值对齐）
+ * @returns {{ ok: boolean, taskType?: string, checkinConfig?: object|null, message?: string }}
+ */
+function sanitizeTaskTypeAndCheckin(taskType, checkinConfig) {
+  const type = taskType === 'checkin' ? 'checkin' : 'normal'
+  if (type === 'normal') {
+    return { ok: true, taskType: type, checkinConfig: null }
+  }
+  const cfg = (checkinConfig && typeof checkinConfig === 'object') ? checkinConfig : {}
+  // 打卡方式：支持单一 checkinMethod（旧）与组合 checkinMethods（新，可多选）
+  const VALID_METHODS = ['photo', 'location', 'note']
+  let checkinMethods = Array.isArray(cfg.checkinMethods)
+    ? cfg.checkinMethods.filter(m => VALID_METHODS.includes(m))
+    : []
+  if (checkinMethods.length === 0) {
+    const single = VALID_METHODS.includes(cfg.checkinMethod) ? cfg.checkinMethod : 'photo'
+    checkinMethods = [single]
+  }
+  // checkinMethod 保留为首个方式（旧客户端/旧展示逻辑的兼容字段）
+  const checkinMethod = checkinMethods[0]
+  const frequency = ['daily', 'weekly', 'custom'].includes(cfg.frequency) ? cfg.frequency : 'daily'
+  let customFrequency = parseInt(cfg.customFrequency)
+  if (isNaN(customFrequency) || customFrequency < 1) customFrequency = 1
+  if (customFrequency > 30) customFrequency = 30
+  const remindTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(cfg.remindTime || '') ? cfg.remindTime : '09:00'
+  let requiredCheckins = parseInt(cfg.requiredCheckins)
+  if (isNaN(requiredCheckins) || requiredCheckins < 1) requiredCheckins = 1
+  if (requiredCheckins > 365) requiredCheckins = 365
+  return {
+    ok: true,
+    taskType: type,
+    checkinConfig: { frequency, checkinMethod, checkinMethods, customFrequency, remindTime, requiredCheckins }
+  }
+}
+
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
   const openid = OPENID || event.openid || ''
@@ -285,6 +325,17 @@ exports.main = async (event, context) => {
         return await approveCheckinRecord(user, event)
       case 'rejectCheckin':
         return await rejectCheckinRecord(user, event)
+      // 里程碑节点凭证 + 完成条件进度（三段叠加完成条件）
+      case 'submitMilestone':
+        return await submitMilestone(user, event)
+      case 'approveMilestone':
+        return await approveMilestone(user, event)
+      case 'rejectMilestone':
+        return await rejectMilestone(user, event)
+      case 'listMilestoneSubmissions':
+        return await listMilestoneSubmissions(user, event)
+      case 'getMyProgress':
+        return await getMyProgress(user, event)
       default:
         return { code: -1, message: `未知 action: ${action}` }
     }
@@ -308,7 +359,7 @@ async function getUserByOpenid(openid) {
 async function createTask(user, event) {
   const isApprover = ['leader', 'admin'].includes(user.role)
 
-  const { title, description, requirement, starLevel, stars, difficulty, category, rewardAmount, rewardPoints, rewardExp, bountyBonusPercent, publisherDept, milestones, deadline, pointsReward, taskType, checkinConfig, maxClaimants } = event
+  const { title, description, requirement, starLevel, stars, difficulty, category, rewardAmount, rewardPoints, rewardExp, bountyBonusPercent, publisherDept, milestones, deadline, pointsReward, taskType, checkinConfig, maxClaimants, completionPolicy } = event
 
   // 参数校验
   if (!title || !title.trim()) {
@@ -346,8 +397,8 @@ async function createTask(user, event) {
     }
   }
 
-  // V1.2 Dashboard 可创建任务配额：员工每周最多创建 5 个任务（leader 不限）
-  if (user.role !== 'leader') {
+  // V1.2 Dashboard 可创建任务配额：员工每周最多创建 10 个任务（leader/admin 不限）
+  if (!['leader', 'admin'].includes(user.role)) {
     const weekRange = getWeekRangeCST()
     const { total: createdThisWeek } = await db.collection('tasks')
       .where({
@@ -355,12 +406,18 @@ async function createTask(user, event) {
         created_at: _.gte(weekRange.start).and(_.lt(weekRange.end))
       })
       .count()
-    if (createdThisWeek >= 5) {
-      return { code: -1, message: '本周可创建任务已达上限（5 个），请下周再来' }
+    if (createdThisWeek >= 10) {
+      return { code: -1, message: '本周可创建任务已达上限（10 个），请下周再来' }
     }
   }
 
   const approvalStatus = isApprover ? 'approved' : 'pending'
+
+  // 任务类型 + 打卡配置统一规整（normal 落 null；checkin 逐字段规整，缺省值齐全）
+  const typeCheck = sanitizeTaskTypeAndCheckin(taskType, checkinConfig)
+  if (!typeCheck.ok) {
+    return { code: -1, message: typeCheck.message }
+  }
 
   // 悬赏「积分兑换提升」：发布时即扣减发布者积分（成本表见 BOUNTY_REDEEM_COST）
   const bountyCost = BOUNTY_REDEEM_COST[Number(bountyBonusPercent)] || 0
@@ -375,8 +432,12 @@ async function createTask(user, event) {
     star_level: star,
     difficulty: parseInt(difficulty) || 1,
     category: (category || 'basic').trim(),
-    task_type: taskType || 'normal', // 任务类型
-    checkin_config: checkinConfig || null, // 时间打卡配置
+    task_type: typeCheck.taskType, // 任务类型（normal | checkin，已规整）
+    checkin_config: typeCheck.checkinConfig, // 时间打卡配置（normal 恒为 null）
+    completion_policy: {
+      mode: (completionPolicy && completionPolicy.mode) || 'manual', // manual | auto-single | auto-all
+      conditions: Array.isArray(completionPolicy && completionPolicy.conditions) ? completionPolicy.conditions : []
+    },
     reward_amount: Number(rewardAmount) || 0,
     reward_points: Number(rewardPoints) || reward,
     // 校验并规整奖励成长值：未填按星级默认，超限封顶，杜绝 3100 类脏数据
@@ -826,6 +887,35 @@ async function submitTask(user, event) {
     return { code: -1, message: '任务当前状态不可提交' }
   }
 
+  // 三段叠加完成条件门槛（V2.0）：打卡达标 + 里程碑全过 才允许提交最终凭证；
+  // 无打卡/无里程碑的 normal 任务两条件恒满足，行为与旧版完全一致
+  const completion = await computeCompletion(db, task, user._id)
+  if (!completion.checkinMet) {
+    return {
+      code: -1,
+      message: `打卡次数未达标（已通过 ${completion.checkinApprovedCount}/${completion.checkinRequired} 次），暂不能提交最终凭证`
+    }
+  }
+  if (!completion.milestonesMet) {
+    const pendingNames = completion.milestones
+      .filter(m => m.status !== 'approved')
+      .map(m => m.title)
+      .slice(0, 3)
+      .join('、')
+    return {
+      code: -1,
+      message: `请先完成并通过全部里程碑节点（未完成：${pendingNames}）`
+    }
+  }
+  if (completion.finalProofMet) {
+    return {
+      code: -1,
+      message: completion.finalStatus === 'pending'
+        ? '已有待认证的最终凭证，请耐心等待审核'
+        : '你的最终凭证已认证通过，无需重复提交'
+    }
+  }
+
   // 计算本次是第几次提交
   const { total: existingCount } = await db.collection('task_submissions')
     .where({ task_id: taskId })
@@ -870,6 +960,10 @@ async function submitTask(user, event) {
     name2: user.nickname || '员工',
     time3: formatTime(new Date())
   })
+  // 应用内消息（消息中心）：发布者收到「有新的完成凭证」
+  notifyAsync('task_submitted', task, task.publisher_id,
+    `${user.nickname || '员工'}提交了「${task.title}」的完成凭证，待认证`,
+    { userName: user.nickname || '员工' })
 
   // V0.0.3: 给认领者加经验值（任务提交，规则见 growth-rules.js）
   addExpAsync(user._id, growth.TASK_SUBMIT_EXP, 'task_submit', `提交任务「${task.title}」凭证`)
@@ -905,7 +999,11 @@ async function listPendingTasks(user, event) {
 // ========== 编辑任务（仅 open 状态）==========
 
 async function updateTask(user, event) {
-  const { taskId, title, description, requirement, starLevel, deadline, pointsReward, maxClaimants } = event
+  const {
+    taskId, title, description, requirement, starLevel, deadline, pointsReward, maxClaimants,
+    // 以下字段由前端编辑模式一并提交（仅 open 状态可改，函数开头已拦截非 open）
+    category, taskType, checkinConfig, difficulty, rewardExp, rewardAmount, rewardPoints, bountyBonusPercent, milestones
+  } = event
   if (!taskId) {
     return { code: -1, message: '缺少 taskId' }
   }
@@ -917,14 +1015,18 @@ async function updateTask(user, event) {
     return { code: -1, message: '任务不存在' }
   }
 
-  // 员工只能编辑自己发布的任务，管理者（leader/admin）可以编辑任意任务
-  const isApprover = ['leader', 'admin'].includes(user.role)
-  if (!isApprover && task.publisher_id !== user._id) {
+  // 仅发布者本人可编辑（leader/admin 也不能改他人任务，管理侧请用撤销）
+  if (task.publisher_id !== user._id) {
     return { code: -1, message: '只能编辑自己发布的任务' }
   }
 
   if (task.status !== TASK_STATUS.OPEN) {
     return { code: -1, message: '只有未认领的任务可以编辑' }
+  }
+
+  // 多人任务被认领后 status 仍是 open，必须按认领记录拦截「已有人认领」
+  if (normalizeClaimers(task).length > 0) {
+    return { code: -1, message: '任务已有人认领，不能再编辑' }
   }
 
   const updateData = {}
@@ -938,6 +1040,29 @@ async function updateTask(user, event) {
     }
     updateData.star_level = star
   }
+  // ===== 编辑模式可改字段（对齐发布表单，仅 open 状态允许）=====
+  if (category !== undefined) updateData.category = (category || 'basic').trim()
+  // 任务类型 + 打卡配置统一规整（与 createTask 同一函数；未传 taskType 时以库存类型为基准）
+  if (taskType !== undefined || checkinConfig !== undefined) {
+    const typeCheck = sanitizeTaskTypeAndCheckin(
+      taskType !== undefined ? taskType : task.task_type,
+      checkinConfig
+    )
+    if (!typeCheck.ok) {
+      return { code: -1, message: typeCheck.message }
+    }
+    updateData.task_type = typeCheck.taskType
+    updateData.checkin_config = typeCheck.checkinConfig
+  }
+  if (difficulty !== undefined) updateData.difficulty = parseInt(difficulty) || 1
+  if (rewardExp !== undefined) {
+    const baseStar = (starLevel !== undefined) ? parseInt(starLevel) : (task.star_level || 1)
+    updateData.reward_exp = growth.sanitizeRewardExp(rewardExp, baseStar)
+  }
+  if (rewardAmount !== undefined) updateData.reward_amount = Number(rewardAmount) || 0
+  if (rewardPoints !== undefined) updateData.reward_points = Number(rewardPoints) || 0
+  if (bountyBonusPercent !== undefined) updateData.bounty_bonus_percent = Number(bountyBonusPercent) || 0
+  if (milestones !== undefined) updateData.milestones = Array.isArray(milestones) ? milestones : []
   if (deadline !== undefined) updateData.deadline = deadline ? new Date(deadline) : null
   if (pointsReward !== undefined) {
     const reward = parseInt(pointsReward)
@@ -986,7 +1111,8 @@ async function updateTask(user, event) {
  * - 成功后 approval_status 重置为 pending，等待企业端再次审批
  */
 async function resubmitTask(user, event) {
-  const { taskId, title, description, requirement, starLevel, deadline, category, rewardAmount, rewardPoints, rewardExp, difficulty, milestones } = event
+  // 从 event 中解构所需字段，新增 maxClaimants 支持（V1.1 任务5：认领人数上限）
+  const { taskId, title, description, requirement, starLevel, deadline, category, rewardAmount, rewardPoints, rewardExp, difficulty, milestones, maxClaimants, taskType, checkinConfig } = event
   if (!taskId) {
     return { code: -1, message: '缺少 taskId' }
   }
@@ -1035,6 +1161,34 @@ async function resubmitTask(user, event) {
   }
   if (difficulty !== undefined) updateData.difficulty = parseInt(difficulty) || 1
   if (milestones !== undefined) updateData.milestones = Array.isArray(milestones) ? milestones : []
+  // 任务类型 + 打卡配置统一规整（与 createTask 同一函数；未传 taskType 时以库存类型为基准）
+  if (taskType !== undefined || checkinConfig !== undefined) {
+    const typeCheck = sanitizeTaskTypeAndCheckin(
+      taskType !== undefined ? taskType : task.task_type,
+      checkinConfig
+    )
+    if (!typeCheck.ok) {
+      return { code: -1, message: typeCheck.message }
+    }
+    updateData.task_type = typeCheck.taskType
+    updateData.checkin_config = typeCheck.checkinConfig
+  }
+  // ========== V1.1 任务5：重新提交审批时也允许修改认领人数 ==========
+  // 规则与 updateTask 完全一致：必须在合法范围内，且不得小于当前已认领人数
+  if (maxClaimants !== undefined) {
+    const check = sanitizeMaxClaimants(maxClaimants)
+    if (!check.ok) {
+      return { code: -1, message: check.message }
+    }
+    const alreadyClaimed = normalizeClaimers(task).length
+    if (check.value < alreadyClaimed) {
+      return { code: -1, message: `已有 ${alreadyClaimed} 人认领，名额不能小于该人数` }
+    }
+    updateData.max_claimants = check.value
+    // 老任务可能没有 claimers/claimed_count，改成多人任务时一并补齐，避免后续认领闸门失效
+    updateData.claimers = normalizeClaimers(task)
+    updateData.claimed_count = alreadyClaimed
+  }
 
   // 重置审批状态，重新进入待审批
   updateData.approval_status = 'pending'
@@ -1447,15 +1601,18 @@ async function createCheckinRecord(user, event) {
   // 创建打卡记录时也记录总体积（配额监控用
   const recordAttachSize = attach.totalSize
 
-  // 按任务配置的打卡方式做服务端校验
-  const checkinMethod = (task.checkin_config || {}).checkinMethod || 'photo'
-  if (checkinMethod === 'photo' && imgList.length === 0) {
+  // 按任务配置的打卡方式做服务端校验（V2.0 支持组合打卡：checkinMethods 多选时每种方式都需对应凭证）
+  const cfgMethods = (task.checkin_config || {}).checkinMethods
+  const checkinMethods = Array.isArray(cfgMethods) && cfgMethods.length > 0
+    ? cfgMethods
+    : [(task.checkin_config || {}).checkinMethod || 'photo']
+  if (checkinMethods.includes('photo') && imgList.length === 0) {
     return { code: -1, message: '请上传打卡照片' }
   }
-  if (checkinMethod === 'location' && !locationData) {
+  if (checkinMethods.includes('location') && !locationData) {
     return { code: -1, message: '请获取打卡位置' }
   }
-  if (checkinMethod === 'note' && !contentText && fileList.length === 0) {
+  if (checkinMethods.includes('note') && !contentText && fileList.length === 0) {
     return { code: -1, message: '请填写打卡内容或上传文件' }
   }
 
@@ -1503,6 +1660,10 @@ async function createCheckinRecord(user, event) {
     name2: user.nickname || '用户',
     time3: formatTime(new Date())
   })
+  // 应用内消息（消息中心）：发布者收到「有新的打卡记录」
+  notifyAsync('checkin_submitted', task, task.publisher_id,
+    `${user.nickname || '用户'}在「${task.title}」打卡，待审核`,
+    { userName: user.nickname || '用户', checkinMethod: checkinMethods.join('+') })
 
   return {
     code: 0,
@@ -1581,6 +1742,24 @@ async function approveCheckinRecord(user, event) {
     time2: formatTime(new Date()),
     thing3: comment || '打卡内容符合要求'
   })
+  // 应用内消息（消息中心）：打卡人收到「打卡审批通过」
+  notifyAsync('checkin_approved', task, record.user_id,
+    `你在「${task.title}」的打卡已通过审核${comment ? `：${comment}` : ''}`,
+    { userName: record.user_name || '用户', comment: comment || '' })
+
+  // 三段叠加完成条件联动：approved 打卡数恰好达到 requiredCheckins 时，
+  // 增发「打卡已达标，可提交最终凭证」通知（仅踩线一次，避免每次审批都骚扰）
+  const requiredCheckins = parseInt((task.checkin_config || {}).requiredCheckins) || 1
+  const { total: approvedCount } = await db.collection('checkin_records')
+    .where({ task_id: record.task_id, user_id: record.user_id, status: 'approved' })
+    .count()
+  if (approvedCount === requiredCheckins) {
+    sendNotificationAsync('checkin_approved', task, record.user_id, {
+      thing1: task.title,
+      time2: formatTime(new Date()),
+      thing3: `打卡已达标 ${approvedCount}/${requiredCheckins}，可提交最终凭证`
+    })
+  }
 
   return {
     code: 0,
@@ -1624,11 +1803,337 @@ async function rejectCheckinRecord(user, event) {
     time2: formatTime(new Date()),
     thing3: comment || '打卡内容不符合要求'
   })
+  // 应用内消息（消息中心）：打卡人收到「打卡被驳回」（含驳回原因）
+  notifyAsync('checkin_rejected', task, record.user_id,
+    `你在「${task.title}」的打卡被驳回${comment ? `：${comment}` : ''}`,
+    { userName: record.user_name || '用户', comment: comment || '' })
 
   return {
     code: 0,
     message: '已驳回',
     data: { status: 'rejected' }
+  }
+}
+
+// ========== 格式化里程碑节点凭证 ==========
+function formatMilestoneSubmission(record) {
+  return {
+    id: record._id,
+    taskId: record.task_id,
+    taskTitle: record.task_title,
+    userId: record.user_id,
+    userName: record.user_name,
+    userAvatar: record.user_avatar,
+    milestoneOrder: record.milestone_order,
+    milestoneTitle: record.milestone_title || '',
+    content: record.content,
+    images: record.images || [],
+    files: record.files || [],
+    status: record.status || 'pending',
+    reviewComment: record.review_comment || '',
+    reviewedAt: record.reviewed_at || null,
+    reviewedBy: record.reviewed_by_name || '',
+    sequence: record.sequence || 1,
+    createdAt: record.created_at
+  }
+}
+
+// ========== 提交里程碑节点凭证（三段叠加完成条件 · 第②段） ==========
+async function submitMilestone(user, event) {
+  const { taskId, milestoneOrder, content, images, files } = event
+  if (!taskId) {
+    return { code: -1, message: '缺少 taskId' }
+  }
+  if (!content || !content.trim()) {
+    return { code: -1, message: '节点说明不能为空' }
+  }
+
+  // 附件校验与 submitTask 同口径（图 3 + 文 2 / 25MB，凭证必传）
+  const attach = await validateAttachments({
+    images: images || [],
+    files: files || [],
+    opts: { maxImages: 3, maxFiles: 2, totalSizeLimit: 25 * 1024 * 1024 }
+  })
+  if (!attach.ok) {
+    return { code: -1, message: attach.errors.join('；') }
+  }
+  if (attach.cleaned.images.length + attach.cleaned.files.length === 0) {
+    return { code: -1, message: '请至少上传一份节点凭证（图片或文档）' }
+  }
+
+  const { data: task } = await db.collection('tasks').doc(taskId).get().catch(() => ({ data: null }))
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+  if (!isTaskClaimer(task, user._id)) {
+    return { code: -1, message: '只能提交自己认领的任务' }
+  }
+
+  // 状态闸门与 submitTask 同口径；放行 pending 是为了让存量「已提交最终凭证」的老任务可补交节点凭证
+  const submittableStatus = getMaxClaimants(task) > 1
+    ? [TASK_STATUS.OPEN, TASK_STATUS.IN_PROGRESS, TASK_STATUS.PENDING]
+    : [TASK_STATUS.IN_PROGRESS, TASK_STATUS.PENDING]
+  if (!submittableStatus.includes(task.status)) {
+    return { code: -1, message: '任务当前状态不可提交节点凭证' }
+  }
+
+  const order = parseInt(milestoneOrder)
+  const milestoneDefs = Array.isArray(task.milestones) ? task.milestones : []
+  const milestone = milestoneDefs.find(m => m.order === order)
+  if (!milestone) {
+    return { code: -1, message: '里程碑节点不存在' }
+  }
+
+  // 并发闸门：该节点最新一条为 pending / approved 时禁止重复提交（rejected 可重提）
+  const { data: history } = await db.collection('milestone_submissions')
+    .where({ task_id: taskId, user_id: user._id, milestone_order: order })
+    .orderBy('created_at', 'desc')
+    .limit(1)
+    .get()
+  const latest = history[0]
+  if (latest && latest.status === 'pending') {
+    return { code: -1, message: '该节点正在审核中，请勿重复提交' }
+  }
+  if (latest && latest.status === 'approved') {
+    return { code: -1, message: '该节点已审核通过' }
+  }
+
+  const { total: submitCount } = await db.collection('milestone_submissions')
+    .where({ task_id: taskId, user_id: user._id, milestone_order: order })
+    .count()
+
+  const recordData = {
+    task_id: taskId,
+    task_title: task.title,
+    user_id: user._id,
+    user_name: user.nickname || '用户',
+    user_avatar: user.avatar || '',
+    milestone_order: order,
+    milestone_title: milestone.title || '', // 冗余快照：任务后续改标题不影响历史展示
+    content: content.trim(),
+    images: attach.cleaned.images,
+    files: attach.cleaned.files,
+    total_attachment_size: attach.totalSize,
+    status: 'pending',
+    review_comment: '',
+    reviewed_at: null,
+    reviewed_by: '',
+    reviewed_by_name: '',
+    sequence: (submitCount || 0) + 1,
+    created_at: db.serverDate(),
+    updated_at: db.serverDate()
+  }
+  const { _id: submissionId } = await db.collection('milestone_submissions').add({ data: recordData })
+
+  // 通知发布者（复用 task_submitted 模板场景，避免新增订阅模板）
+  sendNotificationAsync('task_submitted', task, task.publisher_id, {
+    thing1: task.title,
+    name2: user.nickname || '用户',
+    time3: formatTime(new Date())
+  })
+  // 应用内消息（消息中心）：发布者收到「有新的节点凭证」
+  notifyAsync('milestone_submitted', task, task.publisher_id,
+    `${user.nickname || '用户'}提交了「${task.title}」节点 ${order}（${milestone.title}）的凭证，待审核`,
+    { userName: user.nickname || '用户' })
+
+  return {
+    code: 0,
+    message: '节点凭证已提交，等待审核',
+    data: { submissionId, sequence: recordData.sequence }
+  }
+}
+
+// ========== 审批通过里程碑节点凭证 ==========
+async function approveMilestone(user, event) {
+  const { submissionId, comment } = event
+
+  const { data: record } = await db.collection('milestone_submissions').doc(submissionId).get().catch(() => ({ data: null }))
+  if (!record) {
+    return { code: -1, message: '节点凭证不存在' }
+  }
+  const { data: task } = await db.collection('tasks').doc(record.task_id).get().catch(() => ({ data: null }))
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+  // 与 approveCheckinRecord 同口径：任务发布者 或 leader/admin
+  if (!isMilestoneReviewer(user, task)) {
+    return { code: -1, message: '无权审核该节点凭证' }
+  }
+  if (record.status !== 'pending') {
+    return { code: -1, message: '该记录已审核' }
+  }
+
+  await db.collection('milestone_submissions').doc(submissionId).update({
+    data: {
+      status: 'approved',
+      review_comment: comment || '',
+      reviewed_at: db.serverDate(),
+      reviewed_by: user._id,
+      reviewed_by_name: user.nickname || '审批者',
+      updated_at: db.serverDate()
+    }
+  })
+
+  sendNotificationAsync('checkin_approved', task, record.user_id, {
+    thing1: task.title,
+    time2: formatTime(new Date()),
+    thing3: comment || `里程碑「${record.milestone_title}」审核通过`
+  })
+  // 应用内消息（消息中心）：提交人收到「节点审核通过」
+  notifyAsync('milestone_approved', task, record.user_id,
+    `你在「${task.title}」的节点「${record.milestone_title}」已通过审核${comment ? `：${comment}` : ''}`,
+    { userName: record.user_name || '用户', comment: comment || '' })
+
+  // 联动：本次通过后该用户里程碑恰好全部达标 → 增发「可提交最终凭证」通知
+  const completion = await computeCompletion(db, task, record.user_id)
+  if (completion.milestonesMet) {
+    sendNotificationAsync('checkin_approved', task, record.user_id, {
+      thing1: task.title,
+      time2: formatTime(new Date()),
+      thing3: '里程碑已全部通过，可提交最终凭证'
+    })
+  }
+
+  return {
+    code: 0,
+    message: '已通过',
+    data: { status: 'approved', milestonesMet: completion.milestonesMet }
+  }
+}
+
+// ========== 驳回里程碑节点凭证 ==========
+async function rejectMilestone(user, event) {
+  const { submissionId, comment } = event
+  if (!comment || !comment.trim()) {
+    return { code: -1, message: '驳回时必须填写原因' }
+  }
+
+  const { data: record } = await db.collection('milestone_submissions').doc(submissionId).get().catch(() => ({ data: null }))
+  if (!record) {
+    return { code: -1, message: '节点凭证不存在' }
+  }
+  const { data: task } = await db.collection('tasks').doc(record.task_id).get().catch(() => ({ data: null }))
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+  if (!isMilestoneReviewer(user, task)) {
+    return { code: -1, message: '无权审核该节点凭证' }
+  }
+  if (record.status !== 'pending') {
+    return { code: -1, message: '该记录已审核' }
+  }
+
+  await db.collection('milestone_submissions').doc(submissionId).update({
+    data: {
+      status: 'rejected',
+      review_comment: comment.trim(),
+      reviewed_at: db.serverDate(),
+      reviewed_by: user._id,
+      reviewed_by_name: user.nickname || '审批者',
+      updated_at: db.serverDate()
+    }
+  })
+
+  sendNotificationAsync('checkin_rejected', task, record.user_id, {
+    thing1: task.title,
+    time2: formatTime(new Date()),
+    thing3: comment.trim()
+  })
+  // 应用内消息（消息中心）：提交人收到「节点被驳回」（含驳回原因）
+  notifyAsync('milestone_rejected', task, record.user_id,
+    `你在「${task.title}」的节点「${record.milestone_title}」被驳回：${comment.trim()}`,
+    { userName: record.user_name || '用户', comment: comment.trim() })
+
+  return {
+    code: 0,
+    message: '已驳回',
+    data: { status: 'rejected' }
+  }
+}
+
+// ========== 获取任务的里程碑节点凭证列表（发布者 / leader / admin） ==========
+async function listMilestoneSubmissions(user, event) {
+  const { taskId, status } = event
+  if (!taskId) {
+    return { code: -1, message: '缺少 taskId' }
+  }
+  const { data: task } = await db.collection('tasks').doc(taskId).get().catch(() => ({ data: null }))
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+  if (!isMilestoneReviewer(user, task)) {
+    return { code: -1, message: '无权查看该任务的节点凭证' }
+  }
+
+  const where = { task_id: taskId }
+  if (status && ['pending', 'approved', 'rejected'].includes(status)) {
+    where.status = status
+  }
+  const { data: records } = await db.collection('milestone_submissions')
+    .where(where)
+    .orderBy('created_at', 'desc')
+    .limit(100)
+    .get()
+
+  return {
+    code: 0,
+    data: records.map(formatMilestoneSubmission)
+  }
+}
+
+// ========== 完成条件进度聚合（认领者自查；发布者/leader 可指定 userId 查看认领者） ==========
+async function getMyProgress(user, event) {
+  const { taskId, userId } = event
+  if (!taskId) {
+    return { code: -1, message: '缺少 taskId' }
+  }
+  const { data: task } = await db.collection('tasks').doc(taskId).get().catch(() => ({ data: null }))
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+
+  const targetUserId = userId || user._id
+  if (targetUserId !== user._id && !isMilestoneReviewer(user, task)) {
+    return { code: -1, message: '无权查看他人进度' }
+  }
+
+  const c = await computeCompletion(db, task, targetUserId)
+
+  // 今日是否已打卡（与 createCheckinRecord 同一北京时间口径），供前端置灰打卡组件
+  let todayCheckedIn = false
+  if (task.task_type === 'checkin') {
+    const beijingNow = new Date(Date.now() + 8 * 3600 * 1000)
+    const today = beijingNow.toISOString().split('T')[0]
+    const { data: todayRecords } = await db.collection('checkin_records')
+      .where({ task_id: taskId, user_id: targetUserId, checkin_date: today })
+      .limit(1)
+      .get()
+    todayCheckedIn = todayRecords.length > 0
+  }
+
+  return {
+    code: 0,
+    data: {
+      taskId,
+      taskType: task.task_type || 'normal',
+      taskStatus: task.status,
+      checkinMethod: (task.checkin_config || {}).checkinMethod || null,
+      checkinMethods: (Array.isArray((task.checkin_config || {}).checkinMethods) && task.checkin_config.checkinMethods.length > 0)
+        ? task.checkin_config.checkinMethods
+        : ((task.checkin_config || {}).checkinMethod ? [task.checkin_config.checkinMethod] : null),
+      isClaimer: isTaskClaimer(task, targetUserId),
+      todayCheckedIn,
+      checkin: task.task_type === 'checkin'
+        ? { required: c.checkinRequired, approvedCount: c.checkinApprovedCount, met: c.checkinMet }
+        : null,
+      milestones: c.milestones,
+      milestonesMet: c.milestonesMet,
+      legacyMilestones: c.legacyMilestones,
+      finalStatus: c.finalStatus,
+      finalProofMet: c.finalProofMet,
+      canSubmitFinal: c.canSubmitFinal,
+      canCertify: c.canCertify
+    }
   }
 }
 
@@ -1647,13 +2152,37 @@ async function sendNotificationAsync(scene, task, recipientUserId, data) {
         scene,
         taskId: task._id,
         touser: recipient.openid,
-        page: `/pages/task-detail/task-detail?id=${task._id}`,
+        page: `/pkg-task/task-detail/task-detail?id=${task._id}`,
         data,
         userId: recipientUserId
       }
     }).catch(err => console.error('[sendNotificationAsync] error:', err))
   } catch (err) {
     console.error('[sendNotificationAsync] error:', err)
+  }
+}
+
+// ========== 应用内消息辅助（消息中心记录） ==========
+// 与 sendNotificationAsync 互补：sendSubscribeMessage 只写订阅发送日志（不进消息中心），
+// 消息中心只显示 kind='in_app' 的记录（notification.listMine），
+// 这里统一走 notification.notify 并 skipSubscribe，避免与 sendNotificationAsync 双发微信服务通知。
+function notifyAsync(type, task, recipientUserId, content, extra = {}) {
+  if (!recipientUserId) return
+  try {
+    cloud.callFunction({
+      name: 'notification',
+      data: {
+        action: 'notify',
+        type,
+        userId: recipientUserId,
+        taskId: task._id,
+        content,
+        extra: { taskTitle: task.title, ...extra },
+        skipSubscribe: true
+      }
+    }).catch(err => console.error('[notifyAsync] error:', err))
+  } catch (err) {
+    console.error('[notifyAsync] error:', err)
   }
 }
 

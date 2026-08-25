@@ -3,6 +3,7 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
 const growth = require('./growth-rules') // 成长值计算规则（可配置，见 growth-rules.js）
+const { computeCompletion } = require('./completion') // 三段叠加完成条件判定引擎（与 tasks/completion.js 保持同步）
 
 /**
  * achievements 云函数 - 成就认证与评分
@@ -119,41 +120,96 @@ async function certifyTask(user, event) {
   // CloudBase 不支持跨集合事务，所以按顺序执行，出错手动回滚
 
   try {
-    // 读取认领者（单人任务 claimer_id 为首要认领者；多人任务仍为数组首元素，v2.0 暂按首要认领者结算）
+    // —— 修复【Critical·多人任务奖励错发】——
+    // 旧逻辑：固定读取 task.claimer_id（任务的首位认领者）作为奖励结算对象，
+    //         导致多人任务（maxClaimants>1）的第 2..N 位认领者各自提交后，
+    //         认证奖励会被错误地打入首位用户账户，本人无任何收益。
+    // 新逻辑：优先使用「本次认证对应的 submission.submitter_id」作为真实受益人，
+    //         同时校验 submitter_id 确实在任务 claimers 列表中，防止越权伪造提交后骗奖励。
+    const actualBeneficiaryId = submission.submitter_id || task.claimer_id
+    // —— 校验：受益人必须在任务的认领者列表中（兼容单人任务仅有 claimer_id 的老数据）——
+    // 构造合法认领者 ID 集合：claimers 数组中的 user_id + 历史兼容字段 claimer_id
+    const validClaimerIds = new Set([
+      ...(Array.isArray(task.claimers) ? task.claimers.map(c => c.user_id).filter(Boolean) : []),
+      task.claimer_id
+    ])
+    // 如果提交者不在合法认领者集合内，则直接拒绝认证（防越权）
+    if (!validClaimerIds.has(actualBeneficiaryId)) {
+      return { code: -1, message: '提交者不是该任务的合法认领者，无法认证' }
+    }
+
+    // —— 三段叠加完成条件门槛（V2.0）——
+    // 受益人须「打卡达标 + 里程碑全部通过」才允许认证；
+    // 存量已 pending 的老任务由 completion 的 legacyMilestones 规则自动放行，不会被锁死
+    const completion = await computeCompletion(db, task, actualBeneficiaryId)
+    if (!completion.milestonesMet) {
+      const pendingNames = completion.milestones
+        .filter(m => m.status !== 'approved')
+        .map(m => m.title)
+        .slice(0, 3)
+        .join('、')
+      return { code: -1, message: `该认领者尚有里程碑节点未通过审核（${pendingNames}），暂不能认证` }
+    }
+    if (task.task_type === 'checkin' && !completion.checkinMet) {
+      return {
+        code: -1,
+        message: `该认领者打卡未达标（已通过 ${completion.checkinApprovedCount}/${completion.checkinRequired} 次），暂不能认证`
+      }
+    }
+
+    // 根据真实受益人 ID 读取用户对象（用于后续值分加成、企业归属、经验等级等结算）
     const { data: claimer } = await db.collection('users')
-      .doc(task.claimer_id).get().catch(() => ({ data: null }))
+      .doc(actualBeneficiaryId).get().catch(() => ({ data: null }))
     if (!claimer) {
       return { code: -1, message: '认领者不存在' }
     }
 
     // ===== v2.0 三体系结算：积分(节点公式) + 经验(节点累计) =====
+    // 星级：从任务字段读取，缺省默认 1 星，避免脏数据导致 NaN
     const starLevel = task.star_level || 1
+    // 难度系数枚举：调用 growth-rules 工具转换为 difficulty key（easy/normal/hard/extreme）
     const diffKey = growth.getDifficultyKey(task.difficulty)
+    // 及时性系数：基于任务被认领的时间戳 vs 本次认证时间，判定 fast/normal/overdue
     const timeKey = growth.getTimeliness(task.claimed_at, new Date())
+    // 值分加成系数：使用「真实受益人」的当前 zhiScore（而非首位认领者）做值分倍率
     const zhiScore = claimer.zhiScore || 100
+    // 阶段里程碑节点数：有 milestones 数组则取长度，否则默认 1（与前端预估显示口径一致）
     const nodeCount = (Array.isArray(task.milestones) && task.milestones.length > 0)
       ? task.milestones.length
       : 1
 
-    // 节点积分：星级 × 10 × 难度 × 及时性 × 值分加成
+    // 节点积分公式：星级 × 10 × 难度系数 × 及时性系数 × 值分加成倍率
+    // 与文档§3.2、附录A.2 awardTaskNodePoints 伪代码完全一致
     const nodePoints = growth.calcNodePoints(starLevel, diffKey, timeKey, zhiScore)
+    // 总积分 = 单节点积分 × 阶段里程碑节点总数
     const totalPoints = nodePoints * nodeCount
-    // 节点经验：星级 × 20 / 节点；全完成额外 +星级 × 30
+    // 单节点经验：星级 × 20（growth-rules 中常量，保证与前端预估一致）
     const nodeExp = growth.calcNodeExp(starLevel)
+    // 全部节点完成的一次性加成经验：星级 × 30（用户完成所有里程碑的额外激励）
     const completionBonusExp = growth.calcCompletionBonusExp(starLevel)
+    // 总经验 = 节点累计 + 全完成加成
     const totalExp = nodeExp * nodeCount + completionBonusExp
 
-    // 企业锁定积分：按认领者所属企业入账，并应用 8000 上限（超出部分折半）
+    // 企业锁定积分：按「受益人所属企业」入账，并应用 8000 上限（超出部分折半，防通胀）
+    // 优先取任务所属 org_id（保证跨企业流转时不会串账），其次取用户自身 org_id
     const orgId = (task.org_id || claimer.org_id || '').trim()
+    // 用户 pointsByOrg 分企业余额表（缺失默认空对象）
     const pbo = claimer.pointsByOrg || {}
+    // 当前 orgId 对应的历史分桶（缺失默认 0 余额 + 空历史）
     const orgEntry0 = (orgId && pbo[orgId]) || { balance: 0, history: [] }
+    // 当前余额：用于计算是否超出企业 8000 上限
     const curBal = orgEntry0.balance || 0
+    // 应用积分上限：返回「实际应该入账」的积分数（超出 8000 的部分按 50% 折半计入）
     const creditedPoints = growth.applyPointsCap(totalPoints, curBal)
+    // 构造 users 表更新对象：全局 points 镜像字段 + 分企业 pointsByOrg 双写保证一致性
     const userUpdate = { points: _.inc(creditedPoints), updated_at: db.serverDate() }
+    // 仅当存在有效 orgId 时才写入分企业余额桶（避免产生空字符串 key 的脏桶）
     if (orgId) {
       userUpdate.pointsByOrg = Object.assign({}, pbo, {
         [orgId]: {
+          // 新余额 = 旧余额 + 实际入账积分
           balance: curBal + creditedPoints,
+          // 流水 history 追加一条来源记录（用于季度过期 >180 天 30% 核销）
           history: (orgEntry0.history || []).concat([{
             amount: creditedPoints,
             earnedAt: new Date().toISOString(),
@@ -166,10 +222,11 @@ async function certifyTask(user, event) {
     }
 
     // 1. 创建成就记录（保留旧字段兼容，新增 v2.0 节点结算明细）
+    // —— 修复：user_id 固定改为 actualBeneficiaryId，确保受益人正确 ——
     const achievementData = {
-      user_id: task.claimer_id,
-      user_name: task.claimer_name,
-      user_avatar: task.claimer_avatar,
+      user_id: actualBeneficiaryId,
+      user_name: claimer.nickname || task.claimer_name || '',
+      user_avatar: claimer.avatar || task.claimer_avatar || '',
       task_id: taskId,
       task_title: task.title,
       task_description: task.description,
@@ -180,7 +237,7 @@ async function certifyTask(user, event) {
       certifier_name: user.nickname || '管理者',
       submission_content: submission.content,
       submission_images: submission.images || [],
-      // v2.0 节点结算明细
+      // v2.0 节点结算明细（便于成就详情页展示与对账）
       points_reward: creditedPoints,
       node_count: nodeCount,
       node_points: nodePoints,
@@ -194,27 +251,51 @@ async function certifyTask(user, event) {
       created_at: db.serverDate()
     }
 
+    // 写入 achievements 集合，拿到记录 ID 供后续积分流水与通知关联
     const { _id: achievementId } = await db.collection('achievements')
       .add({ data: achievementData })
 
-    // 2. 更新任务状态为已完成
+    // 2. 更新任务状态 —— 修复【多人任务完成判定】
+    // 单人任务（max_claimants=1 或缺省）：本次认证通过即整个任务 COMPLETED
+    // 多人任务（max_claimants>1）：需统计所有 claimers 是否都已有「已认证通过的 achievements 记录」，
+    //   全部完成后才把 tasks.status 改为 COMPLETED；否则仍保持 IN_PROGRESS，供剩余认领者继续提交。
+    const maxClaimants = Number(task.max_claimants) || 1
+    let nextTaskStatus = TASK_STATUS.COMPLETED  // 单人默认直接完成
+    if (maxClaimants > 1) {
+      // 多人模式：列出所有合法认领者 ID（去重后的 Set）
+      const allClaimerIds = Array.isArray(task.claimers)
+        ? task.claimers.map(c => c.user_id).filter(Boolean)
+        : (task.claimer_id ? [task.claimer_id] : [])
+      // 统计该任务下「已获得成就」的认领者人数（去重后的 count）
+      const { data: existingAchs } = await db.collection('achievements')
+        .where({ task_id: taskId })
+        .field({ user_id: true })
+        .limit(100)
+        .get()
+      const certifiedSet = new Set(existingAchs.map(a => a.user_id))
+      // 所有认领者都被认证过了？
+      const allCertified = allClaimerIds.length > 0 && allClaimerIds.every(id => certifiedSet.has(id))
+      nextTaskStatus = allCertified ? TASK_STATUS.COMPLETED : TASK_STATUS.IN_PROGRESS
+    }
+    // 执行 tasks 表更新
     await db.collection('tasks').doc(taskId).update({
       data: {
-        status: TASK_STATUS.COMPLETED,
-        completed_at: db.serverDate(),
+        status: nextTaskStatus,
+        // 仅当最终状态是 COMPLETED 时才写 completed_at（多人任务仅最后一人触发）
+        completed_at: nextTaskStatus === TASK_STATUS.COMPLETED ? db.serverDate() : task.completed_at,
         updated_at: db.serverDate()
       }
     })
 
-    // 3. 标记当前提交为已接受
+    // 3. 标记当前提交为已接受（task_submissions 记录独立于任务状态，保证每次提交可追溯）
     await db.collection('task_submissions').doc(submission._id).update({
       data: { status: 'accepted', updated_at: db.serverDate() }
     })
 
-    // 4. 创建积分流水
+    // 4. 创建积分流水（point_transactions）—— 修复：user_id 改为真实受益人
     await db.collection('point_transactions').add({
       data: {
-        user_id: task.claimer_id,
+        user_id: actualBeneficiaryId,
         task_id: taskId,
         task_title: task.title,
         amount: creditedPoints,
@@ -226,7 +307,8 @@ async function certifyTask(user, event) {
     })
 
     // 5. 更新用户积分（企业锁定 pointsByOrg + 镜像全局 points 供企业/开发者端过渡读取）
-    await db.collection('users').doc(task.claimer_id).update({ data: userUpdate })
+    // —— 修复：doc() 内改为真实受益人 ID
+    await db.collection('users').doc(actualBeneficiaryId).update({ data: userUpdate })
 
     // 6. v2.0: 增加经验值（节点累计经验，走 exp 云函数统一 50 级体系）
     try {
@@ -234,6 +316,8 @@ async function certifyTask(user, event) {
         name: 'exp',
         data: {
           action: 'addExp',
+          // —— 修复：exp 云函数内部也会按 userId 写入，必须是受益人本人 ——
+          openid: claimer.openid,  // 传递 openid 供 exp 云函数 getUserByOpenid 定位用户（兼容内部调用）
           amount: totalExp,
           type: 'task_certified',
           reason: `任务「${task.title}」认证通过（${starLevel}星·${nodeCount}节点）`,
@@ -244,44 +328,47 @@ async function certifyTask(user, event) {
       console.error('[certify] addExp error:', e)
     }
 
-    // 7. V0.0.3: 检查成就解锁
+    // 7. V0.0.3: 检查成就解锁 —— 修复：所有统计口径改为 actualBeneficiaryId
     try {
-      // 获取用户已完成的任务数
+      // 获取用户已完成的任务数（= 该用户的 achievements 记录总数）
       const { total: completedCount } = await db.collection('achievements')
-        .where({ user_id: task.claimer_id })
+        .where({ user_id: actualBeneficiaryId })
         .count()
 
       await cloud.callFunction({
         name: 'catalog',
         data: {
           action: 'checkUnlock',
+          openid: claimer.openid,  // 显式传递受益人 openid，供 catalog 内部 getUserByOpenid
           conditionType: 'task_completed',
           currentValue: completedCount
         }
       })
 
-      // 检查五星认证
+      // 检查五星认证成就：本次评分 == 5 时统计历史累计五星认证数
       if (scoreNum === 5) {
         const { total: fiveStarCount } = await db.collection('achievements')
-          .where({ user_id: task.claimer_id, score: 5 })
+          .where({ user_id: actualBeneficiaryId, score: 5 })
           .count()
         await cloud.callFunction({
           name: 'catalog',
           data: {
             action: 'checkUnlock',
+            openid: claimer.openid,
             conditionType: 'five_star_count',
             currentValue: fiveStarCount
           }
         })
       }
 
-      // 检查等级成就（exp 已更新 level，读取最新值）
-      const { data: claimerUser } = await db.collection('users').doc(task.claimer_id).get().catch(() => ({ data: null }))
+      // 检查等级成就（exp 已通过 addExp 更新了 level 字段，需重新读取最新值）
+      const { data: claimerUser } = await db.collection('users').doc(actualBeneficiaryId).get().catch(() => ({ data: null }))
       if (claimerUser) {
         await cloud.callFunction({
           name: 'catalog',
           data: {
             action: 'checkUnlock',
+            openid: claimer.openid,
             conditionType: 'level',
             currentValue: claimerUser.level || 1
           }
@@ -291,12 +378,16 @@ async function certifyTask(user, event) {
       console.error('[certify] checkUnlock error:', e)
     }
 
-    // 8. 异步通知认领者
-    sendNotificationAsync('task_certified', task, task.claimer_id, {
+    // 8. 异步通知认领者 —— 修复：改为通知本次认证的提交者（而非首位认领者）
+    sendNotificationAsync('task_certified', task, actualBeneficiaryId, {
       thing1: task.title,
       number2: creditedPoints,
       time3: formatTime(new Date())
     })
+    // 应用内消息（消息中心）：做任务的人收到「任务认证通过」
+    notifyAsync('task_certified', task, actualBeneficiaryId,
+      `你完成的「${task.title}」已认证通过（${scoreNum} 星），获得 ${creditedPoints} 积分`,
+      { points: creditedPoints, score: scoreNum })
 
     return {
       code: 0,
@@ -308,24 +399,27 @@ async function certifyTask(user, event) {
         nodePoints,
         totalPoints,
         creditedPoints,
-        totalExp
+        totalExp,
+        beneficiaryId: actualBeneficiaryId,
+        taskStatus: nextTaskStatus
       }
     }
   } catch (err) {
-    // 手动回滚：删除已创建的成就记录
+    // 手动回滚：删除已创建的成就记录（跨集合事务缺失时的防御性补偿）
     console.error('[certify] rollback needed:', err)
-    // 尝试删除可能已创建的成就
+    // 尝试删除可能已创建的成就（按 task_id + user_id 组合，避免误删其他人的认证记录）
     try {
       const { data: achs } = await db.collection('achievements')
-        .where({ task_id: taskId })
+        .where({ task_id: taskId, user_id: submission.submitter_id || task.claimer_id })
         .get()
       for (const ach of achs) {
+        // certified_at 非空说明是本次流程刚写入的（旧数据不会被误删）
         if (ach.certified_at) {
-          // 已有成就，说明可能重复操作
+          await db.collection('achievements').doc(ach._id).remove()
         }
       }
     } catch (e) {
-      // ignore
+      // ignore：回滚失败不影响外层错误抛出，由运维根据日志补偿
     }
     throw err
   }
@@ -401,12 +495,19 @@ async function rejectTask(user, event) {
     }
   })
 
-  // 异步通知认领者
-  sendNotificationAsync('task_rejected', task, task.claimer_id, {
+  // 异步通知认领者 —— 修复【多人任务驳回通知错发】：
+  // 旧逻辑：固定通知 task.claimer_id（首位认领者），多人任务中被驳回的 submitter 本人收不到通知。
+  // 新逻辑：优先通知本次被驳回的提交者 submission.submitter_id，兼容老数据兜底到 claimer_id。
+  const actualNotifyUserId = submission.submitter_id || task.claimer_id
+  sendNotificationAsync('task_rejected', task, actualNotifyUserId, {
     thing1: task.title,
     thing2: reasonText,
     time3: formatTime(new Date())
   })
+  // 应用内消息（消息中心）：做任务的人收到「提交被驳回」（含驳回原因）
+  notifyAsync('task_sub_rejected', task, actualNotifyUserId,
+    `你在「${task.title}」的提交被驳回：${reasonText}`,
+    { reason: reasonText })
 
   return {
     code: 0,
@@ -589,13 +690,36 @@ async function sendNotificationAsync(scene, task, recipientUserId, data) {
         scene,
         taskId: task._id,
         touser: recipient.openid,
-        page: `/pages/task-detail/task-detail?id=${task._id}`,
+        page: `/pkg-task/task-detail/task-detail?id=${task._id}`,
         data,
         userId: recipientUserId
       }
     }).catch(err => console.error('[sendNotificationAsync] error:', err))
   } catch (err) {
     console.error('[sendNotificationAsync] error:', err)
+  }
+}
+
+// ========== 应用内消息辅助（消息中心记录） ==========
+// 与 sendNotificationAsync 互补：sendSubscribeMessage 只写订阅发送日志（不进消息中心），
+// 这里统一走 notification.notify 并 skipSubscribe，避免与 sendNotificationAsync 双发微信服务通知。
+function notifyAsync(type, task, recipientUserId, content, extra = {}) {
+  if (!recipientUserId) return
+  try {
+    cloud.callFunction({
+      name: 'notification',
+      data: {
+        action: 'notify',
+        type,
+        userId: recipientUserId,
+        taskId: task._id,
+        content,
+        extra: { taskTitle: task.title, ...extra },
+        skipSubscribe: true
+      }
+    }).catch(err => console.error('[notifyAsync] error:', err))
+  } catch (err) {
+    console.error('[notifyAsync] error:', err)
   }
 }
 

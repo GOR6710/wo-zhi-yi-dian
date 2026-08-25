@@ -3,6 +3,11 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
 
+// 引入成长规则引擎（提供 applyPointsCap / getZhiScorePointsBonus 等工具）
+// 本副本与 tasks/exp/zhiScore/notes 等云函数目录中的 growth-rules.js 同源，
+// 由 scripts/sync-growth-rules.js 统一同步，避免各自维护导致的算法不一致。
+const growth = require('./growth-rules')
+
 /**
  * catalog 云函数 - 成就图鉴系统
  *
@@ -217,18 +222,63 @@ async function checkUnlock(user, event) {
 
       // 发放奖励
       if (item.rewards) {
-        // 积分奖励
+        // 积分奖励 —— 修复【High·成就奖励只更新全局 points，未同步 pointsByOrg 企业余额】
+        // 旧逻辑：仅对 users.points 做 _.inc(points)，未按企业分桶写入 pointsByOrg，
+        //         导致企业侧（enterprise-web）读取 pointsByOrg 余额与小程序（读全局 points）不一致，
+        //         也绕过了 8000 上限折半机制（防通胀的 applyPointsCap 未执行）。
+        // 新逻辑：
+        //   1. 根据用户 org_id 定位当前企业桶的余额；
+        //   2. 调用 growth.applyPointsCap 对原始奖励做上限折半；
+        //   3. 双写：users.points 镜像 + users.pointsByOrg[orgId] 分桶 + history 流水追加；
+        //   4. point_transactions 记录实际入账金额，description 注明原值与折算说明。
         if (item.rewards.points > 0) {
-          await db.collection('users').doc(user._id).update({
-            data: { points: _.inc(item.rewards.points) }
-          })
+          // 用户所属企业 ID（缺失则不写入分桶，仅走全局 points 镜像，兼容未初始化 org_id 的老用户）
+          const orgId = (user.org_id || '').trim()
+          // 读取当前 pointsByOrg 分桶结构（可能为空对象或已有多企业余额）
+          const pbo = user.pointsByOrg || {}
+          // 该用户在当前企业下的「现有余额」与「历史 earned/spent 记录」（缺省默认 0 + 空数组）
+          const orgEntry0 = (orgId && pbo[orgId]) || { balance: 0, history: [] }
+          const curBal = orgEntry0.balance || 0
+          // 原始奖励积分（成就图鉴配置的名义值，可能被上限折算）
+          const rawPoints = item.rewards.points
+          // 应用单企业 8000 上限折半（防通胀机制，与任务/签到入账口径一致）
+          const creditedPts = growth.applyPointsCap(rawPoints, curBal)
+
+          // 构造 users 表更新对象：points 镜像原子增量
+          const userPatch = { points: _.inc(creditedPts) }
+          // 仅当存在有效 org_id 时才写入分企业桶（避免空字符串 key 的脏数据）
+          if (orgId) {
+            userPatch.pointsByOrg = Object.assign({}, pbo, {
+              [orgId]: {
+                // 分桶余额 = 旧余额 + 实际入账积分
+                balance: curBal + creditedPts,
+                // history 追加一条来源记录（供季度过期 30% 核销遍历使用）
+                history: (orgEntry0.history || []).concat([{
+                  amount: creditedPts,        // 实际入账积分（已按上限折算）
+                  earnedAt: new Date().toISOString(),  // 入账时间戳（ISO 字符串）
+                  spent: 0,                   // 已消耗积分（成就解锁为赚取，=0）
+                  expiredAmt: 0,              // 已过期核销积分（季度过期脚本扣减时回填）
+                  source: 'achievement_unlock', // 来源类型：成就解锁
+                  achievementId: item._id     // 关联成就 ID（便于审计追溯）
+                }])
+              }
+            })
+          }
+          // 执行 users 表更新
+          await db.collection('users').doc(user._id).update({ data: userPatch })
+
+          // 写入积分流水（point_transactions）：amount 为实际入账 creditedPts
           await db.collection('point_transactions').add({
             data: {
-              user_id: user._id,
-              type: 'achievement_unlock',
-              amount: item.rewards.points,
-              description: `解锁成就「${item.name}」奖励`,
-              created_at: db.serverDate()
+              user_id: user._id,                                     // 收益人 ID（users._id）
+              type: 'achievement_unlock',                            // 交易类型：成就解锁
+              amount: creditedPts,                                   // 实际入账积分（已折算）
+              achievement_id: item._id,                              // 关联成就 ID
+              // 描述中区分「原值」与「实际入账」：触发上限折半时注明「上限折半」字样，便于审计
+              description: (creditedPts === rawPoints)
+                ? `解锁成就「${item.name}」奖励：+${creditedPts} 积分`
+                : `解锁成就「${item.name}」：原+${rawPoints}，实际入账+${creditedPts}（触发企业积分上限折半）`,
+              created_at: db.serverDate()                            // 交易创建时间（服务端时钟，用于排序与过期判定）
             }
           })
         }

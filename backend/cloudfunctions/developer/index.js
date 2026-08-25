@@ -379,6 +379,54 @@ function dormantDaysOf (u) {
   return Math.max(0, Math.round((todayStart().getTime() - lastDay.getTime()) / 86400000))
 }
 
+/**
+ * 【新增】计算用户首次注册至今的天数（用于跟进时判断用户生命周期阶段）
+ * 与 auth 云函数中的 calcDateDiff 逻辑保持一致，但简化为只返回总天数 + 年月日
+ * 用于 developer 端：跟进列表 / 企业详情员工行显示"已使用 X 天"
+ * @param {Object} u users 集合中的单条记录（需包含 first_registered_at 或 created_at）
+ * @returns {{totalDays:number, years:number, months:number, days:number, registeredISO:string|null}}
+ */
+function daysSinceRegisteredOf (u) {
+  // 取首次注册时间，优先 first_registered_at（新字段），兜底 created_at（老数据）
+  const regField = u && (u.first_registered_at || u.created_at)
+  if (!regField) {
+    return { totalDays: 0, years: 0, months: 0, days: 0, registeredISO: null }
+  }
+  // 转 Date 对象（兼容 Date / ISO 字符串 / 毫秒时间戳 / CloudBase BSON {$date:...}）
+  const s = regField instanceof Date ? regField
+    : (typeof regField === 'object' && typeof regField.$date === 'number') ? new Date(regField.$date)
+    : new Date(regField)
+  if (isNaN(s.getTime())) {
+    return { totalDays: 0, years: 0, months: 0, days: 0, registeredISO: null }
+  }
+  const e = new Date()  // 现在
+  // 保证起止顺序合法，防止用户系统时间倒流导致负数
+  const start = s <= e ? s : e
+  const end = s <= e ? e : s
+  const DAY_MS = 24 * 60 * 60 * 1000
+  const totalDays = Math.floor((end.getTime() - start.getTime()) / DAY_MS)
+  // 年月日拆分（与 auth 云函数同款算法）
+  let years = end.getFullYear() - start.getFullYear()
+  let months = end.getMonth() - start.getMonth()
+  let days = end.getDate() - start.getDate()
+  if (days < 0) {
+    months -= 1
+    const borrowFromMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0)
+    days += borrowFromMonth.getDate()
+  }
+  if (months < 0) {
+    years -= 1
+    months += 12
+  }
+  return {
+    totalDays,
+    years,
+    months,
+    days,
+    registeredISO: start.toISOString()
+  }
+}
+
 /** 等级徽章（spec 7.6） */
 function levelBadgeOf (level) {
   const lv = Number(level) || 1
@@ -394,7 +442,14 @@ function levelBadgeOf (level) {
 
 /** 拉取某 org 全部成员的活跃相关字段（一次投影查询，替代多次 count） */
 async function getOrgMembers (orgId, fields) {
-  const projection = Object.assign({ org_id: true }, fields)
+  // 【默认追加字段】手机号、绑定时间、首次注册时间 —— 这些是 developer 端展示/跟进的高频字段
+  // 调用方可通过 fields 参数传自定义字段，这里会合并，避免漏字段导致白屏
+  const extraFields = {
+    phone_number: true,       // 用户个人手机号（明文，仅 developer 端可见）
+    phone_bound_at: true,     // 手机号绑定时间（空 = 未授权，跟进优先级低）
+    first_registered_at: true // 首次注册时间（跳槽不变，用于判断用户生命周期）
+  }
+  const projection = Object.assign({ org_id: true }, fields || {}, extraFields)
   const { data } = await db.collection('users')
     .where({ org_id: orgId })
     .field(projection)
@@ -601,21 +656,44 @@ async function getOrgDetail (user, input) {
   })
   const growthMap = await calcMonthGrowthByUser(members.map(m => m._id))
 
-  const employees = members.map(u => ({
-    id: u._id,
-    name: u.nickname || '未命名',
-    avatar: (u.nickname || '?').charAt(0),
-    level: u.level || 1,
-    levelBadge: levelBadgeOf(u.level),
-    title: u.title || '',
-    dept: u.dept || '',
-    role: u.role || 'employee',
-    points: u.points || 0,
-    totalExp: u.total_exp || 0,
-    monthExp: Math.round(growthMap[u._id] || 0),
-    dormantDays: dormantDaysOf(u),
-    lastActiveAt: toISO(lastActiveOf(u))
-  }))
+  const employees = members.map(u => {
+    // 计算该员工使用时长（跳槽后仍保持原值）
+    const tenure = daysSinceRegisteredOf(u)
+    // 手机号：users.phone_number（仅 developer 端展示，已做鉴权过，可以返回明文
+    const userPhone = u.phone_number || ''
+    return {
+      id: u._id,
+      name: u.nickname || '未命名',
+      avatar: (u.nickname || '?').charAt(0),
+      level: u.level || 1,
+      levelBadge: levelBadgeOf(u.level),
+      title: u.title || '',
+      dept: u.dept || '',
+      role: u.role || 'employee',
+      points: u.points || 0,
+      totalExp: u.total_exp || 0,
+      monthExp: Math.round(growthMap[u._id] || 0),
+      dormantDays: dormantDaysOf(u),
+      lastActiveAt: toISO(lastActiveOf(u)),
+      // ============ 【新增】用户个人联系方式 ============
+      // 用户个人手机号（明文）：用于跟进时直接拨打/复制
+      // 空串表示该用户尚未授权手机号，前端显示"未绑定"标签
+      phone: userPhone,
+      // 手机号是否已绑定（前端判断是否显示"催绑"角标）
+      hasPhone: !!userPhone,
+      // 手机号绑定时间（ISO），null 表示未绑定
+      phoneBoundAt: u.phone_bound_at ? toISO(u.phone_bound_at) : null,
+      // ============ 【新增】用户使用时长（跳槽不变） ============
+      // 使用天数：totalDays（显示在表格列，如"已使用 128 天"）
+      tenureDays: tenure.totalDays,
+      // 年/月/日拆分（前端展示"1 年 2 个月"）
+      tenureYears: tenure.years,
+      tenureMonths: tenure.months,
+      tenureDaysPart: tenure.days,
+      // 首次注册 ISO 时间（详情页 hover 提示"加入于 2026-06-01"）
+      firstRegisteredAt: tenure.registeredISO
+    }
+  })
   employees.sort((a, b) => b.dormantDays - a.dormantDays)
 
   return { code: CODE.OK, data: { org: metrics, employees } }
@@ -625,11 +703,15 @@ async function getOrgDetail (user, input) {
 async function queryFollowUps (thresholdDays, page, pageSize) {
   const threshold = Number(thresholdDays) || FOLLOW_UP_THRESHOLD_DAYS
 
+  // 【字段投影扩展】加上手机号、绑定时间、首次注册时间，用于跟进列表展示
   const { data: users } = await db.collection('users')
     .field({
       nickname: true, avatar_url: true, level: true, title: true, dept: true,
       org_id: true, role: true,
-      last_active_at: true, last_login_at: true, last_sign_in: true, created_at: true
+      last_active_at: true, last_login_at: true, last_sign_in: true, created_at: true,
+      phone_number: true,    // 用户个人手机号（仅 developer 角色可见，已做权限校验）
+      phone_bound_at: true,  // 绑定时间（用于跟进优先级，先追没绑手机号的）
+      first_registered_at: true // 首次注册时间（跳槽不变，用于新老用户分层跟进）
     })
     .limit(1000)
     .get()
@@ -658,6 +740,10 @@ async function queryFollowUps (thresholdDays, page, pageSize) {
 
   const list = pageItems.map(({ u, dormantDays }) => {
     const org = orgMap[u.org_id] || {}
+    // 【计算使用时长】跳槽后仍保持原值
+    const tenure = daysSinceRegisteredOf(u)
+    // 用户个人手机号（可能为空，=未授权）
+    const userPhone = u.phone_number || ''
     return {
       userId: u._id,
       name: u.nickname || '未命名',
@@ -668,9 +754,27 @@ async function queryFollowUps (thresholdDays, page, pageSize) {
       dept: u.dept || '',
       orgId: u.org_id || '',
       orgName: org.name || '未加入企业',
+      // 企业联系人电话（原来的字段，保留兼容前端已有逻辑）
       contactPhone: org.contact_phone || '',
+      // ============ 【新增】用户个人联系方式 ============
+      // 用户自己的手机号（明文）：比企业联系人电话更直接、更准
+      // 空串 = 未授权，前端提示"未绑定手机号"
+      userPhone: userPhone,
+      // 是否绑定个人手机号（用于前端展示图标/按钮禁用状态）
+      hasUserPhone: !!userPhone,
+      // 绑定时间（ISO），null = 未绑定
+      userPhoneBoundAt: u.phone_bound_at ? toISO(u.phone_bound_at) : null,
       dormantDays,
-      lastActiveAt: toISO(lastActiveOf(u))
+      lastActiveAt: toISO(lastActiveOf(u)),
+      // ============ 【新增】使用时长（跳槽不变） ============
+      // 已使用天数（展示在卡片，如"已使用 92 天"）
+      tenureDays: tenure.totalDays,
+      // 年/月/日拆分（用于 tooltip 或详情）
+      tenureYears: tenure.years,
+      tenureMonths: tenure.months,
+      tenureDaysPart: tenure.days,
+      // 首次注册时间（ISO）
+      firstRegisteredAt: tenure.registeredISO
     }
   })
 
