@@ -153,6 +153,13 @@
         "timeout": 10,
         "envVariables": {}
       }
+    },
+    {
+      "name": "dreamPlan",
+      "config": {
+        "timeout": 20,
+        "envVariables": {}
+      }
     }
   ]
 }

@@ -1,32 +1,32 @@
-# 编辑任务保存无效 / 表单不回填 — 修复概览
+# V1.8 企业端网页 · 消息中心 + 待审批列表 — 完成概览
 
-## 问题定位
-「编辑任务」有两个独立缺陷，叠加导致「改了没用」：
+## 做了什么
 
-| 现象 | 根因 |
-|------|------|
-| 点进编辑很多项要重选（尤其是任务类型、打卡配置） | 前端 `loadTask()` 只回填了部分字段，**漏了 `taskType` 和 `checkinConfig`**，打卡任务编辑时回退成默认「结果认证」+ 默认打卡配置 |
-| 改「任务分类」basic→project 保存后不变；其它修改也大多无效 | ① 前端编辑保存分支 `handleSubmit` 的 edit 模式**根本没提交 `category`/`taskType`/`checkinConfig`/`difficulty`**；② 后端 `updateTask` 也**从未处理 `category` 字段**（同文件 `resubmitTask` 会处理，但 updateTask 不会）→ 分类被静默丢弃 |
+**后端（enterprise 云函数，已部署 2 次）**
+- 新增 7 个 action：
+  - 消息：`listMessages`（分类/未读筛选，返回 unreadCount）、`unreadMessageCount`、`markMessageRead`、`markAllMessagesRead`
+  - 审批：`listOrgRequests`、`reviewOrgJoin`、`reviewAdminRequest`（后三个通过 `cloud.callFunction` 代理到 auth 云函数，复用 V1.7 的清退逻辑，不复制高危代码）
+- 消息时间后端统一按 CST 格式化；代理返回把提示语合并进 data。
 
-## 改动清单
+**前端（enterprise-web，已部署上线）**
+- 新页面：
+  - `src/pages/Messages/Messages.tsx` — 消息中心：全部/待处理审批/认证通知/系统通知分类 + 仅看未读 + 单条/全部已读 + 分页；审批类消息带「去审批」跳转，认证类提示回小程序处理
+  - `src/pages/MemberApproval/MemberApproval.tsx` — 成员审批：加入申请/管理员申请两个 Tab；通过需确认；拒绝必填理由并明示「不可逆清退」范围；批准管理员后展示自动开通的后台账号与初始密码
+- 路由 `/messages`、`/members`；侧边栏新增「成员审批」「消息中心」
+- 顺带修复三处旧问题：侧边栏 `badge: 3` 硬编码 → 真实角标；Header「王经理」硬编码 → 会话真实资料；未登录时全局会话请求导致登录页误报「登录已失效」
 
-### 1. 后端 `backend/cloudfunctions/tasks/index.js`（已部署到 cloud1 ✅）
-`updateTask` 扩展可编辑字段，与发布表单对齐（保留 `status === open` 守卫，未认领才可改）：
-- 新增处理：`category`、`task_type`、`checkin_config`(深度合并)、`difficulty`、`reward_exp`(经 sanitize)、以及 `reward_amount/reward_points/bounty_bonus_percent/milestones`。
+## 验证
 
-### 2. 前端 `frontend/pkg-task/task-create/task-create.js`
-- `loadTask()`：回填 `form.taskType`，并深度合并 `form.checkinConfig`（frequency/method/customFrequency/remindTime/requiredCheckins，均带兜底），编辑时不再回退默认。
-- `handleSubmit()` edit 分支：补充提交 `category / taskType / checkinConfig / difficulty / rewardExp`；保存成功后置 `tasksDirty` + 失效 `tasks:*` 缓存 + 写 `globalData._taskEdited` 触发列表/详情刷新。
+- `tsc + vite build` 通过；CloudBase MCP 直打后端接口正常
+- Playwright（生产构建 + Edge）端到端冒烟：登录 → 加入申请「通过」列表 1→0、角标递减 → 管理员 Tab → 拒绝弹窗 → 消息三类筛选，零 console 错误
+- 测试数据已全部清理还原（含 admin_477c20 密码哈希）
 
-### 3. 前端 `frontend/pkg-task/task-detail/task-detail.js`
-- `onShow()`：若 `globalData._taskEdited` 命中当前任务，自动 `loadTask()`，从编辑页返回即看到新分类/配置。
+## 上线地址
 
-## 验证方式
-1. 微信开发者工具**完全重启**并重新上传小程序（前端改动需重新上传；云函数已云端生效）。
-2. 进入一个「开放认领(open)」状态的任务 → 详情页「编辑」→ 确认：任务类型、打卡配置、分类、难度均已正确回填。
-3. 把分类从「基础」改为「项目」，保存 → Toast 显示「保存成功」→ 返回详情/任务列表，确认该任务已归入「项目」类。
-4. 改难度/任务类型/打卡频率等，逐项验证均生效。
+https://cloud1-d9g1vi6iq988ea801-1448295420.tcloudbaseapp.com/enterprise/
 
-## 限制说明
-- 编辑入口仅在任务处于 **open（未认领）** 状态时出现，与既有规则一致（后端、前端双重拦截）。已认领/进行中/待认证的任务仍不可编辑。
-- 悬赏金、里程碑在编辑页不暴露（仅发布/重新提交时编辑），故本次未纳入编辑保存范围，保持原值。
+## 后续建议
+
+- 用真实管理员账号在浏览器里过一遍两个新页面（用另一台设备在小程序端提交一条加入申请即可联调）
+- 部门主管（非创始人/管理员）进入成员审批页会看到权限提示，属预期行为
+- 设计文档：`docs/V1.8-企业端消息与成员审批-设计方案.md`
