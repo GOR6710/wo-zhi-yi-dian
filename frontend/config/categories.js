@@ -13,8 +13,19 @@ const TASK_CATEGORIES = [
   { code: 'biz', name: '商业任务', emoji: '🎯', short: '商业' },
   { code: 'sale', name: '销售任务', emoji: '💼', short: '销售' },
   { code: 'project', name: '项目任务', emoji: '📁', short: '项目' },
-  { code: 'learn', name: '学习任务', emoji: '📚', short: '学习' }
+  { code: 'learn', name: '学习任务', emoji: '📚', short: '学习' },
+  // V1.3 梦想规划：由「我的梦想规划图」点亮梦想自动生成，不能手动发布
+  { code: 'dream', name: '梦想规划', emoji: '🌈', short: '梦想' }
 ]
+
+// 梦想任务分类码（与后端 category='dream' / source='dream_plan' 对齐）
+const DREAM_CATEGORY_CODE = 'dream'
+
+// 判断一个任务是否来自梦想规划图（优先看 source，兼容只有 category 的老数据）
+function isDreamTask(task) {
+  if (!task) return false
+  return task.source === 'dream_plan' || task.category === DREAM_CATEGORY_CODE
+}
 
 // 打卡频率选项
 const CHECKIN_FREQUENCIES = [
@@ -30,8 +41,8 @@ const CHECKIN_METHODS = [
   { code: 'note', name: '文字记录', desc: '通过文字描述打卡' }
 ]
 
-// 创建任务时可选的分类（不含 all）
-const CREATABLE_CATEGORIES = TASK_CATEGORIES.filter(c => c.code !== 'all')
+// 创建任务时可选的分类（不含 all，也不含 dream —— 梦想任务只能从梦想规划图点亮生成）
+const CREATABLE_CATEGORIES = TASK_CATEGORIES.filter(c => c.code !== 'all' && c.code !== DREAM_CATEGORY_CODE)
 
 function getCategoryInfo(code) {
   return TASK_CATEGORIES.find(c => c.code === code) || null
@@ -53,6 +64,8 @@ module.exports = {
   TASK_TYPES,
   TASK_CATEGORIES,
   CREATABLE_CATEGORIES,
+  DREAM_CATEGORY_CODE,
+  isDreamTask,
   CHECKIN_FREQUENCIES,
   CHECKIN_METHODS,
   getCategoryInfo,

@@ -7,7 +7,8 @@ module.exports = {
   SHOW_FLOAT_XIAOZHI: false,
 
   // 登录页「重置为首次登录」调试按钮：默认关闭（false），内测发布版请保持 false。
-  // true = 即使开启时才会显示此按钮（同时需要 app.globalData.debug.showLog 也为 true 才显示，
+  // true = 登录页显示此按钮（同时需要 app.globalData.debug.showLog 也为 true 才显示）。
   // 方便内测/调试阶段临时改成 true 以提供给开发者快速走新用户流程，正式发布前必须改回 false。
-  SHOW_RESET_LOGIN_BTN: false,
+  // ⚠️ 当前状态：已开启（true）。发布正式版前务必改回 false。
+  SHOW_RESET_LOGIN_BTN: true,
 }

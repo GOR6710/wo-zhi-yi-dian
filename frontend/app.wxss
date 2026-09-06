@@ -2,33 +2,33 @@
 
 /* ========== 色彩系统（紫橙双主色） ========== */
 page {
-  /* 紫色品牌（次要优先级） */
-  --color-primary: #6D4AFF;
-  --color-primary-light: #F1ECFF;
-  --color-primary-dark: #5A36E0;
+  /* 紫色品牌（次要优先级，对齐原型 #7c3aed） */
+  --color-primary: #7c3aed;
+  --color-primary-light: #EDE9FE;
+  --color-primary-dark: #5b21b6;
 
-  /* 橙色品牌（主要优先级 / 行动色） */
-  --color-accent: #F97316;
-  --color-accent-light: #FB923C;
+  /* 橙色品牌（主要优先级 / 行动色，对齐原型 #ff6b35） */
+  --color-accent: #ff6b35;
+  --color-accent-light: #ff8c5a;
   --color-accent-dark: #EA580C;
-  --color-accent-red: #FF4757;
-  --color-accent-bg: #FFF7ED;
+  --color-accent-red: #EF4444;
+  --color-accent-bg: #FFF4E6;
 
-  /* 品牌渐变 */
-  --gradient-primary: linear-gradient(135deg, #F97316 0%, #FB923C 100%);
-  --gradient-primary-hover: linear-gradient(135deg, #EA580C 0%, #F97316 100%);
-  --gradient-secondary: linear-gradient(135deg, #7A57FF 0%, #6D4AFF 100%);
-  --gradient-secondary-hover: linear-gradient(135deg, #8E6BFF 0%, #7A57FF 100%);
-  --gradient-avatar: linear-gradient(135deg, #FB923C 0%, #F97316 50%, #EA580C 100%);
-  --gradient-fab: linear-gradient(135deg, #FF6B35 0%, #FF4757 60%, #EF4444 100%);
+  /* 品牌渐变（对齐原型：橙 #ff6b35→#ff8c5a / 紫 #7c3aed→#a78bfa） */
+  --gradient-primary: linear-gradient(135deg, #ff6b35 0%, #ff8c5a 100%);
+  --gradient-primary-hover: linear-gradient(135deg, #ea580c 0%, #ff6b35 100%);
+  --gradient-secondary: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%);
+  --gradient-secondary-hover: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%);
+  --gradient-avatar: linear-gradient(135deg, #ff6b35 0%, #ff8c5a 100%);
+  --gradient-fab: linear-gradient(135deg, #ff6b35 0%, #ef4444 100%);
 
   /* 按钮优先级语义 */
   --btn-primary: var(--gradient-primary);
   --btn-primary-hover: var(--gradient-primary-hover);
-  --btn-primary-shadow: rgba(249, 115, 22, 0.35);
+  --btn-primary-shadow: rgba(255, 107, 53, 0.35);
   --btn-secondary: var(--gradient-secondary);
   --btn-secondary-hover: var(--gradient-secondary-hover);
-  --btn-secondary-shadow: rgba(122, 87, 255, 0.35);
+  --btn-secondary-shadow: rgba(124, 58, 237, 0.35);
   --btn-disabled: #E5E5EA;
   --btn-disabled-text: #999999;
 
@@ -38,21 +38,21 @@ page {
   --color-danger: #F04438;
   --color-info: #2E90FA;
 
-  /* 文字 */
-  --color-text: #1E1A2E;
-  --color-text-secondary: #7E6FA0;
-  --color-text-placeholder: #9E8FBA;
+  /* 文字（对齐原型 #1a1a1a / #666 / #999，去紫调） */
+  --color-text: #1a1a1a;
+  --color-text-secondary: #666666;
+  --color-text-placeholder: #999999;
   --color-text-disabled: #BBBBBB;
 
-  /* 背景 — 淡紫底 + 白色卡片 */
-  --color-bg: #F6F4FC;
+  /* 背景 — 中性灰底 + 白色卡片（对齐原型 #f5f5f7） */
+  --color-bg: #f5f5f7;
   --color-bg-card: #FFFFFF;
   --color-white: #FFFFFF;
-  --color-input-bg: #ECE8F6;
+  --color-input-bg: #F2F2F5;
   --color-surface-completed: #F5F5F7;
 
-  /* 边框 */
-  --color-border: #D9D2EA;
+  /* 边框（对齐原型 #e5e5ea） */
+  --color-border: #E5E5EA;
   --color-border-completed: #E5E5EA;
 
   /* 标签语义 */
@@ -63,9 +63,9 @@ page {
   --color-danger-bg: #FEF3F2;
 
   /* 登录页渐变 — 品牌紫为主，由浅紫过渡到深紫，保证白字可读 */
-  --color-login-gradient-start: #8E73FF;
-  --color-login-gradient-mid: #6D4AFF;
-  --color-login-gradient-end: #4327C9;
+  --color-login-gradient-start: #a855f7;
+  --color-login-gradient-mid: #7c3aed;
+  --color-login-gradient-end: #4c1d95;
 
   /* ========== 间距系统（8rpx 基准） ========== */
   --space-1: 4rpx;
@@ -79,10 +79,10 @@ page {
   --space-16: 64rpx;
   --space-20: 80rpx;
 
-  /* ========== 阴影系统（紫色调阴影 + 橙色强调） ========== */
-  --shadow-card: 0 4rpx 24rpx rgba(109, 74, 255, 0.06);
-  --shadow-tap: 0 8rpx 32rpx rgba(109, 74, 255, 0.18);
-  --shadow-accent: 0 6rpx 18rpx rgba(255, 71, 87, 0.45);
+  /* ========== 阴影系统（对齐原型：加重紫/橙柔光） ========== */
+  --shadow-card: 0 4rpx 24rpx rgba(124, 58, 237, 0.12);
+  --shadow-tap: 0 8rpx 32rpx rgba(124, 58, 237, 0.25);
+  --shadow-accent: 0 6rpx 18rpx rgba(255, 107, 53, 0.40);
 
   /* ========== 过渡系统 ========== */
   --transition-fast: 0.15s ease;
@@ -643,3 +643,213 @@ textarea.input-field {
   padding: 24rpx 0 48rpx;
   font-size: 24rpx;
 }
+
+/* ===== 游客骨架屏（B 模式：功能化占位 + 遮罩引导登录）===== */
+/* 使用：
+   - pages/growth/growth.wxml        → radar 系列占位
+   - pages/achievements/achievements.wxml → tree 系列占位
+   - pages/profile/profile.wxml      → avatar/stats/menu 系列占位
+*/
+.guest-skeleton {
+  position: relative;
+  min-height: 100vh;
+  padding: 80rpx 40rpx 240rpx;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.guest-skeleton--night { background: #1A1830; }
+.guest-skeleton--light { background: #f5f5f7; }
+
+.guest-skel-header { text-align: center; margin-bottom: 60rpx; }
+.guest-skel-icon { font-size: 100rpx; margin-bottom: 24rpx; opacity: 0.85; }
+.guest-skel-title { font-size: 40rpx; font-weight: 600; color: #FFFFFF; margin-bottom: 16rpx; }
+.guest-skeleton--light .guest-skel-title { color: #1a1a1a; }
+.guest-skel-subtitle { font-size: 26rpx; color: rgba(255,255,255,0.7); padding: 0 80rpx; line-height: 1.6; }
+.guest-skeleton--light .guest-skel-subtitle { color: #6E6580; }
+.guest-skel-body { display: flex; flex-direction: column; gap: 32rpx; }
+
+/* 通用尺寸（不依赖主题，仅圆形/圆角） */
+.skel-card { height: 200rpx; border-radius: 24rpx; }
+.skel-card-lg { height: 280rpx; border-radius: 24rpx; }
+.skel-card-pill { height: 120rpx; border-radius: 60rpx; }
+.skel-list-item { height: 100rpx; border-radius: 16rpx; }
+
+/* night 主题占位色(灰白渐变) */
+.guest-skeleton .skel-card,
+.guest-skeleton .skel-list-item,
+.guest-skeleton .skel-card-lg,
+.guest-skeleton .skel-card-pill {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+/* light 主题占位色(品牌紫渐变) */
+.guest-skeleton--light .skel-card,
+.guest-skeleton--light .skel-list-item,
+.guest-skeleton--light .skel-card-lg,
+.guest-skeleton--light .skel-card-pill {
+  background-color: rgba(109, 74, 255, 0.08);
+}
+
+/* growth · 雷达图 */
+.skel-radar-wrap {
+  position: relative;
+  height: 400rpx;
+  border-radius: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.04);
+}
+.guest-skeleton--light .skel-radar-wrap { background-color: rgba(109, 74, 255, 0.04); }
+.skel-radar-circle { position: absolute; border-radius: 50%; }
+.skel-radar-1 { width: 360rpx; height: 360rpx; background-color: rgba(255, 255, 255, 0.08); }
+.skel-radar-2 { width: 240rpx; height: 240rpx; background-color: rgba(255, 255, 255, 0.14); }
+.guest-skeleton--light .skel-radar-1 { background-color: rgba(109, 74, 255, 0.10); }
+.guest-skeleton--light .skel-radar-2 { background-color: rgba(109, 74, 255, 0.16); }
+.skel-radar-dot {
+  width: 28rpx; height: 28rpx; border-radius: 50%; z-index: 1;
+  background-color: rgba(255, 255, 255, 0.30);
+}
+.guest-skeleton--light .skel-radar-dot { background-color: rgba(109, 74, 255, 0.25); }
+
+.skel-list { display: flex; flex-direction: column; gap: 20rpx; }
+
+/* achievements · 成就树 */
+.skel-tree {
+  position: relative;
+  height: 480rpx;
+  border-radius: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.04);
+}
+.guest-skeleton--light .skel-tree { background-color: rgba(109, 74, 255, 0.04); }
+.skel-tree-center {
+  width: 120rpx; height: 120rpx; border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.20); z-index: 1;
+}
+.guest-skeleton--light .skel-tree-center { background-color: rgba(109, 74, 255, 0.20); }
+.skel-tree-node { position: absolute; width: 60rpx; height: 60rpx; border-radius: 50%; background-color: rgba(255, 255, 255, 0.16); }
+.skel-tree-node-1 { top: 80rpx; left: 60rpx; }
+.skel-tree-node-2 { top: 80rpx; right: 60rpx; }
+.skel-tree-node-3 { bottom: 100rpx; left: 100rpx; }
+.skel-tree-node-4 { bottom: 100rpx; right: 100rpx; }
+.guest-skeleton--light .skel-tree-node { background-color: rgba(109, 74, 255, 0.16); }
+
+/* achievements · 勋章墙 */
+.skel-medals {
+  display: flex;
+  justify-content: space-around;
+  padding: 30rpx 40rpx;
+  border-radius: 24rpx;
+  background-color: rgba(255, 255, 255, 0.04);
+}
+.guest-skeleton--light .skel-medals { background-color: rgba(109, 74, 255, 0.04); }
+.skel-medal-circle { width: 100rpx; height: 100rpx; border-radius: 50%; background-color: rgba(255, 255, 255, 0.16); }
+.guest-skeleton--light .skel-medal-circle { background-color: rgba(109, 74, 255, 0.16); }
+
+/* profile · 头像区 */
+.skel-avatar {
+  width: 140rpx; height: 140rpx; border-radius: 50%;
+  margin: 0 auto 20rpx;
+  background-color: rgba(255, 255, 255, 0.10);
+}
+.skel-name {
+  width: 240rpx; height: 36rpx; border-radius: 8rpx;
+  margin: 0 auto 16rpx;
+  background-color: rgba(255, 255, 255, 0.10);
+}
+.skel-badge {
+  width: 120rpx; height: 40rpx; border-radius: 20rpx;
+  margin: 0 auto;
+  background-color: rgba(255, 255, 255, 0.10);
+}
+.guest-skeleton--light .skel-avatar,
+.guest-skeleton--light .skel-name,
+.guest-skeleton--light .skel-badge { background-color: rgba(109, 74, 255, 0.10); }
+
+/* profile · 4 宫格统计 */
+.skel-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16rpx;
+  padding: 30rpx 0;
+}
+.skel-stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12rpx;
+}
+.skel-stat-num { width: 80rpx; height: 48rpx; border-radius: 6rpx; background-color: rgba(255, 255, 255, 0.10); }
+.skel-stat-label { width: 60rpx; height: 22rpx; border-radius: 6rpx; background-color: rgba(255, 255, 255, 0.10); }
+.guest-skeleton--light .skel-stat-num,
+.guest-skeleton--light .skel-stat-label { background-color: rgba(109, 74, 255, 0.10); }
+
+/* profile · 菜单列表 */
+.skel-list--menu {
+  background-color: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 8rpx 0;
+  margin-top: 20rpx;
+}
+.guest-skeleton--light .skel-list--menu {
+  box-shadow: 0 2rpx 12rpx rgba(109, 74, 255, 0.06);
+}
+.skel-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  padding: 28rpx 32rpx;
+  border-bottom: 1rpx solid rgba(109, 74, 255, 0.08);
+}
+.skel-menu-item:last-child { border-bottom: none; }
+.skel-menu-icon { width: 44rpx; height: 44rpx; border-radius: 50%; background-color: rgba(109, 74, 255, 0.10); }
+.skel-menu-text { flex: 1; height: 32rpx; border-radius: 6rpx; background-color: rgba(109, 74, 255, 0.10); }
+.skel-menu-arrow { width: 24rpx; height: 24rpx; border-radius: 50%; background-color: rgba(109, 74, 255, 0.10); }
+
+/* 遮罩 + 登录 CTA（覆盖下半部分，顶部骨架可见） */
+.guest-skel-mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: 30%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 40rpx 60rpx 80rpx;
+  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.55) 60%, rgba(0, 0, 0, 0.85) 100%);
+}
+.guest-skeleton--light .guest-skel-mask {
+  background-image: linear-gradient(180deg, rgba(245, 245, 247, 0) 0%, rgba(245, 245, 247, 0.85) 60%, rgba(245, 245, 247, 1) 100%);
+}
+.guest-skel-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28rpx;
+}
+.guest-skel-cta-text {
+  font-size: 28rpx;
+  color: #FFFFFF;
+  font-weight: 500;
+  text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.3);
+}
+.guest-skeleton--light .guest-skel-cta-text {
+  color: #1a1a1a;
+  text-shadow: none;
+}
+.guest-skel-cta-btn {
+  background-image: linear-gradient(135deg, #FF8A3D 0%, #FF6B1A 100%);
+  color: #FFFFFF;
+  font-size: 30rpx;
+  font-weight: 500;
+  padding: 22rpx 90rpx;
+  border-radius: 60rpx;
+  border: none;
+  box-shadow: 0 6rpx 24rpx rgba(255, 138, 61, 0.4);
+  line-height: 1.4;
+}
+.guest-skel-cta-btn::after { border: none; }

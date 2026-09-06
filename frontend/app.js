@@ -645,13 +645,15 @@ App({
         }
       }
       // 当前页面没有隐私弹窗组件，直接同意（兜底）
-      resolve({ event: 'agree', buttonId: 'agree-btn' })
+      // ⚠️ 这里绝对不能带 buttonId：本页并不存在 id 为 agree-btn 的按钮，
+      //    传了会让微信按 id 找不到按钮，直接报 errno 104，导致隐私接口全部失败。
+      resolve({ event: 'agree' })
     }
-    // 兼容新旧基础库：旧版 onNeedPrivacyAuthorization / 新版 onNeedPrivacyAuthorize
+    // 兼容新旧基础库：新版 onNeedPrivacyAuthorize 优先，旧版 Authorization 兜底。
+    // 只注册一个，避免同一回调被挂两次造成重复弹窗。
     if (typeof wx.onNeedPrivacyAuthorize === 'function') {
       wx.onNeedPrivacyAuthorize(handler)
-    }
-    if (typeof wx.onNeedPrivacyAuthorization === 'function') {
+    } else if (typeof wx.onNeedPrivacyAuthorization === 'function') {
       wx.onNeedPrivacyAuthorization(handler)
     }
   }

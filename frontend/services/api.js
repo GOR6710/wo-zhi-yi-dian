@@ -34,7 +34,67 @@ const authApi = {
   /**
    * 搜索企业（加入企业时使用，原引导流程已有，补封装）
    */
-  searchOrgs: (keyword) => call('auth', { action: 'searchOrgs', keyword })
+  searchOrgs: (keyword) => call('auth', { action: 'searchOrgs', keyword }),
+  /**
+   * 获取企业部门列表（引导页 Step4「选择团队」使用）
+   * @param {Object} { orgId } - 企业 ID
+   * @returns {Promise<{code:number, data:Array<{name,icon,desc}>}>}
+   */
+  getDepartments: (payload) => call('auth', Object.assign({ action: 'getDepartments' }, payload || {})),
+
+  // ========== 【V1.4 新增】企业 / 部门 / 岗位切换 ==========
+  /**
+   * 获取「我的企业 / 团队」面板数据
+   * @param {Object} { keyword } - 可选，搜索企业关键词；不传则返回热门企业
+   * @returns {Promise<{current, departments, dept, position, history, hot}>}
+   */
+  listMyOrgs: (payload) => call('auth', Object.assign({ action: 'listMyOrgs' }, payload || {})),
+  /**
+   * 切换所属企业
+   * @param {Object} { orgId, dept?, migrate? }
+   *   - orgId   : 目标企业 ID（必填）
+   *   - dept    : 目标部门（可选，不传时若旧部门在新企业不存在会自动清空）
+   *   - migrate : 是否把我在原企业下的任务/笔记一并迁移过去
+   * @returns {Promise<{user, migrated:{tasks,notes}}>} user 为最新用户信息
+   */
+  switchOrg: (payload) => call('auth', Object.assign({ action: 'switchOrg' }, payload || {})),
+  /** 更新所在部门（传空串表示清除） */
+  updateDept: (dept) => call('auth', { action: 'updateDept', dept }),
+  /** 更新岗位（传空串表示清除） */
+  updatePosition: (position) => call('auth', { action: 'updatePosition', position }),
+  /**
+   * 【V1.5 新增】获取岗位目录（onboarding Step 2 用）
+   * 数据来源：auth.position_catalog 集合，由 auth 云函数自动 seed 业务/技术/职能/设计 4 组
+   * 返回：{ groups: [ { group, items: [...] }, ... ], flat: [...] }
+   */
+  getPositions: () => call('auth', { action: 'getPositions' }),
+
+  // ========== 【V1.9 新增】个人名片 / 我的二维码 / 个性装扮 ==========
+  /**
+   * 获取个人名片数据（昵称/头像/企业/岗位/部门/手机号掩码/入驻时间/成就统计/会员ID）
+   * @returns {Promise<{code:number,data:{cardNo,cardNoText,nickname,avatar,role,title,level,orgName,orgCertified,dept,position,phoneMasked,joinedAt,realNameVerified,stats,decoration}}>}
+   */
+  getMyCard: () => call('auth', { action: 'getMyCard' }),
+  /**
+   * 获取个人专属小程序码（扫码直达我的名片落地页）
+   * @returns {Promise<{code:number,data:{qrcodeFileId,cardNo,cardNoText,cached}}>}
+   */
+  getMyQRCode: () => call('auth', { action: 'getMyQRCode' }),
+  /**
+   * 按会员号解析公开名片（扫码落地页用，无需登录）
+   * @param {Object} { cardNo }
+   */
+  getCardByNo: (cardNo) => call('auth', { action: 'getCardByNo', cardNo }),
+  /**
+   * 获取个性装扮目录 + 当前生效装扮
+   * @returns {Promise<{code:number,data:{groups,current,ctx}}>}
+   */
+  listDecorations: () => call('auth', { action: 'listDecorations' }),
+  /**
+   * 应用/取消装扮（后端校验解锁条件，防伪造）
+   * @param {Object} { type, key }
+   */
+  applyDecoration: (payload) => call('auth', Object.assign({ action: 'applyDecoration' }, payload || {}))
 }
 
 // ========== Invite (V1.1.0 内测邀请码) ==========
@@ -99,7 +159,10 @@ const taskApi = {
   rejectMilestone: (submissionId, comment) => call('tasks', { action: 'rejectMilestone', submissionId, comment }),
   listMilestoneSubmissions: (taskId, status) => call('tasks', { action: 'listMilestoneSubmissions', taskId, status }),
   // 三段叠加完成条件进度聚合（发布者/leader 可传 userId 查看指定认领者）
-  getMyProgress: (taskId, userId) => call('tasks', { action: 'getMyProgress', taskId, userId })
+  getMyProgress: (taskId, userId) => call('tasks', { action: 'getMyProgress', taskId, userId }),
+  // ===== 队长机制（MVP）：踢人申请 / 审核 =====
+  kickMember: (taskId, targetId) => call('tasks', { action: 'kickMember', taskId, targetId }),
+  reviewKick: (taskId, requestId, approve) => call('tasks', { action: 'reviewKick', taskId, requestId, approve })
 }
 
 // ========== Achievements ==========
@@ -125,7 +188,16 @@ const pointApi = {
 const expApi = {
   getExpInfo: () => call('exp', { action: 'getExpInfo' }),
   signIn: () => call('exp', { action: 'signIn' }),
-  getSignInCalendar: (month) => call('exp', { action: 'getSignInCalendar', month }),
+  getSignInCalendar: (opt) => {
+    // 兼容三种调用：① 无参 → 当月；② 字符串 'YYYY-MM' → 指定月；③ 对象 {all:true} 或 {month:'YYYY-MM'} → 全量/指定月
+    if (typeof opt === 'string') {
+      return call('exp', { action: 'getSignInCalendar', month: opt })
+    }
+    if (opt && typeof opt === 'object') {
+      return call('exp', { action: 'getSignInCalendar', all: opt.all, month: opt.month })
+    }
+    return call('exp', { action: 'getSignInCalendar' })
+  },
   getHeatmap: (year) => call('exp', { action: 'getHeatmap', year }),
   getHeatmapMonth: (year, month) => call('exp', { action: 'getHeatmapMonth', year, month }),
   getTeamHeatmap: (period) => call('exp', { action: 'getTeamHeatmap', period })
@@ -223,4 +295,16 @@ const notificationApi = {
   markAllRead: () => call('notification', { action: 'markAllRead' })
 }
 
-module.exports = { authApi, inviteApi, taskApi, achievementApi, pointApi, expApi, zhiScoreApi, catalogApi, pvpApi, enterpriseApi, notesApi, reportApi, medalApi, shopApi, notificationApi }
+// ========== DreamPlan (我的梦想规划图 V1.3) ==========
+// 后端 dreamPlan 云函数；3 章 14 条梦想、点亮生成梦想任务、签署承诺与见证人
+const dreamPlanApi = {
+  getPlan: () => call('dreamPlan', { action: 'getPlan' }),
+  updateItem: (itemId, content) => call('dreamPlan', { action: 'updateItem', itemId, content }),
+  claimItem: (itemId) => call('dreamPlan', { action: 'claimItem', itemId }),
+  completeItem: (itemId) => call('dreamPlan', { action: 'completeItem', itemId }),
+  savePlan: () => call('dreamPlan', { action: 'save' }),
+  updateSignature: (payload) => call('dreamPlan', Object.assign({ action: 'updateSignature' }, payload || {})),
+  searchWitness: (keyword = '') => call('dreamPlan', { action: 'searchWitness', keyword })
+}
+
+module.exports = { authApi, inviteApi, taskApi, achievementApi, pointApi, expApi, zhiScoreApi, catalogApi, pvpApi, enterpriseApi, notesApi, reportApi, medalApi, shopApi, notificationApi, dreamPlanApi }

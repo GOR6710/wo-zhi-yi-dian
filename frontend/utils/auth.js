@@ -139,13 +139,71 @@ const register = async (payload) => {
   return res
 }
 
+// 【V1.6】企业认证 / 7 天试用
+// submitOrgLicense(orgId, licenseFileId)  提交营业执照认证
+// checkOrgTrial()                         查询企业认证/试用状态 + 到期/提醒事件
+
 /**
  * 搜索企业（引导页加入时使用）
  * @param {string} keyword
  * @returns {Array} [{ id, name, memberCount }]
  */
 const searchOrgs = async (keyword) => {
-  return await call('auth', { action: 'searchOrgs', keyword })
+  // ⚠️ 重要：utils/cloud.js 的 call() 已自动解包 result.data，这里拿到的就是数组本身，
+  // 不能再取 res.data（历史 Bug：多解包一层导致列表恒为空 → 搜索无结果、热门公司不显示）
+  const res = await call('auth', { action: 'searchOrgs', keyword })
+  return Array.isArray(res) ? res : []
+}
+
+/**
+ * 【V1.6】提交营业执照认证（认证创建 / 试用期内补认证共用）
+ * @param {string} orgId 企业 ID
+ * @param {string} licenseFileId 营业执照图片云存储 fileID
+ * @returns {Object} { code, message, data: { certStatus } }
+ */
+const submitOrgLicense = async (orgId, licenseFileId) => {
+  // call() 已解包，返回值为 { certStatus }（业务错误会直接 reject）
+  return await call('auth', { action: 'submitOrgLicense', orgId, licenseFileId })
+}
+
+/**
+ * 【V1.7】审批成员加入申请（仅企业创始人 / 管理员）
+ * @param {string} targetOpenid 申请人 openid
+ * @param {'approve'|'reject'} decision 批准 / 拒绝（一人拒绝即生效）
+ * @param {string} [reason] 拒绝理由（可选）
+ */
+const reviewOrgJoin = async (targetOpenid, decision, reason = '') => {
+  return await call('auth', { action: 'reviewOrgJoin', targetOpenid, decision, reason })
+}
+
+/**
+ * 【V1.7】员工申请管理员身份（「我的 → 切换角色」触发）
+ * 已是管理员 / 重复申请时后端返回 alreadyAdmin / duplicated 标记，不抛错
+ */
+const requestAdminRole = async () => {
+  return await call('auth', { action: 'requestAdminRole' })
+}
+
+/**
+ * 【V1.7】审批管理员身份申请（仅企业创始人 / 管理员）
+ */
+const reviewAdminRequest = async (targetOpenid, decision, reason = '') => {
+  return await call('auth', { action: 'reviewAdminRequest', targetOpenid, decision, reason })
+}
+
+/** 【V1.7】当前企业的待审批列表（加入申请 + 管理员申请） */
+const listOrgRequests = async () => {
+  return await call('auth', { action: 'listOrgRequests' })
+}
+
+/**
+ * 【V1.6】查询当前企业认证/试用状态（首页 onShow 每天调一次）
+ * 返回 data：{ hasOrg, certStatus, isTrial, daysUsed, daysLeft, expired,
+ *             notice: { type: 5|7|'expired', orgName } | null }
+ */
+const checkOrgTrial = async () => {
+  // call() 已解包 result.data，这里直接返回状态对象（无企业时后端 data.hasOrg=false）
+  return await call('auth', { action: 'checkOrgTrial' })
 }
 
 /**
@@ -158,6 +216,80 @@ const setProfile = async (nickname, avatar) => {
   if (nickname) userInfo.nickname = nickname
   if (avatar) userInfo.avatar = avatar
   app.setLogin(userInfo)
+}
+
+// ============================================================
+// 【V1.4 新增】企业 / 部门 / 岗位 切换
+// ============================================================
+
+/**
+ * 重新拉取最新用户信息并刷新全局登录态
+ * 用于企业/部门切换后，让所有页面 onShow 都能读到新的 org_id / dept
+ * @returns {Promise<Object|null>} 最新 userInfo
+ */
+const refreshUserInfo = async () => {
+  const app = getApp()
+  try {
+    const res = await call('auth', { action: 'getUserInfo' })
+    const userInfo = (res && res.user) || res
+    if (userInfo && userInfo.userId) {
+      app.setLogin(userInfo)
+      return userInfo
+    }
+  } catch (e) {
+    console.warn('[auth] refreshUserInfo 失败:', e && e.message)
+  }
+  return null
+}
+
+/**
+ * 获取「我的企业 / 团队」面板数据
+ * @param {string} keyword - 可选，搜索企业关键词
+ * @returns {Promise<{current, departments, dept, position, history, hot}>}
+ */
+const listMyOrgs = async (keyword) => {
+  return await call('auth', { action: 'listMyOrgs', keyword: keyword || '' })
+}
+
+/**
+ * 切换所属企业
+ * @param {Object} payload { orgId, dept?, migrate? }
+ * @returns {Promise<{user, migrated:{tasks,notes}}>}
+ *          成功后已同步刷新 globalData，调用方只需刷新页面数据
+ */
+const switchOrg = async ({ orgId, dept, migrate }) => {
+  const app = getApp()
+  const res = await call('auth', { action: 'switchOrg', orgId, dept, migrate })
+  const user = res && res.user
+  if (user && user.userId) app.setLogin(user)
+  else await refreshUserInfo()
+  return res
+}
+
+/**
+ * 更新所在部门（传空串清除）
+ * @param {string} dept
+ */
+const updateDept = async (dept) => {
+  const app = getApp()
+  const res = await call('auth', { action: 'updateDept', dept })
+  const user = (app.globalData.userInfo || {})
+  user.dept = (res && res.dept) || ''
+  app.setLogin(user)
+  return res
+}
+
+/**
+ * 更新岗位（传空串清除）
+ * @param {string} position
+ */
+const updatePosition = async (position) => {
+  const app = getApp()
+  const res = await call('auth', { action: 'updatePosition', position })
+  const user = (app.globalData.userInfo || {})
+  user.position = (res && res.position) || ''
+  app.setLogin(user)
+  return res
 }
 
 // ============================================================
@@ -264,11 +396,25 @@ const guardEnterprise = () => {
 module.exports = {
   login, checkLogin, requireLogin, getCurrentUser, updateRole, register, searchOrgs,
   setProfile, logout, isEnterpriseRole, guardEnterprise,
+  // ========== 【V1.6 新增】企业认证（营业执照）/ 7 天试用 ==========
+  submitOrgLicense,           // 提交营业执照认证
+  checkOrgTrial,              // 查询企业认证/试用状态（含试用期每日提醒与到期事件）
+  // ========== 【V1.7 新增】加入审批 / 管理员身份申请 ==========
+  reviewOrgJoin,              // 审批成员加入申请（approve / reject）
+  requestAdminRole,           // 员工申请管理员身份
+  reviewAdminRequest,         // 审批管理员身份申请
+  listOrgRequests,            // 企业待审批列表
   // V1.1.0 内测邀请码门禁
   checkInviteGate, guardInviteGate,
   // ========== 【V1.3 新增】手机号 & 注册时长 & 激励弹窗 ==========
   bindPhone,                   // 绑定用户手机号（前端 <button open-type="getPhoneNumber"> 触发）
   getAnniversaryInfo,          // 获取用户注册时长 + 里程碑到达状态
   isMilestoneAlreadyShown,     // 判断某个里程碑天数是否已弹窗（幂等用）
-  markMilestoneShown           // 标记某个里程碑天数为已弹窗（幂等用）
+  markMilestoneShown,          // 标记某个里程碑天数为已弹窗（幂等用）
+  // ========== 【V1.4 新增】企业 / 部门 / 岗位切换 ==========
+  refreshUserInfo,             // 重新拉取用户信息并刷新全局登录态
+  listMyOrgs,                  // 获取「我的企业」面板数据（当前/历史/热门 + 部门列表）
+  switchOrg,                   // 切换所属企业（可选迁移历史任务与笔记）
+  updateDept,                  // 更新所在部门
+  updatePosition               // 更新岗位
 }

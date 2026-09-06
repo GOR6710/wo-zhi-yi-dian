@@ -1654,18 +1654,21 @@ function handleExp(data, db) {
 
     case 'getSignInCalendar': {
       const month = data.month || getTodayStr().slice(0, 7)
-      // 模拟最近几天的签到
-      const calendar = []
       const today = new Date()
+      const total = currentUser.totalSignIns || 0
       const streak = currentUser.consecutiveDays || 0
-      for (let i = 0; i < streak; i++) {
+
+      // 生成全量历史签到记录（mock）：从今天往前推 total 天，覆盖所有月份
+      const allRecords = []
+      for (let i = 0; i < total; i++) {
         const d = new Date(today)
         d.setDate(d.getDate() - i)
         const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-        if (dateStr.startsWith(month)) {
-          calendar.push({ date: dateStr, signed: true, consecutiveDays: streak - i })
-        }
+        allRecords.push({ date: dateStr, signed: true, consecutiveDays: total - i })
       }
+
+      // 全量模式返回所有历史；否则仅返回当月记录（保持旧行为）
+      const calendar = data.all ? allRecords : allRecords.filter(r => r.date.startsWith(month))
 
       let nextMilestone = null
       if (streak < 7) nextMilestone = { days: 7, reward: '随机成就碎片 ×1' }
@@ -1674,9 +1677,11 @@ function handleExp(data, db) {
 
       return {
         consecutiveDays: streak,
-        totalDays: currentUser.totalSignIns || 0,
+        totalDays: total,
         lastSignIn: currentUser.lastSignIn || null,
         calendar,
+        historyCount: allRecords.length,
+        fetchAll: !!data.all,
         nextMilestone
       }
     }

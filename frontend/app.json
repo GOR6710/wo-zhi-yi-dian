@@ -5,6 +5,7 @@
     "pages/onboarding-welcome/onboarding-welcome",
     "pages/task-square/task-square",
     "pages/onboarding/onboarding",
+    "pages/onboarding-setup/onboarding-setup",
     "pages/achievements/achievements",
     "pages/profile/profile",
     "pages/growth/growth"
@@ -54,7 +55,9 @@
         "heatmap/heatmap",
         "privacy/privacy",
         "notification/notification",
-        "shop/shop"
+        "shop/shop",
+        "dream-plan/dream-plan",
+        "visiting-card/visiting-card"
       ]
     },
     {
@@ -88,15 +91,15 @@
   },
   "window": {
     "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#6D4AFF",
+    "navigationBarBackgroundColor": "#7c3aed",
     "navigationBarTitleText": "我值一点",
     "navigationBarTextStyle": "white",
-    "backgroundColor": "#F6F4FC"
+    "backgroundColor": "#f5f5f7"
   },
   "tabBar": {
     "custom": true,
-    "color": "#9E8FBA",
-    "selectedColor": "#6D4AFF",
+    "color": "#999999",
+    "selectedColor": "#7c3aed",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
