@@ -22,7 +22,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(135deg, #6D4AFF 0%, #7C5CFC 50%, #5A36E0 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #7C5CFC 50%, #5b21b6 100%);
   z-index: 0;
 }
 
@@ -49,7 +49,7 @@
   width: 120rpx;
   height: 120rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #FB923C 0%, #F97316 50%, #EA580C 100%);
+  background: linear-gradient(135deg, #ff8c5a 0%, #ff6b35 50%, #EA580C 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -119,6 +119,24 @@
 .hero-meta__item {
   font-size: 27rpx;
   color: rgba(255, 255, 255, 0.75);
+}
+
+/* 【V1.4】公司名可点击切换 → 加下划线强化「可点」暗示 */
+.hero-meta__item--link {
+  color: #ffffff;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.5);
+  text-underline-offset: 4rpx;
+}
+
+/* 【V1.4】公司名后的「切换」小胶囊 */
+.hero-meta__switch {
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.22);
+  padding: 3rpx 12rpx;
+  border-radius: 18rpx;
+  margin-left: -4rpx;
 }
 
 .hero-meta__sep {
@@ -434,59 +452,49 @@
   flex-grow: 0;
 }
 
-/* ========== 游戏化功能入口 ========== */
-/* 功能入口卡片网格容器：使用 flex + wrap 实现两列布局，
-   完全不依赖 CSS gap 属性（该属性在部分机型/旧版微信基础库兼容性不稳定，
-   容易导致宽度计算异常，卡片从双列退化为单列），
-   改用「子项 calc 精确宽度 + 统一右边距 + 偶数项清除右边距」方案，
-   此方案使用的都是 CSS2.1 基础属性，全机型全版本 100% 兼容 */
-.feature-grid {
-  /* 设置为弹性布局容器，允许子项横向排列 */
-  display: flex;
-  /* 允许换行：一行排满两个后，后续子项自动换到下一行 */
-  flex-wrap: wrap;
-  /* 外层左右内边距保持 32rpx，与页面上方的签到卡片、战绩卡片对齐 */
+/* ========== 功能入口（横排可左右滑动） ========== */
+/* 外层 scroll-view：横向滚动容器 */
+.feature-scroll {
+  /* 左右内边距 32rpx：与页面上方卡片对齐，首尾卡片不贴边 */
   padding: 0 32rpx;
-  /* 底部外边距 24rpx：与下方的菜单列表区域保持垂直间距 */
+  /* 底部外边距 24rpx：与下方企业端横幅保持间距 */
   margin-bottom: 24rpx;
-  /* 边框盒模型：确保 padding 不会导致容器宽度溢出屏幕 */
+  /* 边框盒模型 */
   box-sizing: border-box;
+}
+
+/* 内层 flex 容器：所有卡片横向单排排列，
+   使用 nowrap 强制不换行，配合子项固定宽度实现横向滚动 */
+.feature-scroll__inner {
+  display: flex;
+  /* 禁止换行：所有卡片必须在一行内，超出部分通过 scroll-view 滚动查看 */
+  flex-wrap: nowrap;
+  /* 子项之间的水平间距：替代 gap，兼容性 100% */
+  gap: 20rpx;
 }
 
 /* 功能入口卡片单项：
-   宽度计算公式：(父容器可用宽度 - 一项右边距) / 2
-   逻辑：两个卡片 + 中间一个间距 = 100%，因此单个宽度 = (100% - 24rpx) / 2
-   再配合：所有项都有 margin-right:24rpx，但第 2、4、6... 项（偶数项）清除右边距，
-   即可实现左右贴边 + 中间 24rpx 间距的完美双列布局 */
+   固定宽度 200rpx（约屏幕宽的 45%，一屏可见 3.5 个左右），
+   竖向布局（图标+标题+副标题），圆角卡片风格 */
 .feature-item {
-  /* 精确计算每个卡片宽度：(父容器宽度 - 中间间距24rpx) 除以 2，得到单列宽度 */
-  width: calc((100% - 24rpx) / 2);
-  /* 统一设置右边距 24rpx：用于产生两列之间的水平间距，以及每行第1项后面的空隙 */
-  margin-right: 24rpx;
-  /* 底部外边距 24rpx：控制两行卡片之间的垂直间距 */
-  margin-bottom: 24rpx;
-  /* 卡片背景色：使用全局卡片背景色变量 */
+  /* 固定宽度：每个卡片等宽，配合 nowrap + 横向溢出形成滑动效果 */
+  width: 200rpx;
+  /* 禁止收缩：确保卡片在窄屏下不被挤压变形 */
+  flex-shrink: 0;
+  /* 卡片背景色 */
   background: var(--color-bg-card);
-  /* 圆角：使用全局超大圆角变量，保持和战绩卡片、签到卡片视觉一致 */
+  /* 圆角 */
   border-radius: var(--radius-xl);
-  /* 文字居中：图标、标题、副标题都居中对齐 */
+  /* 文字居中 */
   text-align: center;
-  /* 阴影：使用全局卡片阴影变量，提升视觉层次感 */
+  /* 阴影 */
   box-shadow: var(--shadow-card);
-  /* 边框盒模型：确保 padding、border 都从计算出的宽度中扣除，不会撑大尺寸 */
+  /* 边框盒模型 */
   box-sizing: border-box;
-  /* 内部内容内边距：上下 32rpx，左右 24rpx，保证卡片内容不贴边 */
-  padding: 32rpx 24rpx;
-  /* 点击缩放过渡：快速过渡动画，提升点击交互反馈感 */
+  /* 内边距：上下 28rpx，左右 16rpx */
+  padding: 28rpx 16rpx;
+  /* 点击缩放过渡 */
   transition: transform var(--transition-fast);
-}
-
-/* 清除偶数项（第 2、4、6... 个卡片）的右边距，
-   因为一行只有两个卡片，第二个卡片右边不应该有间距，
-   否则会导致第二列右边有空白，或者卡片被挤到下一行变成单列 */
-.feature-item:nth-child(2n) {
-  /* 将右边距设置为 0，保证第二个卡片右侧贴齐父容器的 padding */
-  margin-right: 0;
 }
 
 .feature-item:active {
@@ -517,7 +525,7 @@
   background: #FFF0EF;
 }
 .feature-item__icon--blue {
-  background: #F1ECFF;
+  background: #EDE9FE;
 }
 
 .feature-item__label {
@@ -530,6 +538,150 @@
   font-size: 25rpx;
   color: var(--color-text-placeholder);
   margin-top: 6rpx;
+}
+
+/* ========== 梦想规划图 · 顶部橙色横幅（仿原型 Image #3） ========== */
+.dream-plan-banner {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(135deg, #ff9f43 0%, #ff6b35 50%, #ea580c 100%);
+  margin: 0 32rpx 24rpx;
+  padding: 28rpx 32rpx;
+  border-radius: var(--radius-xl);
+  box-shadow: 0 8rpx 32rpx rgba(255, 107, 53, 0.3);
+  box-sizing: border-box;
+  transition: transform var(--transition-fast);
+}
+
+.dream-plan-banner:active {
+  transform: scale(0.98);
+}
+
+.dream-plan-banner__icon {
+  width: 80rpx;
+  height: 80rpx;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+  flex-shrink: 0;
+  margin-right: 24rpx;
+}
+
+.dream-plan-banner__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.dream-plan-banner__title {
+  font-size: 33rpx;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.3;
+}
+
+.dream-plan-banner__desc {
+  font-size: 25rpx;
+  color: rgba(255, 255, 255, 0.8);
+  margin-top: 6rpx;
+}
+
+.dream-plan-banner__cta {
+  flex-shrink: 0;
+  font-size: 27rpx;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.22);
+  padding: 12rpx 28rpx;
+  border-radius: 32rpx;
+  backdrop-filter: blur(6px);
+}
+
+/* ========== 底部快捷入口（仿原型 Image #2） ========== */
+.quick-entry-grid {
+  display: flex;
+  align-items: stretch;
+  background: var(--color-bg-card);
+  margin: 24rpx 32rpx 16rpx;
+  border-radius: var(--radius-xl);
+  padding: 28rpx 16rpx;
+  box-shadow: var(--shadow-card);
+  box-sizing: border-box;
+}
+
+.quick-entry-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12rpx;
+  transition: transform var(--transition-fast);
+}
+
+.quick-entry-item:active {
+  transform: scale(0.95);
+}
+
+.quick-entry-icon {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38rpx;
+}
+
+.quick-entry-icon--blue { background: #EDE9FE; }
+.quick-entry-icon--purple { background: #F0EDFF; }
+.quick-entry-icon--green { background: #E8F9EE; }
+.quick-entry-icon--orange { background: #FFF0E5; }
+
+.quick-entry-label {
+  font-size: 25rpx;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+/* 企业端管理面板入口（紫色横幅） */
+.enterprise-banner {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+  margin: 0 32rpx 24rpx;
+  padding: 28rpx 32rpx;
+  border-radius: var(--radius-xl);
+  box-shadow: 0 8rpx 32rpx rgba(124, 58, 237, 0.3);
+  box-sizing: border-box;
+  transition: transform var(--transition-fast);
+}
+
+.enterprise-banner:active {
+  transform: scale(0.98);
+}
+
+.enterprise-banner__icon {
+  font-size: 36rpx;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.enterprise-banner__text {
+  flex: 1;
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #fff;
+  min-width: 0;
+}
+
+.enterprise-banner__arrow {
+  font-size: 33rpx;
+  color: rgba(255, 255, 255, 0.85);
+  flex-shrink: 0;
+  font-weight: 700;
 }
 
 /* ========== 菜单 ========== */
@@ -563,6 +715,196 @@
   font-size: 27rpx;
   padding-bottom: env(safe-area-inset-bottom);
 }
+/* ========== 「我的团队」信息卡（仿原型 Image #1） ========== */
+/* 整体卡片：白色圆角 + 阴影，与战绩卡片视觉一致 */
+.my-team-card {
+  background: var(--color-bg-card);
+  border-radius: var(--radius-xl);
+  margin: 0 32rpx 24rpx;
+  padding: 28rpx 32rpx;
+  box-shadow: var(--shadow-card);
+  box-sizing: border-box;
+}
+
+/* 卡片头部：左侧图标+标题，右侧「切换团队」按钮 */
+.my-team-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+
+.my-team-header__left {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.my-team-header__icon {
+  font-size: 34rpx;
+}
+
+.my-team-header__title {
+  font-size: 33rpx;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.my-team-header__switch {
+  font-size: 25rpx;
+  color: #7c3aed;
+  background: rgba(124, 58, 237, 0.08);
+  padding: 8rpx 22rpx;
+  border-radius: 24rpx;
+  font-weight: 500;
+}
+
+/* 卡片主体：组织图标(左) + 信息区(右) */
+.my-team-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 20rpx;
+}
+
+/* 左侧组织图标：紫色圆角方块 */
+.my-team-org-icon {
+  width: 88rpx;
+  height: 88rpx;
+  background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%);
+  border-radius: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+  flex-shrink: 0;
+}
+
+/* 右侧信息区：组织名/认证标签 + 部门 + 岗位 */
+.my-team-org-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+/* 【V1.4】组织名行：名称 + 认证标签 + 「切换 ›」（整行可点，打开企业切换面板） */
+.my-team-org-name-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+/* 【V1.4】部门行：整行可点，打开部门切换面板 */
+.my-team-dept-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 4rpx;
+}
+
+/* 【V1.4】行内「切换 ›」提示文字 */
+.my-team-row-switch {
+  font-size: 23rpx;
+  color: #7c3aed;
+  background: rgba(124, 58, 237, 0.08);
+  padding: 3rpx 12rpx;
+  border-radius: 18rpx;
+  flex-shrink: 0;
+}
+
+.my-team-org-name {
+  font-size: 33rpx;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* 已认证绿色标签 */
+.my-team-org-verified {
+  font-size: 23rpx;
+  color: #16A34A;
+  background: rgba(22, 163, 74, 0.1);
+  padding: 4rpx 14rpx;
+  border-radius: 20rpx;
+  font-weight: 500;
+}
+
+/* 部门文字 */
+.my-team-dept {
+  font-size: 27rpx;
+  color: var(--color-text-secondary);
+  margin-top: 4rpx;
+}
+
+/* 【V1.4】部门未设置态：更浅的灰，提示用户去设置 */
+.my-team-dept--empty {
+  color: var(--color-text-placeholder);
+}
+
+/* 岗位文字（V1.4：对接注册时填写的 position，有值时用正常副色） */
+.my-team-position {
+  font-size: 27rpx;
+  color: var(--color-text-secondary);
+  margin-top: 2rpx;
+}
+
+.my-team-position--empty {
+  color: var(--color-text-placeholder);
+}
+
+/* 【V1.4】未加入企业时的引导卡 */
+.my-team-card--join {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 32rpx;
+}
+
+.my-team-join-cta {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #ff6b35;
+  flex-shrink: 0;
+}
+
+/* 【V1.4】菜单项右侧的值（企业名过长时省略） */
+.menu-item__value {
+  max-width: 240rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 底部标签行：入司 + 入团 日期 */
+.my-team-tags {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid var(--color-border);
+}
+
+.my-team-tag {
+  background: rgba(124, 58, 237, 0.06);
+  padding: 10rpx 20rpx;
+  border-radius: 20rpx;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.my-team-tag-label {
+  font-size: 25rpx;
+  color: #7c3aed;
+  font-weight: 500;
+}
+
+.my-team-tag-value {
+  font-size: 25rpx;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
 /* ========== 团队贡献占比 + TOP3（v12 风格） ========== */
 .team-ranking-card {
   background: #fff;
@@ -1054,7 +1396,7 @@
    需要完全重置并重写为符合本项目视觉规范的胶囊形按钮 */
 .phone-status-card__btn {
   /* 覆盖微信默认 button 背景：主色紫色渐变 */
-  background: linear-gradient(135deg, #6D4AFF 0%, #5A36E0 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
   /* 文字色：纯白 */
   color: #FFFFFF;
   /* 无边框：去除 button 默认 1rpx 灰边 */
@@ -1143,4 +1485,456 @@
 .phone-menu-btn:active {
   /* 缩小到 96% */
   transform: scale(0.96);
+}
+
+/* ============================================================
+   【V1.9 新增】四宫格入口 + 个人名片/我的二维码/个性装扮/设置与隐私 弹窗
+   ============================================================ */
+
+/* ---- 四宫格入口（替换原战绩概览） ---- */
+.quick-row {
+  display: flex;
+  gap: 12rpx;
+  margin: 24rpx 24rpx 4rpx;
+}
+.quick-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22rpx 8rpx;
+  background: #ffffff;
+  border-radius: 20rpx;
+  box-shadow: 0 4rpx 16rpx rgba(31, 41, 55, 0.05);
+  transition: transform 0.12s ease;
+}
+.quick-item:active {
+  transform: scale(0.96);
+}
+.quick-icon {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+  color: #fff;
+  box-shadow: 0 6rpx 14rpx rgba(0, 0, 0, 0.12);
+}
+.quick-label {
+  margin-top: 14rpx;
+  font-size: 24rpx;
+  color: #4b5563;
+  font-weight: 500;
+}
+
+/* ---- 通用弹窗（底部分页 sheet） ---- */
+.pm-mask {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 1300;
+}
+.pm-sheet {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: 28rpx 28rpx 0 0;
+  z-index: 1301;
+  box-shadow: 0 -8rpx 40rpx rgba(0, 0, 0, 0.12);
+  animation: pm-slide-up 0.24s ease-out;
+}
+@keyframes pm-slide-up {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+.pm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28rpx 32rpx 16rpx;
+  border-bottom: 1rpx solid #f1f2f6;
+}
+.pm-head__title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1f2937;
+}
+.pm-head__close {
+  width: 56rpx;
+  height: 56rpx;
+  line-height: 52rpx;
+  text-align: center;
+  font-size: 44rpx;
+  color: #9ca3af;
+  border-radius: 50%;
+}
+.pm-head__close:active {
+  background: #f3f4f6;
+}
+.pm-body {
+  padding: 24rpx 32rpx 40rpx;
+  box-sizing: border-box;
+}
+.pm-loading {
+  padding: 80rpx 0;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 28rpx;
+}
+
+/* ---- ① 个人名片 ---- */
+.mc-card {
+  position: relative;
+  border-radius: 24rpx;
+  padding: 36rpx 32rpx;
+  color: #fff;
+  overflow: hidden;
+  box-shadow: 0 12rpx 30rpx rgba(91, 108, 255, 0.32);
+}
+.mc-card__tag {
+  font-size: 22rpx;
+  opacity: 0.85;
+  letter-spacing: 1rpx;
+}
+.mc-card__avatar {
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48rpx;
+  font-weight: 700;
+  margin: 20rpx 0 12rpx;
+  border: 3rpx solid rgba(255, 255, 255, 0.6);
+}
+.mc-card__name {
+  font-size: 40rpx;
+  font-weight: 700;
+}
+.mc-card__role {
+  font-size: 26rpx;
+  opacity: 0.9;
+  margin-top: 6rpx;
+}
+.mc-card__company {
+  font-size: 26rpx;
+  opacity: 0.9;
+  margin-top: 4rpx;
+}
+.mc-card__verified {
+  color: #fde68a;
+}
+.mc-card__id {
+  margin-top: 20rpx;
+  font-size: 24rpx;
+  opacity: 0.85;
+  background: rgba(0, 0, 0, 0.18);
+  display: inline-block;
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+}
+.mc-section {
+  margin-top: 28rpx;
+}
+.mc-section__title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #374151;
+  margin-bottom: 14rpx;
+}
+.mc-info {
+  background: #f7f8fc;
+  border-radius: 18rpx;
+  padding: 6rpx 24rpx;
+}
+.mc-info__row {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #eceef3;
+}
+.mc-info__row:last-child {
+  border-bottom: none;
+}
+.mc-info__icon {
+  font-size: 32rpx;
+  width: 48rpx;
+}
+.mc-info__label {
+  flex: 1;
+  font-size: 28rpx;
+  color: #6b7280;
+}
+.mc-info__value {
+  font-size: 28rpx;
+  color: #1f2937;
+  font-weight: 500;
+  max-width: 360rpx;
+  text-align: right;
+}
+.mc-info__value--ok {
+  color: #10b981;
+}
+.mc-info__value--warn {
+  color: #f59e0b;
+}
+.mc-info__cert {
+  color: #10b981;
+  font-size: 24rpx;
+  margin-left: 8rpx;
+}
+.mc-stats {
+  display: flex;
+  background: #f7f8fc;
+  border-radius: 18rpx;
+  padding: 24rpx 0;
+}
+.mc-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.mc-stat__icon {
+  font-size: 36rpx;
+}
+.mc-stat__num {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #5b6cff;
+  margin: 8rpx 0 4rpx;
+}
+.mc-stat__label {
+  font-size: 24rpx;
+  color: #9ca3af;
+}
+.mc-actions {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 32rpx;
+}
+.mc-btn {
+  flex: 1;
+  height: 84rpx;
+  line-height: 84rpx;
+  border-radius: 42rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  border: none;
+}
+.mc-btn--ghost {
+  background: #f1f2f6;
+  color: #4b5563;
+}
+.mc-btn--primary {
+  background: linear-gradient(135deg, #5b6cff, #8a5bff);
+  color: #fff;
+}
+.mc-btn::after { border: none; }
+
+/* ---- ② 我的二维码 ---- */
+.qr-user {
+  display: flex;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+.qr-user__avatar {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #5b6cff, #8a5bff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 40rpx;
+  font-weight: 700;
+}
+.qr-user__meta {
+  margin-left: 20rpx;
+}
+.qr-user__name {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1f2937;
+}
+.qr-user__role {
+  font-size: 24rpx;
+  color: #9ca3af;
+  margin-top: 4rpx;
+}
+.qr-card {
+  background: #f7f8fc;
+  border-radius: 24rpx;
+  padding: 36rpx 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.qr-card__img {
+  width: 360rpx;
+  height: 360rpx;
+  background: #fff;
+  border-radius: 16rpx;
+}
+.qr-card__tip {
+  margin-top: 20rpx;
+  font-size: 26rpx;
+  color: #6b7280;
+}
+.qr-link {
+  display: flex;
+  align-items: center;
+  background: #f7f8fc;
+  border-radius: 14rpx;
+  padding: 20rpx 24rpx;
+  margin-top: 24rpx;
+}
+.qr-link__text {
+  flex: 1;
+  font-size: 26rpx;
+  color: #4b5563;
+}
+.qr-link__copy {
+  font-size: 26rpx;
+  color: #5b6cff;
+  font-weight: 600;
+  padding: 4rpx 16rpx;
+}
+.qr-actions {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 24rpx;
+}
+.qr-btn {
+  flex: 1;
+  height: 80rpx;
+  line-height: 80rpx;
+  border-radius: 40rpx;
+  background: #f1f2f6;
+  color: #4b5563;
+  font-size: 26rpx;
+  font-weight: 600;
+  border: none;
+}
+.qr-btn::after { border: none; }
+.qr-btn__icon { margin-right: 6rpx; }
+
+/* ---- ③ 个性装扮 ---- */
+.cp-group {
+  margin-bottom: 28rpx;
+}
+.cp-group__title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #374151;
+  margin-bottom: 16rpx;
+}
+.cp-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18rpx;
+}
+.cp-item {
+  position: relative;
+  width: calc((100% - 54rpx) / 4);
+  height: 168rpx;
+  background: #f7f8fc;
+  border-radius: 18rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 3rpx solid transparent;
+  transition: all 0.12s ease;
+}
+.cp-item--active {
+  border-color: #5b6cff;
+  background: rgba(91, 108, 255, 0.08);
+}
+.cp-item--locked {
+  opacity: 0.55;
+}
+.cp-item__preview {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 14rpx;
+}
+.cp-item__emoji {
+  font-size: 40rpx;
+}
+.cp-item__name {
+  font-size: 22rpx;
+  color: #6b7280;
+  margin-top: 10rpx;
+}
+.cp-item__lock {
+  position: absolute;
+  top: 8rpx;
+  right: 10rpx;
+  font-size: 22rpx;
+}
+.cp-item__check {
+  position: absolute;
+  top: 6rpx;
+  right: 10rpx;
+  font-size: 24rpx;
+  color: #5b6cff;
+  font-weight: 700;
+}
+.cp-tip {
+  font-size: 24rpx;
+  color: #9ca3af;
+  line-height: 1.6;
+  margin-top: 8rpx;
+}
+
+/* ---- ④ 设置与隐私 ---- */
+.st-group {
+  background: #f7f8fc;
+  border-radius: 18rpx;
+  padding: 6rpx 24rpx;
+  margin-bottom: 24rpx;
+}
+.st-group__title {
+  font-size: 24rpx;
+  color: #9ca3af;
+  padding: 16rpx 0 8rpx;
+}
+.st-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #eceef3;
+}
+.st-item:last-child {
+  border-bottom: none;
+}
+.st-item__icon {
+  font-size: 32rpx;
+  width: 48rpx;
+}
+.st-item__label {
+  flex: 1;
+  font-size: 28rpx;
+  color: #374151;
+}
+.st-item__label--danger {
+  color: #ef4444;
+}
+.st-item__value {
+  font-size: 26rpx;
+  color: #9ca3af;
+  margin-right: 8rpx;
+}
+.st-item__arrow {
+  font-size: 32rpx;
+  color: #cbd5e1;
 }

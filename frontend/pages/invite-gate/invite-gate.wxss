@@ -7,7 +7,7 @@
   flex-direction: column;
   align-items: center;
   padding: 16vh 56rpx 60rpx;
-  background: linear-gradient(160deg, #6D4AFF 0%, #7A57FF 45%, #F97316 130%);
+  background: linear-gradient(160deg, #7c3aed 0%, #7c3aed 45%, #ff6b35 130%);
   color: #FFFFFF;
   text-align: center;
   position: relative;
@@ -69,7 +69,7 @@
 
 .code-cell.filled {
   background: rgba(255, 255, 255, 0.95);
-  color: #1E1A2E;
+  color: #1a1a1a;
   border-color: #FFFFFF;
 }
 
@@ -120,7 +120,7 @@
   line-height: 96rpx;
   border-radius: 48rpx;
   background: #FFFFFF;
-  color: #6D4AFF;
+  color: #7c3aed;
   font-size: 32rpx;
   font-weight: 700;
   border: none;

@@ -39,6 +39,12 @@ Page({
     canCheckin: false,
     canReviewCheckin: false,
     canReviewMilestone: false,
+    // 队长机制（MVP）：标识 + 权限 + 踢人申请
+    isCaptain: false,
+    canKick: false,
+    canReviewKick: false,
+    kickRequests: [],
+    pendingKickRequests: [],
     // V1.1 任务5：认领名额
     isMultiClaim: false,   // 是否多人任务
     maxClaimants: 1,       // 认领上限
@@ -46,7 +52,10 @@ Page({
     remainingSlots: 0,     // 剩余名额
     isFull: false,         // 是否满员
     isClaimer: false,      // 当前用户是否已认领
-    showFullTip: false     // 是否展示「名额已满」提示
+    showFullTip: false,     // 是否展示「名额已满」提示
+    // V1.3 梦想规划：来源标识（source='dream_plan' 的任务由规划图点亮生成，免审批、零积分）
+    isDreamTask: false,
+    dreamCategoryName: ''
   },
 
   onLoad(options) {
@@ -286,13 +295,22 @@ Page({
       }
     }
 
+    // V1.3 梦想规划：来源标识
+    const isDreamTask = task.source === 'dream_plan' || task.category === 'dream'
+    const DREAM_CATEGORY_NAMES = { biz: '事业', life: '生活', social: '社会' }
+    const dreamCategoryName = isDreamTask
+      ? (DREAM_CATEGORY_NAMES[task.dreamCategoryKey] || '我的梦想规划图')
+      : ''
+
     this.setData({
       stars,
       statusInfo,
       deadlineText,
       checkinFrequencyText,
       checkinMethodText,
-      milestoneProgress
+      milestoneProgress,
+      isDreamTask,
+      dreamCategoryName
     })
   },
 
@@ -374,10 +392,28 @@ Page({
     // 发布者本人 或 leader/admin；任何任务类型都可能含里程碑）
     const canReviewMilestone = canManage && Array.isArray(task.milestones) && task.milestones.length > 0
 
+    // ===== 队长机制（MVP）=====
+    const isCaptain = isMultiClaim && task.captainId === user.userId
+    const isCompleted = ['completed', 'cancelled'].includes(task.status)
+    // 队长可发起移出成员（多人任务 + 自己是队长 + 任务未完成）
+    const canKick = isCaptain && !isCompleted
+    // 发布者/管理者可审核移出申请（存在 pending 且任务未完成）
+    const kickRequests = Array.isArray(task.kickRequests) ? task.kickRequests : []
+    const pendingKickRequests = kickRequests.filter(k => k.status === 'pending')
+    const canReviewKick = (isPublisher || isApprover) && pendingKickRequests.length > 0 && !isCompleted
+    // 多人「结果认证」任务：仅队长（且已加入队伍）可提交/重新提交最终凭证
+    if (isMultiClaim && task.taskType !== 'checkin') {
+      const allowSubmit = isCaptain && isClaimer
+      canSubmit = canSubmit && allowSubmit
+      canResubmit = canResubmit && allowSubmit
+    }
+
     this.setData({
       showActions: canClaim || canSubmit || canUnclaim || canCertify || canResubmit || canEdit || canCancel || canCheckin || canReviewCheckin,
       canClaim, canSubmit, canUnclaim, canCertify, canResubmit, canEdit, canCancel,
       canCheckin, canReviewCheckin, canReviewMilestone,
+      // 队长机制：标识 + 权限
+      isCaptain, canKick, canReviewKick, kickRequests, pendingKickRequests,
       // V1.1 任务5：名额展示数据
       isMultiClaim,
       maxClaimants,
@@ -501,6 +537,12 @@ Page({
     wx.navigateTo({ url: `/pkg-task/task-complete/task-complete?id=${this.data.taskId}` })
   },
 
+  // V1.3 梦想规划：从梦想任务跳回「我的梦想规划图」
+  goDreamPlan() {
+    if (this.data.isGuest) return this.guestRequireLogin()
+    wx.navigateTo({ url: '/pkg-mine/dream-plan/dream-plan' })
+  },
+
   goResubmit() {
     if (this.data.isGuest) return this.guestRequireLogin()
     wx.navigateTo({ url: `/pkg-task/task-complete/task-complete?id=${this.data.taskId}&resubmit=1` })
@@ -545,6 +587,58 @@ Page({
           this.loadTask()
         } catch (err) {
           wx.hideLoading()
+        }
+      }
+    })
+  },
+
+  // ========== 队长机制（MVP）：队长发起移出成员 ==========
+  handleKick(e) {
+    if (this.data.isGuest) return this.guestRequireLogin()
+    const targetId = e.currentTarget.dataset.userId
+    const targetName = e.currentTarget.dataset.userName || '该成员'
+    if (!targetId) return
+    wx.showModal({
+      title: '移出成员',
+      content: `确定将「${targetName}」移出本任务吗？\n（队长发起后需发布者审核通过才生效；若你本人就是发布者则立即生效）`,
+      confirmText: '申请移出',
+      success: async (res) => {
+        if (!res.confirm) return
+        try {
+          wx.showLoading({ title: '处理中...' })
+          const r = await taskApi.kickMember(this.data.taskId, targetId)
+          wx.hideLoading()
+          wx.showToast({ title: (r && r.message) || '已提交', icon: 'none' })
+          this.loadTask()
+        } catch (err) {
+          wx.hideLoading()
+          wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
+        }
+      }
+    })
+  },
+
+  // ========== 队长机制（MVP）：发布者审核移出申请 ==========
+  handleReviewKick(e) {
+    if (this.data.isGuest) return this.guestRequireLogin()
+    const requestId = e.currentTarget.dataset.requestId
+    const approve = e.currentTarget.dataset.approve === '1' || e.currentTarget.dataset.approve === true
+    if (!requestId) return
+    wx.showModal({
+      title: approve ? '通过移出' : '驳回申请',
+      content: approve ? '确定将该成员移出任务吗？\n（其已获得的积分不会扣回）' : '确定驳回该移出申请吗？',
+      confirmText: approve ? '通过' : '驳回',
+      success: async (res) => {
+        if (!res.confirm) return
+        try {
+          wx.showLoading({ title: '处理中...' })
+          const r = await taskApi.reviewKick(this.data.taskId, requestId, approve)
+          wx.hideLoading()
+          wx.showToast({ title: (r && r.message) || '已处理', icon: 'none' })
+          this.loadTask()
+        } catch (err) {
+          wx.hideLoading()
+          wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
         }
       }
     })

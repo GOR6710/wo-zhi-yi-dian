@@ -1,10 +1,12 @@
-const { checkLogin, getCurrentUser, requireLogin } = require('../../utils/auth')
+const { checkLogin, getCurrentUser, requireLogin, checkOrgTrial } = require('../../utils/auth')
+const { uploadLicense, showTrialNoticeModal } = require('../../utils/orgCert')
 const { taskApi, authApi, expApi, notesApi } = require('../../services/api')
 const { TASK_CATEGORIES } = require('../../config/categories')
 const { STARTER_TASKS } = require('../../config/growth')
 
 // V10 分类分组：展示顺序 + 副标题
-const SECTION_ORDER = ['flash', 'sale', 'biz', 'project', 'learn', 'life', 'basic']
+// V1.3 追加 dream（梦想规划）：点亮的梦想任务只对自己可见，故排序在最后
+const SECTION_ORDER = ['flash', 'sale', 'biz', 'project', 'learn', 'life', 'basic', 'dream']
 const SECTION_SUBTITLES = {
   flash: '多领多涨，单日最高 500',
   sale: '冲刺业绩 · 完成得激励',
@@ -12,7 +14,8 @@ const SECTION_SUBTITLES = {
   project: '协作交付 · 里程碑验证',
   learn: '读书/笔记/成长',
   life: '健身/阅读/陪伴家人',
-  basic: '新人上手 · 日常必做'
+  basic: '新人上手 · 日常必做',
+  dream: '点亮即启程 · 每达成一道，彩虹亮一分'
 }
 
 // 按 V10 分组组装任务区块
@@ -62,8 +65,10 @@ Page({
     openCount: 0,
     // V10 Header 统计
     nickname: '',
+    userAvatar: '',           // 真实头像（CloudBase fileID，使用 <image> 渲染；为空回退首字）
     avatarChar: '值',
     level: 1,
+    title: '新手学徒',
     totalSignIns: 0,
     achievementCount: 0,
     points: 0,
@@ -74,6 +79,20 @@ Page({
     taskCreateRemaining: 10,
     taskCreateUnlimited: false,
     taskProgress: 0,
+    // 个人卡片 Popup
+    showProfileCard: false,
+    // 我的任务 · 底部弹窗（全部/进行中/已完成 筛选）
+    showClaimedPopup: false,
+    claimedTasksAll: [],      // 已认领任务（已富化，按时间倒序）
+    claimedTasksView: [],     // 当前筛选后的展示列表
+    claimedFilter: 'all',     // all / active / completed
+    claimedFilterTabs: [
+      { code: 'all', label: '全部', count: 0 },
+      { code: 'active', label: '进行中', count: 0 },
+      { code: 'completed', label: '已完成', count: 0 }
+    ],
+    claimedTotal: 0,
+    claimedEmptyText: '你还没有认领任何任务',
     // V0.1.0 启程任务（新手引导，自成就页迁入）
     starterTasks: [],
     starterDoneCount: 0,
@@ -96,6 +115,9 @@ Page({
     // 每次显示时重新判断登录状态（从登录页返回后可能是已登录状态）
     this.initForCurrentUser()
 
+    // 【V1.6】企业认证/试用期检查（每天最多一次；第 5/7 天提醒、超期处理）
+    this.checkOrgTrialNotice()
+
     // ===== 【性能优化】场景化刷新判断 =====
     // 区分三种「回到本页」的场景，分别处理：
     //   场景 A：任务变更标记 tasksDirty = true（从任务详情/认领页返回）
@@ -106,6 +128,21 @@ Page({
     //            → 走常规 refreshData(false) 逻辑
     const cache = getApp().globalData.cache
     const tasksDirty = wx.getStorageSync('tasksDirty')
+
+    // ===== 场景 A2：从每日签到页签到后返回（signinDirty）=====
+    // 右上角签到按钮改为跳转签到页，签到成功后签到页会写这个标记。
+    // 签到会改变：今日签到态、累计签到天数、经验/等级、积分、成就/勋章进度
+    if (wx.getStorageSync('signinDirty')) {
+      wx.removeStorageSync('signinDirty')
+      cache.invalidate('exp:getSignInCalendar')  // 签到日历/今日状态
+      cache.invalidate('exp:getExpInfo')          // 经验等级（签到加经验）
+      cache.invalidate('auth:getStats')           // 统计（累计签到天数/积分/等级）
+      cache.invalidate('catalog:getProgress')     // 图鉴进度（连续签到成就）
+      cache.invalidate('medals:listMedals')       // 勋章（可能解锁新勋章）
+      // force=true 强制刷新，绕过 30 秒 stale 判断，让头像区的「累计签到 N 天」立刻更新
+      this.refreshData(true)
+      return
+    }
 
     if (tasksDirty) {
       // ===== 场景 A：有任务变更标记（从认领/取消/提交页面返回）=====
@@ -151,8 +188,11 @@ Page({
       role: user.role,
       orgName: user.orgName || '我值一点',
       greeting: `${greeting}，${user.nickname || '同学'}`,
-      roleText: user.role === 'leader' ? '管理者' : '员工',
+      roleText: user.role === 'leader' ? '管理者' : (user.role === 'admin' ? '管理员' : '员工'),
       nickname: user.nickname || '同学',
+      // 真实头像：getCurrentUser() 来自 app.setLogin → buildUserResponse，含 user.avatar
+      // 为空（默认新用户没设置过）时回退到 avatarChar 首字
+      userAvatar: user.avatar || '',
       avatarChar: (user.nickname || '值').charAt(0)
     })
   },
@@ -172,8 +212,10 @@ Page({
     cache.fetch('auth:getStats', function () { return authApi.getStats() })
       .then(stats => {
         if (!stats) return
+        const user = getCurrentUser() || {}
         this.setData({
           level: stats.level || 1,
+          title: stats.title || '新手学徒',
           totalSignIns: stats.totalSignIns || 0,
           achievementCount: stats.achievementCount || 0,
           points: stats.points || 0,
@@ -182,7 +224,9 @@ Page({
           taskCreateUsed: stats.taskCreateUsed || 0,
           taskCreateLimit: stats.taskCreateLimit || 10,
           taskCreateRemaining: stats.taskCreateRemaining || 10,
-          taskCreateUnlimited: stats.taskCreateUnlimited || false
+          taskCreateUnlimited: stats.taskCreateUnlimited || false,
+          // 真实头像兜底：getStats 不返回 avatar，从 currentUser 拿
+          userAvatar: user.avatar || this.data.userAvatar
         })
       })
       .catch(err => console.warn('[loadHeaderStats] skip:', err.message || err))
@@ -483,15 +527,14 @@ Page({
 
   goMyTasks() {
     if (!requireLogin()) return
-    wx.navigateTo({ url: '/pages/profile/profile' })
+    // 「我的发布」查看任务审批与认领进度（任务管理专用子包，与「个人中心」profile 区分）
+    wx.navigateTo({ url: '/pkg-task/task-mine/task-mine' })
   },
 
   goClaimedTasks() {
     if (!requireLogin()) return
-    // 直接切换到「我领取的」筛选并滚动到任务列表
-    this.setData({ claimFilter: 'mine' })
-    this.applyFiltersAndRender()
-    wx.pageScrollTo({ selector: '#claimFilterAnchor', duration: 300 })
+    // 打开「我的任务」底部弹窗
+    this.openClaimedPopup()
   },
 
   /**
@@ -504,6 +547,305 @@ Page({
   goProfile() {
     if (!requireLogin()) return
     wx.navigateTo({ url: '/pages/profile/profile' })
+  },
+
+  /**
+   * 点击 Banner 头像/用户信息区 → 弹出个人卡片 Popup
+   * 复用 v32 userCenterModal 思路（钉钉式），但用 bottom-sheet 避免多层 modal 堆叠
+   */
+  onAvatarTap() {
+    if (!requireLogin()) return
+    this.setData({ showProfileCard: true })
+  },
+
+  /**
+   * 关闭个人卡片 Popup
+   */
+  onProfileCardClose() {
+    this.setData({ showProfileCard: false })
+  },
+
+  /**
+   * 个人卡片内部点击 → 关闭弹窗再跳转
+   *  data-key: edit / profile / tasks-mine / tasks-published / points / signin / growth
+   */
+  onProfileCardNav(e) {
+    const { key } = e.currentTarget.dataset || {}
+    if (!key) return
+    // 立即关闭，避免弹窗动画和跳转冲突
+    this.setData({ showProfileCard: false })
+    // switchTab 必须是同步调用，不能在 setData 回调里，所以用 setTimeout 异步套壳
+    setTimeout(() => {
+      switch (key) {
+        case 'org':
+          // 【V1.4】我的企业/团队：打开企业-部门切换面板
+          this.openOrgSwitcher()
+          break
+        case 'edit':
+          // 编辑资料：现有 /pkg-mine/profile-edit/profile-edit（昵称/头像/手机号绑定）
+          wx.navigateTo({ url: '/pkg-mine/profile-edit/profile-edit' })
+          break
+        case 'profile':
+          // 个人中心：我值一点个人页（4 宫格战绩 + 团队贡献 + 月度排行）
+          wx.navigateTo({ url: '/pages/profile/profile' })
+          break
+        case 'tasks-mine':
+          // 我认领的：弹出底部卡片（带 全部/进行中/已完成 筛选）
+          this.openClaimedPopup()
+          break
+        case 'tasks-published':
+          // 我发布的：管理者视角，看任务审批状态
+          this.goMyTasks()
+          break
+        case 'points':
+          // 积分明细
+          this.goPointsHistory()
+          break
+        case 'signin':
+          // 每日签到
+          this.goSignin()
+          break
+        case 'growth':
+          // 成长中心：tab switchTab 跳 Tab
+          wx.switchTab({ url: '/pages/growth/growth' })
+          break
+        default:
+          break
+      }
+    }, 80)
+  },
+
+  /**
+   * 【V1.4 新增】打开「我的企业 / 团队」切换面板
+   * 入口：① 头像弹窗「我的企业/团队」 ② 顶部用户行公司名
+   * @param {string} tab - 'org' = 切换企业 | 'dept' = 部门与岗位
+   */
+  _openSwitcher(tab) {
+    if (!requireLogin()) return
+    const sw = this.orgSwitcher || this.selectComponent('#org-switcher')
+    if (!sw || typeof sw.open !== 'function') {
+      wx.showToast({ title: '面板未就绪，请重试', icon: 'none' })
+      return
+    }
+    this.orgSwitcher = sw
+    sw.open(tab)
+  },
+
+  openOrgSwitcher() {
+    this._openSwitcher('org')
+  },
+
+  openDeptSwitcher() {
+    this._openSwitcher('dept')
+  },
+
+  /**
+   * 【V1.4 新增】企业 / 部门 / 岗位变更回调
+   * 切换企业后任务广场的结果集完全不同，必须失效缓存并重新拉取
+   */
+  onOrgChanged(e) {
+    const cache = getApp().globalData.cache
+    // 企业一变，任务广场结果集完全换了一批，相关缓存全部失效
+    cache.invalidate('tasks:*')
+    cache.invalidate('auth:getStats')
+    cache.invalidate('catalog:getProgress')
+    cache.invalidate(/^notes:/)
+    // 刷新顶部 Banner（公司名 / 角色 / 等级都取自 globalData）
+    this.initForCurrentUser()
+    // 重新拉取任务列表与头部统计（force=true 绕过 30 秒 stale 判断）
+    this.setData({ loading: true })
+    this.loadPublicTasks()
+    this.refreshData(true)
+    console.log('[task-square] 组织信息已变更:', (e && e.detail && e.detail.type) || 'unknown')
+  },
+
+  /**
+   * Banner 4 个统计格统一跳转
+   *  data-key: claimed / create / progress / points
+   */
+  onStatTap(e) {
+    if (!requireLogin()) return
+    const { key } = e.currentTarget.dataset || {}
+    if (!key) return
+    switch (key) {
+      case 'claimed':
+        // ① 我的任务：弹出底部卡片，展示我认领的任务（支持 全部/进行中/已完成 筛选）
+        this.openClaimedPopup()
+        break
+      case 'create':
+        // ② 可创建任务：跳发布页；员工剩余 0 时给提示（仍允许进，鼓励规划下周发布）
+        if (!this.data.taskCreateUnlimited && this.data.taskCreateRemaining <= 0) {
+          wx.showToast({ title: `本周发布名额已用完（${this.data.taskCreateUsed}/${this.data.taskCreateLimit}），下周再来`, icon: 'none', duration: 2500 })
+          // 1.5s 后仍允许进入（点击查看如何规划下周任务）
+          setTimeout(() => this.goCreateTask(), 1500)
+        } else {
+          this.goCreateTask()
+        }
+        break
+      case 'progress':
+        // ③ 任务进度：跳「我的发布」看每个任务的认领进度
+        this.goMyTasks()
+        break
+      case 'points':
+        // ④ 积分 · Q3赛季：跳积分明细
+        this.goPointsHistory()
+        break
+      default:
+        break
+    }
+  },
+
+  /**
+   * 头像图片加载失败时回退（cloud:// 失效 / fileID 不存在 / 网络问题）
+   * 静默回退到首字 Avatar，避免一片空白
+   */
+  onAvatarErr() {
+    console.warn('[task-square] 头像加载失败，回退首字 avatar')
+    this.setData({ userAvatar: '' })
+  },
+
+  /**
+   * 打开「我的任务」底部弹窗
+   * 从缓存/后端拉取我认领的任务（已排除已取消），富化后按时间倒序展示
+   * 支持 全部 / 进行中 / 已完成 筛选
+   */
+  openClaimedPopup() {
+    if (!requireLogin()) return
+    // 立即弹出（先渲染空态/旧数据，拉取完成后刷新）
+    this.setData({ showClaimedPopup: true })
+    const cache = getApp().globalData.cache
+    cache.fetch('tasks:listClaimed', function () { return taskApi.listClaimed() })
+      .then(claimed => {
+        const raw = (claimed || []).filter(t => t && t.status !== 'cancelled')
+        const enriched = raw
+          .map(t => this.enrichClaimedTask(t))
+          .sort((a, b) => (b.sortKey || 0) - (a.sortKey || 0))
+        this._claimedAll = enriched
+        // 每次打开重置为「全部」筛选项
+        this.setData({ claimedFilter: 'all' })
+        this.applyClaimedFilter()
+      })
+      .catch(err => {
+        console.warn('[openClaimedPopup] listClaimed skip:', err.message || err)
+        this._claimedAll = []
+        this.applyClaimedFilter()
+      })
+  },
+
+  /**
+   * 富化单条已认领任务，供弹窗渲染
+   * 统一输出：标题 / 状态标签 / 分类 emoji / 奖励文案 / 排序键
+   */
+  enrichClaimedTask(t) {
+    const CATEGORY_MAP = {
+      flash: { emoji: '⚡' }, sale: { emoji: '💼' }, biz: { emoji: '🎯' },
+      project: { emoji: '📁' }, learn: { emoji: '📚' }, life: { emoji: '🏠' },
+      basic: { emoji: '📌' }, dream: { emoji: '🌈' }
+    }
+    const STATUS_MAP = {
+      open: { label: '开放认领', tagClass: 'tag-open' },
+      in_progress: { label: '进行中', tagClass: 'tag-progress' },
+      pending: { label: '待认证', tagClass: 'tag-pending' },
+      completed: { label: '已完成', tagClass: 'tag-completed' },
+      cancelled: { label: '已取消', tagClass: '' }
+    }
+    const cat = CATEGORY_MAP[t.category] || { emoji: '📌' }
+    const st = STATUS_MAP[t.status] || { label: t.status, tagClass: '' }
+    const parts = []
+    if ((t.rewardAmount || 0) > 0) parts.push(`¥${t.rewardAmount}`)
+    if ((t.rewardExp || 0) > 0) parts.push(`+${t.rewardExp} 经验`)
+    if ((t.pointsReward || 0) > 0) parts.push(`${t.pointsReward} 积分`)
+    const updated = t.updatedAt || t.updated_at || t.createdAt || t.created_at || 0
+    const sortKey = (updated && typeof updated.getTime === 'function') ? updated.getTime() : (updated || 0)
+    return {
+      id: t.id,
+      title: t.title || '未命名任务',
+      status: t.status,
+      categoryEmoji: cat.emoji,
+      statusLabel: st.label,
+      statusTagClass: st.tagClass,
+      rewardText: parts.join(' · ') || '无奖励',
+      sortKey
+    }
+  },
+
+  /**
+   * 根据当前筛选（全部 / 进行中 / 已完成）计算展示列表 + Tab 计数 + 空态文案
+   */
+  applyClaimedFilter() {
+    const all = this._claimedAll || []
+    const filter = this.data.claimedFilter
+    let view = all
+    if (filter === 'active') {
+      view = all.filter(t => ['in_progress', 'pending'].includes(t.status))
+    } else if (filter === 'completed') {
+      view = all.filter(t => t.status === 'completed')
+    }
+    const total = all.length
+    const activeCount = all.filter(t => ['in_progress', 'pending'].includes(t.status)).length
+    const completedCount = all.filter(t => t.status === 'completed').length
+    const tabs = [
+      { code: 'all', label: '全部', count: total },
+      { code: 'active', label: '进行中', count: activeCount },
+      { code: 'completed', label: '已完成', count: completedCount }
+    ]
+    let emptyText = '你还没有认领任何任务'
+    if (filter === 'active') emptyText = '没有进行中的任务'
+    else if (filter === 'completed') emptyText = '还没有已完成的任务'
+    this.setData({
+      claimedTasksView: view,
+      claimedTotal: total,
+      claimedFilterTabs: tabs,
+      claimedEmptyText: emptyText
+    })
+  },
+
+  /**
+   * 切换「我的任务」弹窗的筛选 Tab
+   */
+  onClaimedFilterTap(e) {
+    const filter = e.currentTarget.dataset.filter
+    if (!filter || filter === this.data.claimedFilter) return
+    this.setData({ claimedFilter: filter })
+    this.applyClaimedFilter()
+  },
+
+  /**
+   * 点击弹窗内任务 → 关闭弹窗并跳任务详情
+   */
+  onClaimedTaskTap(e) {
+    const id = e.currentTarget.dataset.id
+    if (!id) return
+    this.setData({ showClaimedPopup: false })
+    wx.navigateTo({ url: `/pkg-task/task-detail/task-detail?id=${id}` })
+  },
+
+  /**
+   * 关闭「我的任务」底部弹窗
+   */
+  closeClaimedPopup() {
+    this.setData({ showClaimedPopup: false })
+  },
+
+  /**
+   * 阻止弹窗内部点击冒泡到遮罩
+   */
+  noop() {},
+
+  /**
+   * 跳到积分明细（pkg-mine/points-history）
+   */
+  goPointsHistory() {
+    if (!requireLogin()) return
+    wx.navigateTo({ url: '/pkg-mine/points-history/points-history' })
+  },
+
+  /**
+   * 跳到每日签到页（pkg-mine/signin）
+   */
+  goSignin() {
+    if (!requireLogin()) return
+    wx.navigateTo({ url: '/pkg-mine/signin/signin' })
   },
 
   /**
@@ -525,45 +867,56 @@ Page({
   },
 
   /**
-   * 签到按钮点击事件（V10）
-   * 【性能优化】签到成功后手动失效相关缓存：
-   *   - 签到日历（下次获取会重新拉取）
-   *   - 用户统计（totalSignIns / points / level 可能都变了）
-   *   - 成就进度（连续签到可能解锁新成就）
+   * 右上角绿色签到按钮：跳转到每日签到页（pkg-mine/signin）
+   * 【变更】不再在本页直接调 expApi.signIn() 静默自动签到，
+   * 改为进入完整签到页，让用户看到本周日历 / 连续奖励 / 历史记录后再主动签到。
+   * 签到成功后签到页会写 signinDirty 标记，本页 onShow 读到即失效缓存并刷新。
    */
   handleSignIn() {
-    const { expApi } = require('../../services/api')
-    // 获取全局缓存实例（签到成功后要失效相关缓存）
-    const cache = getApp().globalData.cache
-    this.setData({ signingIn: true })
-    expApi.signIn()
-      .then(data => {
-        // 由于 cloud.js 的处理，成功时直接返回 data，失败时 reject
-        wx.showToast({
-          title: '签到成功',
-          icon: 'success',
-          duration: 1500
-        })
-        // ===== 签到成功：失效相关缓存，保证下次访问拿最新数据 =====
-        // 精确失效签到日历
-        cache.invalidate('exp:getSignInCalendar')
-        // 精确失效用户统计（签到会影响 totalSignIns / points / level）
-        cache.invalidate('auth:getStats')
-        // 精确失效成就进度（可能解锁连续签到成就）
-        cache.invalidate('catalog:getProgress')
-        // 更新签到状态（此处直接写入本地 UI，下次切 Tab 时用缓存即可）
-        this.setData({
-          signedToday: true,
-          signingIn: false
-        })
+    if (!requireLogin()) return
+    wx.navigateTo({ url: '/pkg-mine/signin/signin' })
+  },
+
+  // ================================================================
+  //  【V1.6】企业认证 / 7 天试用：到期与提醒
+  // ================================================================
+
+  /**
+   * 首页 onShow 触发，每天最多调一次后端 checkOrgTrial：
+   *   【V1.6.1】试用期第 1~7 天【每天】弹一次提醒（后端同时写一条通知中心消息，双保险）
+   *   弹窗按钮「去认证」直接拉起营业执照上传；「今日不再提醒」当天不再打断（但通知仍在）
+   *   - 试用超期 → 后端当场解除企业绑定，弹窗告知
+   */
+  async checkOrgTrialNotice() {
+    try {
+      const user = getCurrentUser()
+      if (!user || !user.orgId) return
+      // 每天只检查一次（后端本身也幂等，这里省流量）
+      const today = new Date().toISOString().slice(0, 10)
+      if (wx.getStorageSync('orgTrialCheckedDate') === today) return
+      wx.setStorageSync('orgTrialCheckedDate', today)
+
+      const info = await checkOrgTrial()
+      if (!info || !info.hasOrg || !info.notice) return
+
+      showTrialNoticeModal(info.notice, () => {
+        // 认证提交成功：刷新首页企业状态，让「试用中」徽标及时更新
+        this.refreshData && this.refreshData(true)
       })
-      .catch(err => {
-        console.error('[handleSignIn] error:', err)
-        wx.showToast({
-          title: err.message || '签到失败',
-          icon: 'none'
-        })
-        this.setData({ signingIn: false })
-      })
+    } catch (e) {
+      console.warn('[checkOrgTrialNotice]', e)
+    }
+  },
+
+  /**
+   * 补认证入口（保留为页面方法，便于后续在页面上挂常驻按钮）
+   * 实际实现已抽到 utils/orgCert.js，通知中心复用同一段逻辑
+   */
+  startLicenseUpload() {
+    const user = getCurrentUser() || {}
+    uploadLicense({
+      orgId: user.orgId,
+      onSuccess: () => { this.refreshData && this.refreshData(true) }
+    })
   }
 })

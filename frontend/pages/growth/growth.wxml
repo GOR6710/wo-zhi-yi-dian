@@ -1,11 +1,40 @@
 <!-- pages/growth/growth.wxml · V1.0 成长中心（成长分数 → 快捷提交 → 笔记 → 报告） -->
 <view class="page-content">
-  <!-- 游客引导 -->
-  <view class="guest-login-card guest-on-dark" wx:if="{{isGuest}}">
-    <view class="guest-login-icon">📈</view>
-    <view class="guest-login-title" style="color:#fff;">成长中心</view>
-    <view class="guest-login-desc" style="color:rgba(255,255,255,0.7);">登录后查看成长雷达、提交任务笔记与值分明细</view>
-    <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录</button>
+  <!-- 游客骨架(B模式:功能化占位 + 遮罩引导登录) -->
+  <view class="guest-skeleton guest-skeleton--night" wx:if="{{isGuest}}">
+    <view class="guest-skel-header">
+      <view class="guest-skel-icon">📈</view>
+      <view class="guest-skel-title">成长中心</view>
+      <view class="guest-skel-subtitle">成长雷达 · 任务笔记 · 值分明细</view>
+    </view>
+    <view class="guest-skel-body">
+      <!-- 顶部分数卡占位 -->
+      <view class="skel-card skel-card-lg"></view>
+      <!-- 雷达图占位:双圆 + 中心点 -->
+      <view class="skel-radar-wrap">
+        <view class="skel-radar-circle skel-radar-1"></view>
+        <view class="skel-radar-circle skel-radar-2"></view>
+        <view class="skel-radar-dot"></view>
+      </view>
+      <!-- 任务笔记列表占位 -->
+      <view class="skel-list">
+        <view class="skel-list-item"></view>
+        <view class="skel-list-item"></view>
+        <view class="skel-list-item"></view>
+      </view>
+      <!-- 值分明细占位 -->
+      <view class="skel-list">
+        <view class="skel-list-item"></view>
+        <view class="skel-list-item"></view>
+      </view>
+    </view>
+    <!-- 半透明遮罩 + 登录引导(覆盖下半部分,顶部雷达/分数卡仍可见) -->
+    <view class="guest-skel-mask" catchtap="goLogin">
+      <view class="guest-skel-cta">
+        <view class="guest-skel-cta-text">登录后查看成长详情</view>
+        <button class="guest-skel-cta-btn" catchtap="goLogin" hover-stop-propagation>立即登录</button>
+      </view>
+    </view>
   </view>
 
   <block wx:else>
@@ -180,6 +209,7 @@
       bind:delete="onNoteDelete"
       bind:edit="onNoteEdit"
       bind:audio="onNoteAudio"
+      bind:share="onNoteShare"
     />
     <view class="light-empty" wx:if="{{!loading && notes.length === 0}}" bindtap="goNotePublish">
       还没有学习笔记，点「写笔记」记录第一条吧 ›
@@ -271,16 +301,17 @@
       </view>
     </view>
 
-    <!-- 值分构成 / 常见问题 入口（v12 风格） -->
-    <view class="zhi-fen-bar">
-      <view class="zhi-fen-item" bindtap="openZhiFenIntro">值分构成 <text class="zhi-fen-arrow">›</text></view>
-      <view class="zhi-fen-divider"></view>
-      <view class="zhi-fen-item" bindtap="goFaq">常见问题 <text class="zhi-fen-arrow">›</text></view>
-    </view>
+    <!-- 成长报告整体末尾,值分构成/常见问题入口改为贴底浮层（fixed,见 .zhi-fen-bar）,此处不渲染 -->
   </view>
 </block>
 
 <privacy-popup id="privacy-popup" />
+<!-- 值分构成 / 常见问题 贴底浮层（紫色背景，紧贴 TabBar 上方） -->
+<view class="zhi-fen-bar">
+  <view class="zhi-fen-item" bindtap="openZhiFenIntro">值分构成 <text class="zhi-fen-arrow">›</text></view>
+  <view class="zhi-fen-divider"></view>
+  <view class="zhi-fen-item" bindtap="goFaq">常见问题 <text class="zhi-fen-arrow">›</text></view>
+</view>
 
 <!-- 值分构成说明弹窗（v12 风格） -->
 <view class="zf-mask" wx:if="{{showZhiFenIntro}}" bindtap="closeZhiFenIntro">

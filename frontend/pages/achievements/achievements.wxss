@@ -2,7 +2,7 @@
 
 page {
   background: #0a0518;
-  color: #f6f4fc;
+  color: #f5f5f7;
 }
 
 .page-content {
@@ -69,7 +69,7 @@ page {
 }
 
 .guest-login-card--night .guest-login-title {
-  color: #f6f4fc;
+  color: #f5f5f7;
 }
 
 .guest-login-card--night .guest-login-desc {
@@ -164,7 +164,7 @@ page {
   display: flex;
   align-items: center;
   gap: 12rpx;
-  color: #f6f4fc;
+  color: #f5f5f7;
 }
 
 .gold-badge {
@@ -277,6 +277,50 @@ page {
   letter-spacing: 2rpx;
 }
 
+/* 小值IP融合：hero 标题行（主标题 + 守护芯片并排居中） */
+.tree-hero-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14rpx;
+}
+
+/* 小值IP融合："小值守护中"玻璃质感标签（与浮窗组件同品牌色）
+   配色：小值主紫#7c3aed渐变 + 腮红#FFB6D5高光 + 暗部#5A3DDB描边 */
+.xiaozhi-guardian-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 5rpx 16rpx 5rpx 14rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(135deg, rgba(122, 87, 255, 0.26), rgba(255, 182, 213, 0.18));
+  border: 1rpx solid rgba(122, 87, 255, 0.38);
+  box-shadow:
+    0 0 14rpx rgba(122, 87, 255, 0.18),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8rpx);
+  -webkit-backdrop-filter: blur(8rpx);
+  animation: xiaozhi-chip-pulse 2.2s ease-in-out infinite;
+}
+.xiaozhi-guardian-chip-star {
+  font-size: 20rpx;
+  color: #ffb6d5;
+  filter: drop-shadow(0 0 4rpx rgba(255, 182, 213, 0.6));
+}
+.xiaozhi-guardian-chip-text {
+  font-size: 20rpx;
+  font-weight: 600;
+  background: linear-gradient(90deg, #fde68a, #c084fc 58%, #ffb6d5);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 0.5rpx;
+}
+@keyframes xiaozhi-chip-pulse {
+  0%, 100% { box-shadow: 0 0 14rpx rgba(122, 87, 255, 0.18), inset 0 1rpx 0 rgba(255, 255, 255, 0.12); }
+  50%      { box-shadow: 0 0 22rpx rgba(122, 87, 255, 0.30), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); }
+}
+
 /* 皮肤阶段行 */
 .tree-stage-row {
   display: flex;
@@ -334,19 +378,93 @@ page {
   padding: 0 20rpx 24rpx;
   box-sizing: border-box;
   position: relative;
-  /* 显式建立层叠上下文：让内部 canvas（原生组件，层级比 view 高）被锁在此容器内 */
   z-index: 0;
-  /* 兜底裁切：虽然 canvas 是原生组件，理论上 overflow 对其无效，
-     但部分基础库下 overflow:hidden + transform:translateZ(0)
-     能让原生组件在子元素的滚动计算中被视为"普通元素"裁切。
-     这里用 isolation 隔离 + overflow:hidden 双保险。 */
+}
+
+/* 统一树表面容器：静态图与实时 canvas 共用，
+   这样滚动定位和拖拽落点都只需要查这一层。 */
+.tree-canvas-surface {
+  position: relative;
+  width: 100%;
+  border-radius: 28rpx;
   overflow: hidden;
-  isolation: isolate;
-  /* canvas 是小程序原生组件，父容器 overflow:hidden 对其无效。
-     这里加大底部内边距，把画布整体往上推，避免树的底部/地面光晕
-     溢出卡片后与底部 tabBar 产生视觉重叠。
-     原 48rpx → 提升至 120rpx，形成"画布上方空出一大段"的安全区。 */
+  background:
+    radial-gradient(circle at 50% 12%, rgba(167, 139, 250, 0.22) 0%, transparent 32%),
+    linear-gradient(180deg, #120628 0%, #1a0f2e 62%, #1e1038 100%);
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.05);
+}
+
+/* 互动态额外留出底部安全区，专门容纳原生 canvas 的地面光晕与标签。 */
+.tree-canvas-surface--interactive {
   padding-bottom: 120rpx;
+  box-sizing: border-box;
+}
+
+/* 静态态不再保留额外留白，整张快照紧贴卡片，更像一张嵌入式插画。 */
+.tree-canvas-surface--snapshot {
+  min-height: 340rpx;
+}
+
+/* 静态树快照：作为普通 image 跟随页面滚动，不会压住自定义 tabBar。 */
+.tree-snapshot {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 快照未生成前的占位态：保持同样尺寸，避免初次进入时布局跳动。 */
+.tree-snapshot--loading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(196, 181, 253, 0.22) 0%, transparent 26%),
+    linear-gradient(180deg, #100523 0%, #1a0f2e 64%, #1d1237 100%);
+}
+
+.tree-snapshot-loading-glow {
+  position: absolute;
+  width: 280rpx;
+  height: 280rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.20) 0%, rgba(168, 85, 247, 0.04) 52%, transparent 72%);
+  filter: blur(8rpx);
+}
+
+.tree-snapshot-loading-text {
+  position: relative;
+  z-index: 1;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.72);
+  letter-spacing: 2rpx;
+}
+
+/* 静态态的小提示：弱化处理，只承担“可点进互动树”的引导作用。 */
+.tree-snapshot-hint {
+  position: absolute;
+  right: 20rpx;
+  bottom: 18rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 20rpx;
+  background: rgba(12, 6, 28, 0.58);
+  border: 1rpx solid rgba(196, 181, 253, 0.18);
+  backdrop-filter: blur(8rpx);
+}
+
+.tree-snapshot-hint-main {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.tree-snapshot-hint-sub {
+  font-size: 18rpx;
+  color: rgba(255, 255, 255, 0.48);
 }
 
 .tree-canvas {
@@ -596,7 +714,7 @@ page {
   display: flex;
   align-items: center;
   gap: 12rpx;
-  color: #f6f4fc;
+  color: #f5f5f7;
 }
 
 .section-title-icon {
@@ -629,7 +747,7 @@ page {
   padding: 32rpx 0 16rpx;
   font-size: 34rpx;
   font-weight: 700;
-  color: #f6f4fc;
+  color: #f5f5f7;
   display: block;
 }
 
@@ -796,7 +914,7 @@ page {
 .badge-medal--gold .badge-medal-disc { background: radial-gradient(circle at 34% 30%, #fff7d6 0%, #fcd34d 42%, #d97706 100%); }
 
 .badge-medal--orange { --medal-grad: linear-gradient(145deg, #fed7aa, #c2620a 50%, #7c3a06 82%, #fdba74); }
-.badge-medal--orange .badge-medal-disc { background: radial-gradient(circle at 34% 30%, #ffedd5 0%, #fb923c 45%, #c2410c 100%); }
+.badge-medal--orange .badge-medal-disc { background: radial-gradient(circle at 34% 30%, #ffedd5 0%, #ff8c5a 45%, #c2410c 100%); }
 
 .badge-medal--gray { --medal-grad: linear-gradient(145deg, #f8fafc, #94a3b8 48%, #54627a 82%, #e2e8f0); }
 .badge-medal--gray .badge-medal-disc { background: radial-gradient(circle at 34% 30%, #f8fafc 0%, #cbd5e1 45%, #64748b 100%); }
@@ -817,7 +935,7 @@ page {
 .badge-medal--pink .badge-medal-disc { background: radial-gradient(circle at 34% 30%, #fce7f3 0%, #f472b6 45%, #be185d 100%); }
 
 /* 未解锁：深紫剪影（绶带与环一并压暗） */
-.badge-medal--locked { --medal-grad: linear-gradient(145deg, #3a3355, #2a2540 60%, #1e1a2e); }
+.badge-medal--locked { --medal-grad: linear-gradient(145deg, #3a3355, #2a2540 60%, #1a1a1a); }
 
 .badge-medal--locked .badge-medal-ring {
   border: 2rpx dashed rgba(158, 143, 186, 0.45);
@@ -853,7 +971,7 @@ page {
   width: 22rpx;
   height: 20rpx;
   transform: translateX(-50%);
-  border: 4rpx solid #7e6fa0;
+  border: 4rpx solid #666666;
   border-bottom: none;
   border-radius: 14rpx 14rpx 0 0;
   box-sizing: border-box;
@@ -866,7 +984,7 @@ page {
   right: 0;
   bottom: 0;
   height: 25rpx;
-  background: linear-gradient(145deg, #9e8fba, #635786);
+  background: linear-gradient(145deg, #999999, #635786);
   border-radius: 8rpx;
   box-shadow: inset 0 2rpx 3rpx rgba(255, 255, 255, 0.28);
 }
@@ -900,7 +1018,7 @@ page {
 
 .badge-name {
   font-size: 25rpx;
-  color: #f6f4fc;
+  color: #f5f5f7;
   text-align: center;
 }
 
@@ -1020,7 +1138,7 @@ page {
 
 .merch-name {
   font-size: 25rpx;
-  color: #f6f4fc;
+  color: #f5f5f7;
   text-align: center;
 }
 
@@ -1084,7 +1202,7 @@ page {
 .points-shop-title {
   font-size: 33rpx;
   font-weight: 700;
-  color: #f6f4fc;
+  color: #f5f5f7;
 }
 
 .points-shop-sub {
@@ -1131,7 +1249,7 @@ page {
 .share-title {
   font-size: 34rpx;
   font-weight: 800;
-  color: #f6f4fc;
+  color: #f5f5f7;
   text-align: center;
   margin-bottom: 24rpx;
 }
@@ -1168,13 +1286,13 @@ page {
 }
 
 .share-btn--primary {
-  background: linear-gradient(135deg, #f97316, #fb923c);
+  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
   color: #fff;
 }
 
 .share-btn--ghost {
   background: rgba(255, 255, 255, 0.08);
-  color: #f6f4fc;
+  color: #f5f5f7;
   border: 1rpx solid rgba(255, 255, 255, 0.15);
 }
 

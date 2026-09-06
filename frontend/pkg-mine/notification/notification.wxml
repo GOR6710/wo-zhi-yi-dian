@@ -24,6 +24,11 @@
         data-id="{{item.id}}"
         data-task-id="{{item.taskId}}"
         data-read="{{item.read}}"
+        data-action="{{item.action}}"
+        data-org-id="{{item.actionOrgId}}"
+        data-target-openid="{{item.actionTargetOpenid}}"
+        data-target-name="{{item.actionTargetName}}"
+        data-org-name="{{item.actionOrgName}}"
         bindtap="onMessageTap"
       >
         <view class="msg-icon {{item.type === 'task_rejected' ? 'msg-icon--red' : item.type === 'task_approved' ? 'msg-icon--green' : ''}}">{{item.icon}}</view>
@@ -34,6 +39,7 @@
           </view>
           <view class="msg-content">{{item.content}}</view>
           <view class="msg-link" wx:if="{{item.taskId}}">点击查看任务 ›</view>
+          <view class="msg-link {{item.actionClass}}" wx:elif="{{item.actionText}}">{{item.actionText}}</view>
         </view>
         <view class="msg-dot" wx:if="{{!item.read}}"></view>
       </view>

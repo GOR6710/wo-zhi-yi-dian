@@ -34,7 +34,7 @@ Page({
     const advice = this.data.aiAdvice.find(item => item.id === adviceId)
     if (!advice) return
     wx.showModal({
-      title: advice.title,
+      title: advice.title + '（AI 生成）',
       content: advice.content,
       showCancel: false,
       confirmText: '知道了'

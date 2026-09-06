@@ -231,7 +231,7 @@
 /* 主要按钮变体：未绑定态「立即绑定」按钮用紫色主色，突出 CTA */
 .phone-row__btn--primary {
   /* 紫色渐变背景：与手机号小卡的按钮主色一致（品牌色）*/
-  background: linear-gradient(135deg, #6D4AFF 0%, #5A36E0 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
   /* 去掉描边（纯填充按钮）*/
   border: none;
   /* 文字色：纯白 */

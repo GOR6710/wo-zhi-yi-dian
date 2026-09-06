@@ -20,34 +20,211 @@
     <view class="guest-btn">登录</view>
   </view>
 
-  <!-- V10 紫色渐变 Header：用户行（点击进个人中心） + 2x2 统计格 -->
+  <!-- V10 紫色渐变 Header：用户行（点击头像弹个人卡片） + 2x2 统计格（4 个均绑定跳转） -->
   <view class="v10-header" wx:if="{{!isGuest}}">
-    <view class="v10-user-row" bindtap="goProfile">
-      <view class="v10-avatar v10-avatar--orange">{{avatarChar}}</view>
-      <view class="v10-user-info">
-        <view class="v10-user-name">{{nickname}} · {{orgName}}</view>
+    <view class="v10-user-row">
+      <!-- 头像独立 tap：catchtap 阻止冒泡，避免和用户行的 goProfile 冲突 -->
+      <view class="v10-avatar v10-avatar--orange v10-avatar--clickable" catchtap="onAvatarTap">
+        <image wx:if="{{userAvatar}}" class="v10-avatar__img" src="{{userAvatar}}" mode="aspectFill" binderror="onAvatarErr"></image>
+        <view wx:else class="v10-avatar__inner">{{avatarChar}}</view>
+      </view>
+      <!-- 用户信息区域（昵称/企业/Lv）单独 tap → 也走个人卡片 -->
+      <view class="v10-user-info" bindtap="onAvatarTap">
+        <view class="v10-user-name">
+          <text>{{nickname}}</text>
+          <text class="v10-user-name__sep"> · </text>
+          <!-- 【V1.4】公司名独立可点：catchtap 阻断冒泡，避免顺带弹出个人卡片 -->
+          <text class="v10-user-name__org" catchtap="openOrgSwitcher">{{orgName}}</text>
+          <text class="v10-user-name__switch" catchtap="openOrgSwitcher">切换</text>
+        </view>
         <view class="v10-user-meta">Lv.{{level}} · 累计签到 {{totalSignIns}} 天</view>
       </view>
     </view>
     <view class="v10-stats-grid">
-      <view class="v10-stat">
+      <!-- ① 我的任务 → 切到「我认领的」筛选 -->
+      <view class="v10-stat v10-stat--clickable" data-key="claimed" bindtap="onStatTap">
         <view class="v10-stat-v yellow">{{claimedCount}}</view>
-        <view class="v10-stat-l">我的任务</view>
+        <view class="v10-stat-l">📋 我的任务</view>
       </view>
-      <view class="v10-stat">
+      <!-- ② 可创建任务 → 发布任务页（无限制或 > 0 才允许） -->
+      <view
+        class="v10-stat v10-stat--clickable {{taskCreateUnlimited ? 'v10-stat--primary' : (taskCreateRemaining > 0 ? '' : 'v10-stat--disabled')}}"
+        data-key="create"
+        bindtap="onStatTap"
+      >
         <view class="v10-stat-v cyan">
           <text wx:if="{{taskCreateUnlimited}}">∞</text>
           <text wx:else>{{taskCreateRemaining}}/{{taskCreateLimit}}</text>
         </view>
         <view class="v10-stat-l">➕ 可创建任务</view>
       </view>
-      <view class="v10-stat">
+      <!-- ③ 任务进度（认领完成率） → 我的发布页 -->
+      <view class="v10-stat v10-stat--clickable" data-key="progress" bindtap="onStatTap">
         <view class="v10-stat-v yellow">{{taskProgress}}%</view>
         <view class="v10-stat-l">📊 任务进度</view>
       </view>
-      <view class="v10-stat">
+      <!-- ④ 积分 · Q3赛季 → 积分明细页 -->
+      <view class="v10-stat v10-stat--clickable" data-key="points" bindtap="onStatTap">
         <view class="v10-stat-v white">{{points}}</view>
         <view class="v10-stat-l">🏦 积分 · Q3赛季</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 个人卡片 Popup（点击头像/用户信息区域弹出，复用现有 profile-edit 编辑入口） -->
+  <view wx:if="{{showProfileCard}}" class="uc-mask" catchtap="onProfileCardClose">
+    <view class="uc-sheet" catchtap="noop">
+      <!-- 顶部用户摘要 -->
+      <view class="uc-head">
+        <view class="uc-avatar">
+          <image wx:if="{{userAvatar}}" class="uc-avatar__img" src="{{userAvatar}}" mode="aspectFill" binderror="onAvatarErr"></image>
+          <view wx:else class="uc-avatar__inner">{{avatarChar}}</view>
+        </view>
+        <view class="uc-head-info">
+          <view class="uc-name">{{nickname || '我值一点用户'}}</view>
+          <view class="uc-meta">Lv.{{level}} · {{title || '新手学徒'}} · {{orgName}}</view>
+        </view>
+        <view class="uc-close" catchtap="onProfileCardClose">×</view>
+      </view>
+
+      <!-- 4 项微型统计（一目了然当前成就） -->
+      <view class="uc-mini-stats">
+        <view class="uc-mini-stat">
+          <view class="uc-mini-num">{{claimedCount}}</view>
+          <view class="uc-mini-label">我的任务</view>
+        </view>
+        <view class="uc-mini-stat">
+          <view class="uc-mini-num">{{points}}</view>
+          <view class="uc-mini-label">积分</view>
+        </view>
+        <view class="uc-mini-stat">
+          <view class="uc-mini-num">{{achievementCount}}</view>
+          <view class="uc-mini-label">勋章</view>
+        </view>
+        <view class="uc-mini-stat">
+          <view class="uc-mini-num">{{totalSignIns}}</view>
+          <view class="uc-mini-label">累计签到</view>
+        </view>
+      </view>
+
+      <!-- 快捷入口列表 -->
+      <view class="uc-list">
+        <view class="uc-item" data-key="edit" bindtap="onProfileCardNav">
+          <view class="uc-item-icon uc-item-icon--purple">✏️</view>
+          <view class="uc-item-body">
+            <view class="uc-item-title">编辑资料</view>
+            <view class="uc-item-desc">昵称、头像、手机号绑定</view>
+          </view>
+          <view class="uc-item-arrow">›</view>
+        </view>
+        <view class="uc-item" data-key="profile" bindtap="onProfileCardNav">
+          <view class="uc-item-icon uc-item-icon--blue">👤</view>
+          <view class="uc-item-body">
+            <view class="uc-item-title">个人中心</view>
+            <view class="uc-item-desc">4 宫格战绩、我的成就、月度排行</view>
+          </view>
+          <view class="uc-item-arrow">›</view>
+        </view>
+        <!-- 【V1.4 新增】我的企业/团队：切换企业、部门、岗位 -->
+        <view class="uc-item" data-key="org" bindtap="onProfileCardNav">
+          <view class="uc-item-icon uc-item-icon--indigo">🏢</view>
+          <view class="uc-item-body">
+            <view class="uc-item-title">我的企业/团队</view>
+            <view class="uc-item-desc">切换公司、部门，或更新岗位</view>
+          </view>
+          <text class="uc-item-value">{{orgName || '未加入'}}</text>
+          <view class="uc-item-arrow">›</view>
+        </view>
+        <view class="uc-item" data-key="tasks-mine" bindtap="onProfileCardNav">
+          <view class="uc-item-icon uc-item-icon--green">📋</view>
+          <view class="uc-item-body">
+            <view class="uc-item-title">我认领的任务</view>
+            <view class="uc-item-desc">查看进行中、待认证与已完成任务</view>
+          </view>
+          <view class="uc-item-arrow">›</view>
+        </view>
+        <view class="uc-item" data-key="tasks-published" bindtap="onProfileCardNav">
+          <view class="uc-item-icon uc-item-icon--orange">📤</view>
+          <view class="uc-item-body">
+            <view class="uc-item-title">我发布的任务</view>
+            <view class="uc-item-desc">查看任务审批状态与进度</view>
+          </view>
+          <view class="uc-item-arrow">›</view>
+        </view>
+        <view class="uc-item" data-key="points" bindtap="onProfileCardNav">
+          <view class="uc-item-icon uc-item-icon--yellow">🏦</view>
+          <view class="uc-item-body">
+            <view class="uc-item-title">积分明细</view>
+            <view class="uc-item-desc">查看本季积分流水与季度过期</view>
+          </view>
+          <view class="uc-item-arrow">›</view>
+        </view>
+        <view class="uc-item" data-key="signin" bindtap="onProfileCardNav">
+          <view class="uc-item-icon uc-item-icon--cyan">📅</view>
+          <view class="uc-item-body">
+            <view class="uc-item-title">每日签到</view>
+            <view class="uc-item-desc">连续签到领经验与积分奖励</view>
+          </view>
+          <view class="uc-item-arrow">›</view>
+        </view>
+        <view class="uc-item" data-key="growth" bindtap="onProfileCardNav">
+          <view class="uc-item-icon uc-item-icon--pink">📈</view>
+          <view class="uc-item-body">
+            <view class="uc-item-title">成长中心</view>
+            <view class="uc-item-desc">查看值分、雷达图、本周值分</view>
+          </view>
+          <view class="uc-item-arrow">›</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 我的任务 · 底部弹窗（点击 Banner「我的任务」或头像卡片「我认领的任务」弹出，支持 全部/进行中/已完成 筛选） -->
+  <view wx:if="{{showClaimedPopup}}" class="ct-mask" catchtap="closeClaimedPopup">
+    <view class="ct-sheet" catchtap="noop">
+      <!-- 头部 -->
+      <view class="ct-head">
+        <view class="ct-title">我认领的任务</view>
+        <view class="ct-sub">共 {{claimedTotal}} 个 · 点击查看详情</view>
+        <view class="ct-close" catchtap="closeClaimedPopup">×</view>
+      </view>
+
+      <!-- 筛选 Tab：全部 / 进行中 / 已完成 -->
+      <view class="ct-tabs">
+        <view
+          wx:for="{{claimedFilterTabs}}"
+          wx:key="code"
+          class="ct-tab {{claimedFilter === item.code ? 'ct-tab--active' : ''}}"
+          data-filter="{{item.code}}"
+          bindtap="onClaimedFilterTap"
+        >{{item.label}}<text class="ct-tab-count">{{item.count}}</text></view>
+      </view>
+
+      <!-- 任务列表 -->
+      <scroll-view wx:if="{{claimedTasksView.length > 0}}" class="ct-list" scroll-y>
+        <view
+          wx:for="{{claimedTasksView}}"
+          wx:key="id"
+          class="ct-item"
+          data-id="{{item.id}}"
+          bindtap="onClaimedTaskTap"
+        >
+          <view class="ct-item-emoji">{{item.categoryEmoji}}</view>
+          <view class="ct-item-body">
+            <view class="ct-item-title">{{item.title}}</view>
+            <view class="ct-item-meta">
+              <text class="ct-tag {{item.statusTagClass}}">{{item.statusLabel}}</text>
+              <text class="ct-item-reward">{{item.rewardText}}</text>
+            </view>
+          </view>
+          <view class="ct-item-arrow">›</view>
+        </view>
+      </scroll-view>
+
+      <!-- 空状态 -->
+      <view wx:else class="ct-empty">
+        <view class="ct-empty-icon">📋</view>
+        <view class="ct-empty-text">{{claimedEmptyText}}</view>
       </view>
     </view>
   </view>
@@ -79,17 +256,6 @@
   <!-- 员工认领引导提示 -->
   <view class="claim-tip" wx:if="{{!isGuest && role === 'employee' && openCount > 0}}">
     👇 点击下方任务卡片即可认领，完成任务获得积分与成就
-  </view>
-
-  <!-- 领取状态筛选：全部 / 未领取 / 我领取的（登录用户可见） -->
-  <view class="claim-filter" id="claimFilterAnchor" wx:if="{{!isGuest}}">
-    <view
-      wx:for="{{claimFilters}}"
-      wx:key="code"
-      class="claim-filter-item {{claimFilter === item.code ? 'claim-filter-item--active' : ''}}"
-      data-code="{{item.code}}"
-      bindtap="onClaimFilterTap"
-    >{{item.label}}</view>
   </view>
 
   <!-- V0.1.0 分类筛选栏 -->
@@ -140,8 +306,8 @@
   <empty-state
     wx:if="{{!loading && tasks.length === 0 && taskSections.length === 0}}"
     icon="任"
-    text="{{claimFilter === 'mine' ? '你还没有领取任务' : (activeCategory !== 'all' ? '该分类下暂无任务' : '暂无开放任务')}}"
-    subText="{{claimFilter === 'mine' ? '切换到「未领取」查看可认领任务' : (isGuest ? '登录后可发布或认领任务' : '点击右下角 + 发布新任务')}}"
+    text="{{activeCategory !== 'all' ? '该分类下暂无任务' : '暂无开放任务'}}"
+    subText="{{isGuest ? '登录后可发布或认领任务' : '点击右下角 + 发布新任务'}}"
   ></empty-state>
 
   <!-- V0.1.0 启程任务（新手引导，全部完成后自动隐藏）· 自成就页迁入 -->
@@ -215,3 +381,6 @@
   </view>
 
 </view>
+
+<!-- 【V1.4 新增】企业 / 部门 / 岗位切换面板（底部弹出，由 openOrgSwitcher / openDeptSwitcher 唤起） -->
+<org-switcher id="org-switcher" bind:changed="onOrgChanged" />

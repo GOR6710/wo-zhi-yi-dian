@@ -32,7 +32,7 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #7A57FF, #6D4AFF);
+  background: linear-gradient(135deg, #7c3aed, #7c3aed);
   color: #fff;
   border: none;
   border-radius: 40rpx;
@@ -78,7 +78,7 @@
 }
 
 .publish-btn {
-  background: linear-gradient(135deg, #7A57FF, #6D4AFF);
+  background: linear-gradient(135deg, #7c3aed, #7c3aed);
   color: #fff;
   font-size: 26rpx;
   font-weight: 600;
@@ -176,7 +176,7 @@
 .resubmit-btn {
   margin-top: 20rpx;
   width: 100%;
-  background: linear-gradient(135deg, #6D4AFF, #a78bfa);
+  background: linear-gradient(135deg, #7c3aed, #a78bfa);
   color: #fff;
   border: none;
   border-radius: 32rpx;

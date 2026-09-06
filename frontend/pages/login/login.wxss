@@ -190,7 +190,7 @@
   height: 96rpx;
   line-height: 96rpx;
   padding: 0;
-  background: linear-gradient(135deg, #FFB25E 0%, #F97316 52%, #EA580C 100%);
+  background: linear-gradient(135deg, #FFB25E 0%, #ff6b35 52%, #EA580C 100%);
   color: var(--color-white);
   border: none;
   border-radius: 999rpx;

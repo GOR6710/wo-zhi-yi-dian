@@ -12,7 +12,7 @@
 
 /* ========== 头部（紫色渐变，纵向堆叠） ========== */
 .header {
-  background: linear-gradient(135deg, #3A218F 0%, #6D4AFF 60%, #5A36E0 100%);
+  background: linear-gradient(135deg, #3A218F 0%, #7c3aed 60%, #5b21b6 100%);
   padding: 36rpx 30rpx 32rpx;
   color: #fff;
   position: relative;
@@ -114,7 +114,7 @@
 }
 
 .tab.active {
-  background: linear-gradient(135deg, #7A57FF, #6D4AFF);
+  background: linear-gradient(135deg, #7c3aed, #7c3aed);
   color: #fff;
   border-color: transparent;
   box-shadow: 0 6rpx 16rpx rgba(109, 74, 255, 0.3);

@@ -22,6 +22,36 @@
 
     <!-- 圈内：动态流 -->
     <scroll-view wx:if="{{scope === 'inner'}}" scroll-y class="circle-feed" enhanced show-scrollbar="{{false}}">
+
+      <!-- 【P4】圈内顶部内联发布框（对齐原型发布器：textarea + 上传 + 发布）-->
+      <view class="composer">
+        <view class="composer-row">
+          <textarea
+            class="composer-input"
+            placeholder="分享你的成长瞬间…"
+            value="{{composerContent}}"
+            bindinput="onComposerInput"
+            maxlength="2000"
+            auto-height
+            disabled="{{composerSubmitting}}"
+          />
+          <view class="composer-publish {{composerSubmitting ? 'is-disabled' : ''}}" catchtap="onComposerPublish">发布</view>
+        </view>
+
+        <view class="composer-images" wx:if="{{composerImages.length > 0}}">
+          <view wx:for="{{composerImages}}" wx:key="*this" class="composer-img-wrap">
+            <image src="{{item}}" class="composer-img" mode="aspectFill" />
+            <view class="composer-img-del" catchtap="onComposerRemoveImage" data-index="{{index}}">×</view>
+          </view>
+          <view class="composer-img-add" bindtap="onComposerChooseImage" wx:if="{{composerImages.length < 3}}">+</view>
+        </view>
+
+        <view class="composer-actions" wx:if="{{composerImages.length === 0}}">
+          <view class="composer-add-btn" bindtap="onComposerChooseImage">🖼️ 图片</view>
+          <view class="composer-full-btn" bindtap="onPublishTap">✏️ 写长笔记</view>
+        </view>
+      </view>
+
       <view wx:if="{{loading && list.length === 0}}" class="circle-tip">加载中…</view>
 
       <view wx:elif="{{list.length === 0 && !loading}}" class="circle-empty">
@@ -40,6 +70,7 @@
         bind:delete="onNoteDelete"
         bind:edit="onNoteEdit"
         bind:audio="onNoteAudio"
+        bind:share="onNoteShare"
       />
 
       <view wx:if="{{loadingMore}}" class="circle-tip">加载更多…</view>

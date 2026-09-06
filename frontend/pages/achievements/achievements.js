@@ -1,48 +1,9 @@
-﻿const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
+const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
 const { achievementApi, pointApi, taskApi, authApi, notesApi, medalApi, expApi } = require('../../services/api')
 const { MEDALS, MATERIAL_MEDALS, STARTER_MEDALS, withUnlockState } = require('../../config/growth')
 const BACKEND_STATUS = require('../../config/backend-status')
 const { TreeScene } = require('./tree-scene')
 const { TREE_SKINS, DEFAULT_SKIN, getSkinIndexByLevel } = require('./tree-skins')
-
-// #region debug-point A:achievement-tree-collapse-reporter
-// 调试上报函数：把“收起成就树”相关的关键运行时状态发到本地调试服务。
-// 这里故意不用 console.log，而是使用 wx.request 上报，符合调试技能要求。
-// 上报字段说明：
-// - hypothesisId：当前日志服务于哪条假设（A/B/C/D/E）
-// - location：日志来源位置，便于和代码行号对应
-// - msg：短消息，统一加 [DEBUG] 前缀
-// - data：结构化附加信息，只放本次判断必须的数据
-function reportTreeCollapseDebug(hypothesisId, location, msg, data) {
-  // try/catch 的作用：即便调试服务未启动，也绝不影响正常业务逻辑。
-  try {
-    // wx.request 是小程序原生网络能力，开发者工具里可直接回传到本机 127.0.0.1。
-    wx.request({
-      // 调试服务地址：由本次调试会话固定为 7777 端口。
-      url: 'http://127.0.0.1:7777/event',
-      // 方法固定 POST，对应调试服务的 /event 接口。
-      method: 'POST',
-      // data 为服务要求的结构化事件体。
-      data: {
-        // sessionId：本次调试会话唯一标识。
-        sessionId: 'achievement-tree-collapse',
-        // runId：当前属于修复前日志。
-        runId: 'post-fix',
-        // hypothesisId：用于区分命中的假设链路。
-        hypothesisId: hypothesisId,
-        // location：便于后面分析时快速回到具体函数。
-        location: location,
-        // msg：短消息，前缀统一为 [DEBUG]。
-        msg: '[DEBUG] ' + msg,
-        // data：关键运行时状态。
-        data: data || {},
-        // ts：时间戳，便于串联先后顺序。
-        ts: Date.now()
-      }
-    })
-  } catch (e) {}
-}
-// #endregion
 
 // medals 接口是否可用（mock 模式恒可用）
 function useMedalApi() {
@@ -98,6 +59,8 @@ Page({
     skinStageIdx: 0,             // 当前皮肤阶段索引（0–7），用于标题 "N/8 阶段" 徽章
     nextStageText: '',
     canvasH: DEFAULT_SKIN.canvasH || 640,  // 树画布高度(rpx)，小形态皮肤用较矮画布
+    treeInteractive: false,      // 成就树是否处于实时互动模式：false=静态快照，true=实时 canvas
+    treeSnapshotPath: '',        // 成就树静态快照图片路径：用于滚动时与页面保持同层同步
     // 8 阶段皮肤轨道渲染数组（WXML 中 wx:for 循环使用；初始默认种子为当前态，其余未解锁）
     // 每项字段说明：
     //   name       - String  阶段中文名（种子 / 幼苗 / 小树 / 青树 / 繁花 / 金叶 / 星辉 / 万象）
@@ -179,6 +142,18 @@ Page({
       const cache = getApp().globalData.cache
       const tasksDirty = wx.getStorageSync('tasksDirty')
       const notesDirty = wx.getStorageSync('notesDirty')
+      let forceRefresh = false
+
+      // 场景 A2：从每日签到页签到后回跳 → 签到会改变统计/图鉴/勋章，需强制刷新
+      if (wx.getStorageSync('signinDirty')) {
+        wx.removeStorageSync('signinDirty')
+        cache.invalidate('exp:getSignInCalendar')
+        cache.invalidate('exp:getExpInfo')
+        cache.invalidate('auth:getStats')
+        cache.invalidate('catalog:getProgress')
+        cache.invalidate('medals:listMedals')
+        forceRefresh = true
+      }
 
       if (tasksDirty) {
         // 场景 A：任务变更后回跳 → 只失效任务类+统计类缓存
@@ -195,44 +170,33 @@ Page({
       }
 
       this.loadPinnedFruits()
-      this.refreshData(false)
+      this.refreshData(forceRefresh)
 
-      // 注意：空树也必须渲染——种子/幼苗形态与空槽位引导本身就是内容
-      // （「有果实才画」的懒渲染假设只适用于旧的静态占位树，对皮肤体系不成立）
-      // 性能保障由 drawTree 内部（收起时跳过）+ onHide/收起时停止动画循环承担
-      if (this.data.treeExpanded) this.drawTree()
+      // 默认优先更新静态快照；只有当前已进入互动模式时，才继续重画实时树。
+      if (this.data.treeExpanded && this.data.treeInteractive) this.drawTree()
+      this.scheduleTreeSnapshot(40)
     }
   },
 
   onHide() {
-    // #region debug-point D:on-hide
-    // 记录页面进入后台时，成就树是否仍处于展开态、场景是否已创建。
-    reportTreeCollapseDebug('D', 'achievements.js:onHide', 'page hide', {
-      treeExpanded: this.data.treeExpanded,
-      previewMode: this.data.previewMode,
-      showShareModal: this.data.showShareModal,
-      hasScene: !!this._scene
-    })
-    // #endregion
     // 页面不可见时：停止动画 + 释放 ctx（避免 native 切后台时最后一帧变白）
     if (this._scene) this._scene.forceStop()
   },
 
+  onPageScroll() {
+    // 页面一发生滚动，就立刻退回静态树。
+    // 这样成就树会和页面滚动保持同层同步，不再出现原生 canvas 的“慢半拍”拖影。
+    if (!this.data.treeExpanded || !this.data.treeInteractive || this.data.draggingMedal || this.data.showShareModal) return
+    this.deactivateInteractiveTree()
+  },
+
   onUnload() {
-    // #region debug-point D:on-unload
-    // 记录页面卸载时的最后状态，用来判断“白一下再消失”是否发生在 unload 阶段。
-    reportTreeCollapseDebug('D', 'achievements.js:onUnload', 'page unload', {
-      treeExpanded: this.data.treeExpanded,
-      previewMode: this.data.previewMode,
-      showShareModal: this.data.showShareModal,
-      hasScene: !!this._scene
-    })
-    // #endregion
     // 页面销毁时彻底释放场景（RAF 中断 + ctx 释放 + 引用清空）
     if (this._scene) {
       this._scene.forceStop()
       this._scene = null
     }
+    clearTimeout(this._treeSnapshotTimer)
   },
 
   /**
@@ -335,8 +299,9 @@ Page({
           })
 
           this.setData(update, () => {
-            // 空树也要渲染（皮肤形态 + 空槽位引导）；setData 回调里执行确保画布已按新高度渲染
-            if (this.data.treeExpanded) this.drawTree()
+            // 数据刷新后优先更新静态快照；若用户此刻已进入互动树，再同步重画实时树。
+            if (this.data.treeExpanded && this.data.treeInteractive) this.drawTree()
+            this.scheduleTreeSnapshot(40)
           })
         })
         .catch(err => {
@@ -444,8 +409,9 @@ Page({
           await this.loadMedals(stats, notesRes, update, medalStats)
 
           this.setData(update, () => {
-            // 空树也要渲染（皮肤形态 + 空槽位引导）；setData 回调里执行确保画布已按新高度渲染
-            if (this.data.treeExpanded) this.drawTree()
+            // 数据刷新后优先更新静态快照；若用户此刻已进入互动树，再同步重画实时树。
+            if (this.data.treeExpanded && this.data.treeInteractive) this.drawTree()
+            this.scheduleTreeSnapshot(40)
           })
         })
         .catch(err => {
@@ -509,6 +475,88 @@ Page({
   savePinnedFruits(list) {
     wx.setStorageSync(pinnedStorageKey(), list)
     this.setData({ pinnedFruits: list })
+    this.scheduleTreeSnapshot(40)
+  },
+
+  // ========== 成就树静态快照 / 互动树切换 ==========
+  // 调度静态快照：把连续多次数据变化（如切皮肤、挂果实）压成一次离屏渲染，避免频繁生成临时图。
+  scheduleTreeSnapshot(delay) {
+    if (this.data.showShareModal || this.data.shareLoading) return
+    clearTimeout(this._treeSnapshotTimer)
+    this._treeSnapshotTimer = setTimeout(() => this.renderTreeSnapshot(), typeof delay === 'number' ? delay : 80)
+  },
+
+  // 渲染“静态树”图片：默认页面展示用它，滚动时完全跟随 WebView，不会出现原生 canvas 滞后。
+  renderTreeSnapshot() {
+    if (this._treeSnapshotBusy) return
+    this._treeSnapshotBusy = true
+    return new Promise((resolve, reject) => {
+      this.createSelectorQuery()
+        .select('#shareCanvas')
+        .fields({ node: true, size: true })
+        .exec((res) => {
+          if (!res || !res[0] || !res[0].node) {
+            this._treeSnapshotBusy = false
+            reject(new Error('snapshot canvas not found'))
+            return
+          }
+          const canvas = res[0].node
+          const ctx = canvas.getContext('2d')
+          const W = 600
+          const H = Math.max(340, this.data.canvasH || 640)
+          let dpr = 2
+          try { dpr = (wx.getWindowInfo && wx.getWindowInfo().pixelRatio) || 2 } catch (e) {}
+          canvas.width = W * dpr
+          canvas.height = H * dpr
+          ctx.scale(dpr, dpr)
+
+          // 背景使用和成就树卡片一致的深紫渐变，保证静态与互动视觉连贯。
+          const bg = ctx.createLinearGradient(0, 0, 0, H)
+          bg.addColorStop(0, '#0f0524')
+          bg.addColorStop(0.55, '#1a0f2e')
+          bg.addColorStop(1, '#1e1038')
+          ctx.fillStyle = bg
+          ctx.fillRect(0, 0, W, H)
+
+          // 直接复用 TreeScene 的静态帧渲染逻辑，让静态树和实时树保持同一套造型。
+          TreeScene.renderFrame(ctx, W, H, this._previewFruits || this.data.pinnedFruits, this._previewSkin || this._skin || DEFAULT_SKIN)
+
+          wx.canvasToTempFilePath({
+            canvas,
+            success: (r) => {
+              this._treeSnapshotBusy = false
+              this.setData({ treeSnapshotPath: r.tempFilePath })
+              resolve(r.tempFilePath)
+            },
+            fail: (err) => {
+              this._treeSnapshotBusy = false
+              reject(err)
+            }
+          })
+        })
+    }).catch(() => {})
+  },
+
+  // 进入实时互动树：只有在用户明确操作树区域时才唤醒原生 canvas。
+  activateInteractiveTree(reason) {
+    if (!this.data.treeExpanded) return
+    if (this.data.treeInteractive) return
+    this.setData({ treeInteractive: true }, () => {
+      setTimeout(() => this.drawTree(), reason === 'drag' ? 80 : 30)
+    })
+  },
+
+  // 退出实时互动树：回到静态快照展示，滚动时不会再出现原生层“慢半拍”。
+  deactivateInteractiveTree() {
+    if (!this.data.treeInteractive) return
+    if (this._scene) this._scene.forceStop()
+    this.setData({ treeInteractive: false })
+    this.scheduleTreeSnapshot(0)
+  },
+
+  // 点击静态树时唤醒互动模式；再次点击果实等交互由实时 canvas 处理。
+  onTreeSnapshotTap() {
+    this.activateInteractiveTree('tap')
   },
 
   pinMedal(medal, from) {
@@ -530,8 +578,11 @@ Page({
         cancelText: '知道了',
         success: (res) => {
           if (res.confirm && !this.data.treeExpanded) {
-            this.setData({ treeExpanded: true })
-            setTimeout(() => this.drawTree(), 50)
+            // 满槽时只需要把树区域重新展开为静态态，方便用户查看当前枝头占用情况。
+            this.setData({ treeExpanded: true }, () => {
+              this.scheduleTreeSnapshot(0)
+              setTimeout(() => this._scrollTreeIntoView(), 60)
+            })
           }
         }
       })
@@ -541,6 +592,7 @@ Page({
     this.savePinnedFruits(pinned)
     this.setData({ medals: this.markPinned(this.data.medals) })
     if (this.data.treeExpanded) {
+      this.activateInteractiveTree('drag')
       // 记录挂树动画起点（拖拽松手位置），drawTree 完成 attach 后触发飞行动画
       this._pendingHang = { code: medal.code, name: medal.name, from: from || null }
       this.drawTree()
@@ -558,8 +610,10 @@ Page({
     if (scene && scene.ready && this.data.treeExpanded) {
       // setFruits 会保留 leaving 状态的果实直到消散动画结束
       scene.setFruits(pinned)
+      this.scheduleTreeSnapshot(240)
     } else {
-      this.drawTree()
+      // 当前不在互动态时，只需要更新静态快照，不要再把原生 canvas 拉起来。
+      this.scheduleTreeSnapshot(40)
     }
   },
 
@@ -609,6 +663,8 @@ Page({
     this._dragRects = null
     const queryRects = () => {
       this.createSelectorQuery()
+        // 拖拽命中与挂树飞行动画都必须基于真实 canvas 区域，
+        // 不能拿带底部安全留白的 surface 外框来算，否则落点会整体偏低。
         .select('#treeCanvas').boundingClientRect()
         .select('#treeSection').boundingClientRect()
         .exec(res => {
@@ -619,8 +675,11 @@ Page({
     }
     if (!this.data.treeExpanded) {
       // 树收起时先展开，让用户看到拖拽目标
-      this.setData({ treeExpanded: true })
+      this.setData({ treeExpanded: true, treeInteractive: true })
       setTimeout(() => { this.drawTree(); queryRects() }, 420)
+    } else if (!this.data.treeInteractive) {
+      this.activateInteractiveTree('drag')
+      setTimeout(() => queryRects(), 100)
     } else {
       queryRects()
     }
@@ -673,75 +732,33 @@ Page({
 
   // ========== 星愿树（TreeScene 渲染，含挂树/取下动效） ==========
   toggleTree() {
-    // #region debug-point A:toggle-tree-before
-    // 记录点击收起/展开按钮之前的状态，验证“是否只是样式折叠，原生节点仍挂载”这条假设。
-    reportTreeCollapseDebug('A', 'achievements.js:toggleTree:before', 'toggle tree requested', {
-      currentExpanded: this.data.treeExpanded,
-      nextExpanded: !this.data.treeExpanded,
-      previewMode: this.data.previewMode,
-      showShareModal: this.data.showShareModal,
-      hasScene: !!this._scene,
-      sceneReady: !!(this._scene && this._scene.ready)
-    })
-    // #endregion
     const treeExpanded = !this.data.treeExpanded
-    this.setData({ treeExpanded }, () => {
-      // #region debug-point A:toggle-tree-after
-      // 记录 setData 生效后的状态，确认数据层是否真的已经切到了收起态。
-      reportTreeCollapseDebug('A', 'achievements.js:toggleTree:after', 'toggle tree committed', {
-        treeExpanded: this.data.treeExpanded,
-        previewMode: this.data.previewMode,
-        showShareModal: this.data.showShareModal,
-        hasScene: !!this._scene,
-        sceneReady: !!(this._scene && this._scene.ready)
-      })
-      // #endregion
+    this.setData({
+      treeExpanded: treeExpanded,
+      treeInteractive: treeExpanded ? this.data.treeInteractive : false,
+      previewMode: treeExpanded ? this.data.previewMode : false
     })
     if (treeExpanded) {
       // 手动展开后把树滚入视口（避开 tabBar 遮挡）
       this._wantTreeScroll = true
-      setTimeout(() => this.drawTree(), 60)
+      this.scheduleTreeSnapshot(0)
+      setTimeout(() => this._scrollTreeIntoView(), 60)
     } else if (this._scene) {
       // 收起成就树 → 强制释放场景（避免 RAF 继续在 GPU 上跑导致最后帧白屏）
+      this._pendingHang = null
       this._scene.forceStop()
     }
   },
 
   // 初始化/刷新成就树：attach 一次后复用，后续仅同步果实数据
   drawTree() {
-    // #region debug-point C:draw-tree-entry
-    // 记录 drawTree 被调用时的入口状态，验证“收起后是否仍有异步 drawTree 回流”。
-    reportTreeCollapseDebug('C', 'achievements.js:drawTree:entry', 'drawTree called', {
-      treeExpanded: this.data.treeExpanded,
-      previewMode: this.data.previewMode,
-      showShareModal: this.data.showShareModal,
-      hasScene: !!this._scene,
-      sceneReady: !!(this._scene && this._scene.ready)
-    })
-    // #endregion
-    if (!this.data.treeExpanded) {
-      // #region debug-point C:draw-tree-skip
-      // 这里记录被 treeExpanded 拦截的情况，用来区分“函数进了但提前返回”和“根本没再进来”。
-      reportTreeCollapseDebug('C', 'achievements.js:drawTree:skip', 'drawTree skipped by collapsed state', {
-        treeExpanded: this.data.treeExpanded
-      })
-      // #endregion
+    if (!this.data.treeExpanded || !this.data.treeInteractive) {
       return
     }
     this.createSelectorQuery()
       .select('#treeCanvas')
       .fields({ node: true, size: true })
       .exec((res) => {
-        // #region debug-point B:draw-tree-query
-        // 记录查询到的原生 canvas 节点结果，验证收起态时节点是否仍可被选中。
-        reportTreeCollapseDebug('B', 'achievements.js:drawTree:query', 'selector query resolved', {
-          treeExpanded: this.data.treeExpanded,
-          hasResult: !!res,
-          hasNode: !!(res && res[0] && res[0].node),
-          width: res && res[0] ? res[0].width : null,
-          height: res && res[0] ? res[0].height : null
-        })
-        // #endregion
         if (!res || !res[0] || !res[0].node) {
           // canvas 不可用时的兜底：挂树动画退化为即时提示
           if (this._pendingHang) {
@@ -789,7 +806,7 @@ Page({
   // 画布底部若被底部 tabBar 遮挡，则向下滚动至完全露出（一次性修正，不打断用户后续滚动）
   _scrollTreeIntoView() {
     this.createSelectorQuery()
-      .select('#treeCanvas').boundingClientRect()
+      .select('.tree-canvas-surface').boundingClientRect()
       .selectViewport().scrollOffset()
       .exec(res => {
         const rect = res && res[0]
@@ -858,8 +875,14 @@ Page({
       if (!wasExpanded) this.setData({ treeExpanded: true })
       this._expandDelay = wasExpanded ? 0 : 350
       // 进入预览时把树滚入视口（皮肤切换本身不滚动，避免打断连续切换）
-      this._wantTreeScroll = true
+      this._wantTreeScroll = !wasExpanded
       this.setData({ previewMode: true })
+      if (!wasExpanded) {
+        setTimeout(() => {
+          this._wantTreeScroll = false
+          this._scrollTreeIntoView()
+        }, 420)
+      }
       wx.showToast({ title: '皮肤预览模式 · 再点一次退出', icon: 'none' })
     }
     this.showPreviewSkin(idx)
@@ -880,7 +903,12 @@ Page({
       previewSlotsText: skin.unlimited ? '果实不限量' : `${skin.slots} 果实位`,
       previewTagline: skin.tagline || '',
       canvasH: skin.canvasH || 640
-    }, () => setTimeout(() => this.drawTree(), delay))
+    }, () => setTimeout(() => {
+      // 预览模式默认仍保持静态态：这样切阶段时不会重新引入原生 canvas 的滚动滞后。
+      // 只有用户随后点击树区域时，才会进入互动预览。
+      if (this.data.treeInteractive) this.drawTree()
+      else this.scheduleTreeSnapshot(0)
+    }, delay))
   },
 
   onPreviewPrev() { this.showPreviewSkin(this.data.previewIndex - 1) },
@@ -890,7 +918,11 @@ Page({
     this._previewSkin = null
     this._previewFruits = null
     const realSkin = this._skin || DEFAULT_SKIN
-    this.setData({ previewMode: false, canvasH: realSkin.canvasH || 640 }, () => this.drawTree())
+    this.setData({ previewMode: false, canvasH: realSkin.canvasH || 640 }, () => {
+      // 退出预览后优先回到静态态，和“默认静态树”方案保持一致。
+      if (this.data.treeInteractive) this.deactivateInteractiveTree()
+      else this.scheduleTreeSnapshot(0)
+    })
     wx.showToast({ title: '已退出预览', icon: 'none' })
   },
 
@@ -900,8 +932,7 @@ Page({
     if (!this.data.treeExpanded) {
       this.setData({ treeExpanded: true })
       await new Promise(r => setTimeout(r, 400))
-      this.drawTree()
-      await new Promise(r => setTimeout(r, 200))
+      this.scheduleTreeSnapshot(0)
     }
 
     this.setData({ shareLoading: true })
@@ -948,18 +979,21 @@ Page({
           ctx.fillStyle = bg
           ctx.fillRect(0, 0, W, H)
 
-          // 标题
+          // 标题（小值IP融合：主标题加入"小值陪你"陪伴感，与浮窗组件语气一致）
           ctx.textAlign = 'center'
           ctx.textBaseline = 'middle'
-          const tg = ctx.createLinearGradient(W / 2 - 70, 0, W / 2 + 70, 0)
-          tg.addColorStop(0, '#c4b5fd')
-          tg.addColorStop(1, '#f0abfc')
-          ctx.font = '700 21px sans-serif'
+          const tg = ctx.createLinearGradient(W / 2 - 90, 0, W / 2 + 90, 0)
+          // 金紫渐变 + 小值腮红粉，品牌色三连：fde68a → c084fc → #ffb6d5
+          tg.addColorStop(0, '#fde68a')
+          tg.addColorStop(0.5, '#c084fc')
+          tg.addColorStop(1, '#ffb6d5')
+          ctx.font = '700 22px sans-serif'
           ctx.fillStyle = tg
-          ctx.fillText('我的成就树', W / 2, 42)
+          ctx.fillText('小值陪你种出的成就树', W / 2, 42)
           ctx.font = '11px sans-serif'
           ctx.fillStyle = 'rgba(255,255,255,0.45)'
-          ctx.fillText(`「${this.data.previewMode ? this.data.previewSkinName : this.data.skinName}」· ${(this._previewFruits || this.data.pinnedFruits).length} 颗星愿果已挂上枝头`, W / 2, 66)
+          // 副标题：加入小值星愿果设定（呼应 tree-skins 种子阶段 tagline"愿力舱"）
+          ctx.fillText(`「${this.data.previewMode ? this.data.previewSkinName : this.data.skinName}」形态 · 已挂上 ${(this._previewFruits || this.data.pinnedFruits).length} 颗星愿果 ✦`, W / 2, 66)
 
           // 树静态帧（与页面场景同一套绘制，含当前皮肤形态；预览模式下渲染预览皮肤）
           const treeW = W * 0.84
@@ -997,10 +1031,10 @@ Page({
             ctx.fillText(col.label, cx, statTop + 50)
           })
 
-          // 底部 slogan
+          // 底部 slogan（小值IP融合：加入小值星愿陪伴的品牌签名）
           ctx.fillStyle = 'rgba(255,255,255,0.4)'
           ctx.font = '11px sans-serif'
-          ctx.fillText('来「我值一点」，一起种出属于你的成就树', W / 2, H - 12)
+          ctx.fillText('✦ 小值陪你在「我值一点」，一起种出属于你的星愿成就树', W / 2, H - 12)
 
           // 转图片
           wx.canvasToTempFilePath({
@@ -1014,8 +1048,10 @@ Page({
 
   closeShareModal() {
     this.setData({ showShareModal: false })
-    // 关闭弹窗后恢复树的动画循环
-    if (this.data.treeExpanded) this.drawTree()
+    // 关闭弹窗后：如果用户原本就在互动态，恢复实时树；否则回到静态快照即可。
+    if (!this.data.treeExpanded) return
+    if (this.data.treeInteractive) this.drawTree()
+    else this.scheduleTreeSnapshot(0)
   },
 
   // 保存海报到相册（用户可拿去发朋友圈）
@@ -1146,40 +1182,13 @@ Page({
   },
 
   /**
-   * 签到按钮点击事件（V10）
-   * 【性能优化】签到成功后手动失效相关缓存，保证下次切 Tab 拿到最新数据
+   * 右上角绿色签到按钮：跳转到每日签到页（pkg-mine/signin）
+   * 【变更】不再在本页直接调 expApi.signIn() 静默自动签到，
+   * 改为进入完整签到页，让用户看到本周日历 / 连续奖励 / 历史记录后再主动签到。
+   * 签到成功后签到页会写 signinDirty 标记，本页 onShow 读到即失效缓存并刷新。
    */
   handleSignIn() {
-    const { expApi } = require('../../services/api')
-    // 获取全局缓存实例（签到成功后要失效相关缓存）
-    const cache = getApp().globalData.cache
-    this.setData({ signingIn: true })
-    expApi.signIn()
-      .then(data => {
-        // 由于 cloud.js 的处理，成功时直接返回 data，失败时 reject
-        wx.showToast({
-          title: '签到成功',
-          icon: 'success',
-          duration: 1500
-        })
-        // ===== 签到成功：失效相关缓存 =====
-        cache.invalidate('exp:getSignInCalendar')  // 失效签到日历
-        cache.invalidate('auth:getStats')           // 失效统计（签到天数/经验/等级可能更新）
-        cache.invalidate('catalog:getProgress')     // 失效图鉴进度（可能解锁连续签到成就）
-        cache.invalidate('medals:listMedals')       // 失效勋章列表（可能解锁新勋章）
-        // 更新签到状态
-        this.setData({
-          signedToday: true,
-          signingIn: false
-        })
-      })
-      .catch(err => {
-        console.error('[handleSignIn] error:', err)
-        wx.showToast({
-          title: err.message || '签到失败',
-          icon: 'none'
-        })
-        this.setData({ signingIn: false })
-      })
+    if (!requireLogin()) return
+    wx.navigateTo({ url: '/pkg-mine/signin/signin' })
   }
 })

@@ -77,12 +77,15 @@
 
   <!-- 本周签到 -->
   <view class="signin-stats-section">
-    <view class="section-title-sm">📅 本周签到</view>
+    <view class="signin-stats-head">
+      <view class="section-title-sm">📅 本周签到</view>
+      <view class="history-link" bindtap="openHistory">查看历史 ›</view>
+    </view>
     <view class="week-grid">
       <view
         wx:for="{{weekDays}}"
         wx:key="label"
-        class="week-day {{item.signed ? 'signed' : ''}} {{item.isToday ? 'today' : ''}} {{item.future ? 'future' : ''}}"
+        class="week-day {{item.signed ? 'signed' : ''}} {{item.isToday ? 'today' : ''}} {{item.isFuture ? 'future' : ''}}"
       >{{item.label}}</view>
     </view>
   </view>
@@ -111,7 +114,7 @@
     <view class="signin-streak" wx:if="{{consecutiveDays > 0}}">
       🔥 已连续签到 <text class="signin-streak-num">{{consecutiveDays}}</text> 天
     </view>
-    <view class="signin-streak text-placeholder" wx:else>今天还没签到哦，点右上角按钮签到</view>
+    <view class="signin-streak text-placeholder" wx:else>今天还没签到哦，点上方圆形按钮签到</view>
   </view>
 
   <!-- 本月统计 -->
@@ -123,6 +126,51 @@
       <block wx:else> · 全勤保持中</block>
     </view>
   </view>
+
+  <!-- 历史签到弹层（点击「查看历史 ›」打开） -->
+<view class="history-modal-mask" wx:if="{{showHistory}}" bindtap="closeHistory" catchtouchmove="true">
+  <view class="history-modal" catchtap="">
+    <view class="history-modal-head">
+      <text class="history-modal-title">📅 历史签到</text>
+      <text class="history-modal-close" bindtap="closeHistory">×</text>
+    </view>
+    <view class="history-modal-nav">
+      <view class="history-nav-btn" bindtap="prevHistoryMonth">‹ 上月</view>
+      <view class="history-modal-month">{{historyMonthLabel}}</view>
+      <view class="history-nav-btn" bindtap="nextHistoryMonth">下月 ›</view>
+    </view>
+    <view class="history-modal-weekdays">
+      <view class="history-modal-weekday">日</view>
+      <view class="history-modal-weekday">一</view>
+      <view class="history-modal-weekday">二</view>
+      <view class="history-modal-weekday">三</view>
+      <view class="history-modal-weekday">四</view>
+      <view class="history-modal-weekday">五</view>
+      <view class="history-modal-weekday">六</view>
+    </view>
+    <view class="history-modal-loading" wx:if="{{historyLoading}}">签到记录加载中…</view>
+    <view class="history-modal-grid" wx:if="{{!historyLoading}}">
+      <view
+        wx:for="{{historyCalendarDays}}"
+        wx:key="key"
+        class="history-modal-day {{item.empty ? 'empty' : ''}} {{item.signed ? 'signed' : ''}} {{item.isToday ? 'today' : ''}} {{item.isFuture ? 'future' : ''}}"
+      >
+        <block wx:if="{{item.empty}}"></block>
+        <block wx:elif="{{item.isToday}}">今</block>
+        <block wx:else>{{item.day}}</block>
+      </view>
+    </view>
+    <view class="history-modal-stats">
+      <view class="history-modal-stats-title">💡 本月统计</view>
+      <view class="history-modal-stats-line">
+        已签 <text class="hl-orange">{{historyMonthSigned}}</text> 天/共 {{historyMonthTotal}} 天<block wx:if="{{historyMonthMissed > 0}}"> · 漏签 <text class="hl-orange">{{historyMonthMissed}}</text> 天</block>
+      </view>
+      <view class="history-modal-stats-line">
+        累计签到 <text class="hl-orange">{{totalDays}}</text> 天 · 连续 <text class="hl-orange">{{consecutiveDays}}</text> 天
+      </view>
+    </view>
+  </view>
+</view>
 
   <!-- 右下角"我的"按钮 -->
   <view class="my-button" bindtap="goProfile">

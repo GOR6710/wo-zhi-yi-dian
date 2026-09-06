@@ -69,7 +69,7 @@
   display: flex;
   align-items: center;
   padding: 24rpx;
-  border-bottom: 1rpx solid #D9D2EA;
+  border-bottom: 1rpx solid #E5E5EA;
   transition: background-color 0.2s ease;
 }
 
@@ -85,7 +85,7 @@
   width: 64rpx;
   height: 64rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #FB923C 0%, #F97316 100%);
+  background: linear-gradient(135deg, #ff8c5a 0%, #ff6b35 100%);
   color: #fff;
   display: flex;
   align-items: center;
@@ -119,7 +119,7 @@
 
 /* ========== 紫色 Hero ========== */
 .signin-hero {
-  background: linear-gradient(135deg, #8E6BFF 0%, #6D4AFF 50%, #ea580c 100%);
+  background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 50%, #ea580c 100%);
   padding: 48rpx 32rpx 56rpx;
   position: relative;
   overflow: hidden;
@@ -275,7 +275,7 @@
 }
 
 .signin-streak-num {
-  color: #6D4AFF;
+  color: #7c3aed;
   font-weight: 800;
   font-size: 32rpx;
 }
@@ -293,7 +293,7 @@
   width: 100rpx;
   height: 100rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6D4AFF, #6d28d9);
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
   color: #fff;
   display: flex;
   flex-direction: column;
@@ -391,7 +391,7 @@
 }
 
 .signin-streak-num {
-  color: #6D4AFF;
+  color: #7c3aed;
   font-weight: 800;
   font-size: 32rpx;
 }
@@ -400,7 +400,29 @@
 .signin-stats-section {
   background: #fff;
   padding: 24rpx 32rpx 32rpx;
-  border-top: 1rpx solid #D9D2EA;
+  border-top: 1rpx solid #E5E5EA;
+}
+
+.signin-stats-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+
+.signin-stats-head .section-title-sm {
+  margin-bottom: 0;
+}
+
+.history-link {
+  font-size: 24rpx;
+  color: #7c3aed;
+  font-weight: 600;
+  padding: 4rpx 12rpx;
+}
+
+.history-link:active {
+  opacity: 0.5;
 }
 
 .section-title-sm {
@@ -436,8 +458,15 @@
 
 .week-day.today {
   background: #fff;
-  border: 4rpx solid #6D4AFF;
-  color: #6D4AFF;
+  border: 4rpx solid #7c3aed;
+  color: #7c3aed;
+}
+
+/* 未来日期：比「漏签的过去日期」更淡 + 虚线框，避免两者混淆 */
+.week-day.future {
+  background: #fafafa;
+  color: #d1d5db;
+  border: 2rpx dashed #e5e7eb;
 }
 
 /* ========== 连续签到奖励 ========== */
@@ -478,7 +507,7 @@
 .reward-card .bonus {
   font-size: 36rpx;
   font-weight: 800;
-  color: #6D4AFF;
+  color: #7c3aed;
   line-height: 1;
 }
 
@@ -512,12 +541,12 @@
   margin: 16rpx 32rpx 32rpx;
   padding: 28rpx;
   border-radius: 24rpx;
-  border: 1rpx solid #D9D2EA;
+  border: 1rpx solid #E5E5EA;
 }
 
 .monthly-title {
   font-size: 26rpx;
-  color: #6D4AFF;
+  color: #7c3aed;
   font-weight: 700;
   margin-bottom: 12rpx;
 }
@@ -529,8 +558,113 @@
 }
 
 .hl-orange {
-  color: #6D4AFF;
+  color: #7c3aed;
   font-weight: 700;
+}
+
+/* ========== 历史签到 ========== */
+.history-section {
+  background: #fff;
+  margin: 16rpx 32rpx 32rpx;
+  padding: 28rpx;
+  border-radius: 24rpx;
+  border: 1rpx solid #E5E5EA;
+}
+
+.history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+
+.history-head .section-title-sm {
+  margin-bottom: 0;
+}
+
+.history-total {
+  font-size: 24rpx;
+  color: #7c3aed;
+  font-weight: 700;
+}
+
+.history-collapsed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.history-recent {
+  flex: 1;
+  font-size: 24rpx;
+  color: #6b7280;
+}
+
+.history-toggle,
+.history-toggle-collapse {
+  flex-shrink: 0;
+  font-size: 24rpx;
+  color: #7c3aed;
+  font-weight: 700;
+  padding: 8rpx 20rpx;
+  background: #f3effe;
+  border-radius: 24rpx;
+}
+
+.history-toggle:active,
+.history-toggle-collapse:active {
+  background: #e9e1fb;
+}
+
+.history-list {
+  margin-top: 4rpx;
+}
+
+.history-month {
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #F3F4F6;
+}
+
+.history-month:last-of-type {
+  border-bottom: none;
+}
+
+.history-month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+
+.history-month-label {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.history-month-count {
+  font-size: 22rpx;
+  color: #9ca3af;
+}
+
+.history-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.history-day {
+  font-size: 22rpx;
+  color: #6b7280;
+  background: #f5f5f7;
+  border-radius: 12rpx;
+  padding: 6rpx 14rpx;
+}
+
+.history-toggle-collapse {
+  display: inline-block;
+  margin: 20rpx auto 0;
 }
 
 /* ========== 签到成功弹层 ========== */
@@ -583,7 +717,7 @@
 .result-reward-num {
   font-size: 48rpx;
   font-weight: 800;
-  color: #6D4AFF;
+  color: #7c3aed;
 }
 
 .result-reward-label {
@@ -596,7 +730,7 @@
   margin-top: 24rpx;
   font-size: 28rpx;
   font-weight: 700;
-  color: #6D4AFF;
+  color: #7c3aed;
 }
 
 .result-milestone {
@@ -610,5 +744,169 @@
 
 .result-btn {
   margin-top: 32rpx;
-  background: linear-gradient(135deg, #7A57FF, #6D4AFF);
+  background: linear-gradient(135deg, #7c3aed, #7c3aed);
+}
+
+/* ========== 历史签到弹层 ========== */
+.history-modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 200;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 80rpx;
+}
+
+.history-modal {
+  width: 640rpx;
+  max-width: calc(100vw - 64rpx);
+  background: #fff;
+  border-radius: 32rpx;
+  padding: 28rpx 36rpx 36rpx;
+  box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.18);
+}
+
+.history-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18rpx;
+}
+
+.history-modal-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.2;
+}
+
+.history-modal-close {
+  font-size: 44rpx;
+  color: #cbd5e1;
+  line-height: 1;
+  padding: 0 8rpx;
+}
+
+.history-modal-close:active {
+  color: #94a3b8;
+}
+
+.history-modal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18rpx;
+}
+
+.history-nav-btn {
+  font-size: 26rpx;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 10rpx 24rpx;
+  border-radius: 24rpx;
+}
+
+.history-nav-btn:active {
+  background: #e2e8f0;
+}
+
+.history-modal-month {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.history-modal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8rpx;
+  margin-bottom: 10rpx;
+}
+
+.history-modal-weekday {
+  text-align: center;
+  font-size: 24rpx;
+  color: #94a3b8;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.history-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8rpx;
+}
+
+/* 全量记录拉取中：占位高度与日历网格接近，避免弹层高度跳动 */
+.history-modal-loading {
+  height: 380rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  color: #94a3b8;
+}
+
+.history-modal-day {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  font-weight: 600;
+  border-radius: 14rpx;
+  color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.history-modal-day.signed {
+  color: #fff;
+  background: linear-gradient(135deg, #fb923c, #f97316);
+  box-shadow: 0 4rpx 10rpx rgba(249, 115, 22, 0.25);
+}
+
+.history-modal-day.today {
+  color: #fff;
+  background: linear-gradient(135deg, #fb923c, #ea580c);
+  font-size: 24rpx;
+  box-shadow: 0 6rpx 14rpx rgba(234, 88, 12, 0.35);
+}
+
+.history-modal-day.future {
+  color: #e2e8f0;
+  background: #f8fafc;
+}
+
+.history-modal-day.empty {
+  background: transparent;
+}
+
+.history-modal-stats {
+  margin-top: 24rpx;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border-radius: 20rpx;
+  padding: 22rpx 26rpx;
+}
+
+.history-modal-stats-title {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #92400e;
+  margin-bottom: 8rpx;
+}
+
+.history-modal-stats-line {
+  font-size: 24rpx;
+  color: #78350f;
+  line-height: 1.7;
+}
+
+.history-modal-stats .hl-orange {
+  color: #ea580c;
+  font-weight: 700;
 }

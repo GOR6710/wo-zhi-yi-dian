@@ -1,7 +1,7 @@
 // pages/task-create/task-create.js - 发布/编辑任务（V0.1.0 完整 V10 表单）
 // 分类 / 悬赏区（星级悬赏金 + 积分兑换提升）/ 经验 / 里程碑 / 挑战难度
 const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
-const { taskApi, pointApi } = require('../../services/api')
+const { taskApi, pointApi, authApi } = require('../../services/api')
 const { requestSubscribeMessage } = require('../../utils/cloud')
 const { TEMPLATE_CLAIMED, TEMPLATE_SUBMITTED, TEMPLATE_DEADLINE, TEMPLATE_REJECTED, TEMPLATE_CHECKIN_SUBMITTED } = require('../../config/notification')
 const { CREATABLE_CATEGORIES, TASK_TYPES, CHECKIN_FREQUENCIES, CHECKIN_METHODS } = require('../../config/categories')
@@ -63,6 +63,12 @@ Page({
     taskTypes: TASK_TYPES,
     checkinFrequencies: CHECKIN_FREQUENCIES,
     checkinMethods: CHECKIN_METHODS,
+    // V2.0 渲染用：带 active 字段的打卡方式列表。WXML 不支持 .indexOf() 方法调用，
+    // 故高亮状态由 JS 预计算到 item.active，wxml 仅做纯数据渲染（避免"点不动"问题）。
+    checkinMethodList: CHECKIN_METHODS.map(m => ({
+      code: m.code, name: m.name, desc: m.desc,
+      active: m.code === (CHECKIN_METHODS[0] && CHECKIN_METHODS[0].code)
+    })),
     difficultyOptions: [
       { value: 1, label: '简单', desc: '轻松完成' },
       { value: 2, label: '标准', desc: '需要投入' },
@@ -80,6 +86,11 @@ Page({
     ],
     maxClaimantsLimit: 50, // 与后端 MAX_CLAIMANTS_LIMIT 保持一致
     showClaimantCustom: false, // 是否展开自定义人数输入
+    // 队长机制（MVP）：leader/admin 发布多人任务时可指定队长（留空则创建者自动为队长）
+    showCaptainSection: false,
+    captainKeyword: '',
+    captainCandidates: [],
+    selectedCaptain: null,   // {userId, nickname, avatar}
     today: '',
     loading: false,
     submitting: false
@@ -93,6 +104,12 @@ Page({
     const d = new Date()
     const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     this.setData({ today, role: user.role || '' })
+
+    // 队长机制：根据角色 + 名额决定是否展示「指定队长」区块
+    this.updateCaptainSection()
+
+    // 同步打卡方式高亮（WXML 不支持 .indexOf()，active 字段由 JS 预计算）
+    this._syncCheckinMethodActive()
 
     // v2.0：按公式同源预估任务奖励（发布者当前值分 + fast 及时性）
     this.updateRewardPreview()
@@ -159,6 +176,8 @@ Page({
         showClaimantCustom: !this.data.claimantOptions.some(o => o.value === (task.maxClaimants || 1)),
         loading: false
       })
+      // 回填打卡配置后，同步打卡方式高亮
+      this._syncCheckinMethodActive()
       this.updateFinalReward()
       this.updateRewardPreview()
     } catch (err) {
@@ -214,6 +233,23 @@ Page({
       'form.checkinConfig.checkinMethods': current,
       'form.checkinConfig.checkinMethod': current[0]
     })
+    // 同步打卡方式高亮（WXML 表达式不支持 .indexOf() 方法调用）
+    this._syncCheckinMethodActive()
+  },
+
+  // 同步打卡方式高亮列表：WXML 表达式不支持 .indexOf() 方法调用，
+  // 因此在 JS 层预计算每个方式项的 active 布尔，wxml 仅做纯数据渲染。
+  _syncCheckinMethodActive() {
+    const selected = Array.isArray(this.data.form.checkinConfig.checkinMethods)
+      ? this.data.form.checkinConfig.checkinMethods
+      : [this.data.form.checkinConfig.checkinMethod || 'photo']
+    const list = CHECKIN_METHODS.map(m => ({
+      code: m.code,
+      name: m.name,
+      desc: m.desc,
+      active: selected.indexOf(m.code) >= 0
+    }))
+    this.setData({ checkinMethodList: list })
   },
 
   onCheckinConfigInput(e) {
@@ -246,6 +282,7 @@ Page({
   pickMaxClaimants(e) {
     const value = Number(e.currentTarget.dataset.value) || 1
     this.setData({ 'form.maxClaimants': value, showClaimantCustom: false })
+    this.updateCaptainSection()
   },
 
   /** 展开/收起自定义人数输入 */
@@ -266,8 +303,56 @@ Page({
       wx.showToast({ title: `最多 ${limit} 人`, icon: 'none' })
     }
     this.setData({ 'form.maxClaimants': n })
+    this.updateCaptainSection()
     // 数字钳制场景同样必须 return：部分安卓机型上 setData 回写会吞掉正在输入的数字
     return String(n)
+  },
+
+  // ========== 队长机制（MVP）：leader/admin 指定队长 ==========
+  // 仅当角色为 leader/admin 且名额 > 1 时展示；否则隐藏并清空已选队长
+  updateCaptainSection() {
+    const isLeader = ['leader', 'admin'].includes(this.data.role)
+    const multi = this.data.form.maxClaimants > 1
+    const show = isLeader && multi
+    const patch = { showCaptainSection: show }
+    if (!show) patch.selectedCaptain = null
+    this.setData(patch)
+  },
+
+  onCaptainKeywordInput(e) {
+    this.setData({ captainKeyword: e.detail.value })
+    return e.detail.value
+  },
+
+  async searchCaptain() {
+    const kw = (this.data.captainKeyword || '').trim()
+    if (!kw) {
+      this.setData({ captainCandidates: [] })
+      return
+    }
+    try {
+      const res = await authApi.searchUsers(kw)
+      const list = (res && res.data) || []
+      this.setData({ captainCandidates: Array.isArray(list) ? list.slice(0, 8) : [] })
+    } catch (err) {
+      console.error('[searchCaptain] error:', err)
+      this.setData({ captainCandidates: [] })
+      wx.showToast({ title: '搜索失败，请稍后重试', icon: 'none' })
+    }
+  },
+
+  pickCaptain(e) {
+    const { id, nickname, avatar } = e.currentTarget.dataset
+    if (!id) return
+    this.setData({
+      selectedCaptain: { userId: id, nickname: nickname || '成员', avatar: avatar || '' },
+      captainCandidates: [],
+      captainKeyword: ''
+    })
+  },
+
+  clearCaptain() {
+    this.setData({ selectedCaptain: null, captainCandidates: [], captainKeyword: '' })
   },
 
   // ========== V10 悬赏区 ==========
@@ -487,6 +572,8 @@ Page({
           rewardAmount,
           bountyBonusPercent: bountyBonus,
           maxClaimants: maxClaimantsVal, // V1.1 任务5：1=单人任务（后端走 1.0 原逻辑）
+          // 队长机制（MVP）：leader/admin 可指定队长；留空则创建者自动成为队长
+          captainId: this.data.selectedCaptain ? this.data.selectedCaptain.userId : undefined,
           milestones,
           deadline: deadline || null
         })

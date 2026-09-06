@@ -103,9 +103,9 @@
         <text class="input-label">打卡方式 <text class="required">*</text></text>
         <view class="checkin-method-picker">
           <view
-            wx:for="{{checkinMethods}}"
+            wx:for="{{checkinMethodList}}"
             wx:key="code"
-            class="checkin-method-option {{form.checkinConfig.checkinMethods && form.checkinConfig.checkinMethods.indexOf(item.code) >= 0 ? 'checkin-method-active' : ''}}"
+            class="checkin-method-option {{item.active ? 'checkin-method-active' : ''}}"
             data-value="{{item.code}}"
             bindtap="pickCheckinMethod"
           >
@@ -237,6 +237,34 @@
         <block wx:if="{{form.maxClaimants > 1}}">👥 多人协作任务，最多 {{form.maxClaimants}} 人认领，满员后自动停止认领</block>
         <block wx:else>👤 单人任务，被认领后立即关闭</block>
       </view>
+    </view>
+
+    <!-- 队长机制（MVP）：leader/admin 多人任务可指定队长 -->
+    <view class="input-group" wx:if="{{showCaptainSection}}">
+      <text class="input-label">指定队长（可选）</text>
+      <block wx:if="{{selectedCaptain}}">
+        <view class="captain-selected">
+          <view class="avatar avatar-sm">{{selectedCaptain.nickname ? selectedCaptain.nickname[0] : '队'}}</view>
+          <text class="captain-selected-name">{{selectedCaptain.nickname}}</text>
+          <text class="captain-clear" catchtap="clearCaptain">✕ 清除</text>
+        </view>
+        <view class="input-hint">👑 已指定队长，将由 TA 统一提交成果并比队员多拿 50% 积分（TA 需自行认领加入）</view>
+      </block>
+      <block wx:else>
+        <view class="captain-search-row">
+          <input class="input-field" placeholder="搜索成员昵称指定队长（留空则创建者担任）" value="{{captainKeyword}}" bindinput="onCaptainKeywordInput" />
+          <button class="btn-search" bindtap="searchCaptain">搜索</button>
+        </view>
+        <view class="captain-candidates" wx:if="{{captainCandidates.length > 0}}">
+          <view class="captain-candidate" wx:for="{{captainCandidates}}" wx:key="id"
+            data-id="{{item.id}}" data-nickname="{{item.nickname}}" data-avatar="{{item.avatar}}" bindtap="pickCaptain">
+            <view class="avatar avatar-sm">{{item.nickname ? item.nickname[0] : '成'}}</view>
+            <text class="captain-candidate-name">{{item.nickname}}</text>
+            <text class="captain-candidate-pick">指定</text>
+          </view>
+        </view>
+        <view class="input-hint">留空则「创建者自动为队长」（我攒的局我来带）；也可搜索团队成员指定</view>
+      </block>
     </view>
 
     <!-- 时间设置 -->

@@ -3,6 +3,7 @@
 // 入口：底部中央 FAB「值圈」。右下角悬浮「写笔记」仅本页显示。
 const { checkLogin, requireLogin, getCurrentUser } = require('../../utils/auth')
 const { notesApi } = require('../../services/api')
+const { uploadFile } = require('../../utils/cloud')
 
 Page({
   data: {
@@ -14,12 +15,18 @@ Page({
     page: 1,
     pageSize: 10,
     orgName: '公司',
-    isGuest: true
+    isGuest: true,
+    // 【P4】圈内顶部内联发布框（对齐原型发布器）
+    composerContent: '',
+    composerImages: [],
+    composerSubmitting: false
   },
 
   onLoad() {
     const loggedIn = checkLogin()
     this.setData({ isGuest: !loggedIn })
+    // 开启分享菜单：朋友圈走右上角 ···，内容取当前选中的笔记
+    wx.showShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] })
     if (loggedIn) {
       const user = getCurrentUser()
       this.setData({ orgName: (user && user.orgName) || '公司' })
@@ -35,9 +42,11 @@ Page({
     this.setData({ isGuest: !loggedIn })
     if (!loggedIn) return
 
-    // 从笔记发布/删除页回跳（notesDirty 标记）→ 强制刷新动态流
-    const dirty = wx.getStorageSync('notesDirty')
-    if (dirty) wx.removeStorageSync('notesDirty')
+    // 从笔记发布/删除页回跳（circleDirty 标记）→ 强制刷新动态流
+    // 注意：必须用独立的 circleDirty，不能与成长页共用的 notesDirty 混淆，
+    // 否则成长页 onShow 消费掉 notesDirty 后，值圈再也收不到刷新信号。
+    const dirty = wx.getStorageSync('circleDirty')
+    if (dirty) wx.removeStorageSync('circleDirty')
     if (dirty || this.data.list.length === 0) {
       this.loadCircle(true)
     }
@@ -133,10 +142,91 @@ Page({
     } catch (e) { return '' }
   },
 
-  // 右下角悬浮「写笔记」→ 以值圈来源打开发布页
+  // 右下角悬浮「写笔记」→ 以值圈来源打开发布页（完整编辑：图文/录音/关联任务）
   onPublishTap() {
     if (!requireLogin()) return
     wx.navigateTo({ url: '/pkg-achv/note-publish/note-publish?source=circle' })
+  },
+
+  // ==================== 【P4】圈内内联发布框 ====================
+  onComposerInput(e) {
+    this.setData({ composerContent: e.detail.value })
+    return e.detail.value
+  },
+
+  onComposerChooseImage() {
+    const remain = 3 - this.data.composerImages.length
+    if (remain <= 0) {
+      wx.showToast({ title: '最多 3 张图片', icon: 'none' })
+      return
+    }
+    wx.chooseMedia({
+      count: remain,
+      mediaType: ['image'],
+      sizeType: ['compressed'],
+      sourceType: ['album', 'camera'],
+      success: (res) => {
+        const paths = (res.tempFiles || []).map(f => f.tempFilePath).filter(Boolean)
+        if (paths.length) {
+          this.setData({ composerImages: this.data.composerImages.concat(paths) })
+        }
+      },
+      fail: (err) => {
+        const msg = (err && err.errMsg) || ''
+        if (msg.indexOf('cancel') === -1) {
+          wx.showToast({ title: '选择图片失败', icon: 'none' })
+        }
+      }
+    })
+  },
+
+  onComposerRemoveImage(e) {
+    const { index } = e.currentTarget.dataset
+    const arr = this.data.composerImages.slice()
+    arr.splice(index, 1)
+    this.setData({ composerImages: arr })
+  },
+
+  async onComposerPublish() {
+    if (this.data.composerSubmitting) return
+    const content = (this.data.composerContent || '').trim()
+    const images = this.data.composerImages || []
+    if (!content && !images.length) {
+      wx.showToast({ title: '写点什么吧～', icon: 'none' })
+      return
+    }
+    if (content.length > 2000) {
+      wx.showToast({ title: '内容不能超过 2000 字', icon: 'none' })
+      return
+    }
+    this.setData({ composerSubmitting: true })
+    wx.showLoading({ title: '发布中…', mask: true })
+    try {
+      let uploaded = []
+      if (images.length) {
+        uploaded = await Promise.all(images.map((p, i) =>
+          uploadFile(`notes/${Date.now()}_${i}_${Math.random().toString(36).slice(2, 8)}.jpg`, p, { timeout: 60000 })
+            .then(r => r.fileID)
+        ))
+      }
+      await notesApi.create({ content, images: uploaded, visibility: 'org', source: 'circle' })
+      // 通知值圈/成长页刷新（circleDirty 独立标记，确保值圈页 onShow 一定重新拉取）
+      wx.setStorageSync('notesDirty', Date.now())
+      wx.setStorageSync('circleDirty', Date.now())
+      const cache = getApp().globalData.cache
+      if (cache) {
+        cache.invalidate(/^notes:/)
+        cache.invalidate('auth:getStats')
+      }
+      wx.hideLoading()
+      wx.showToast({ title: '已发布', icon: 'success' })
+      this.setData({ composerContent: '', composerImages: [], composerSubmitting: false })
+      this.loadCircle(true)
+    } catch (err) {
+      wx.hideLoading()
+      this.setData({ composerSubmitting: false })
+      wx.showToast({ title: (err && err.message) || '发布失败', icon: 'none' })
+    }
   },
 
   // ===== 卡片事件（由 note-card 组件 triggerEvent 透传）=====
@@ -226,6 +316,53 @@ Page({
           .catch(err => wx.showToast({ title: (err && err.message) || '删除失败', icon: 'none' }))
       }
     })
+  },
+
+  // ========== 笔记分享 ==========
+  // 「分享」按钮是 <button open-type="share">：点击先暂存当前笔记，再拉起「转发给朋友」面板。
+  // 朋友圈分享走右上角 ··· 菜单（onShareTimeline），已在 onLoad 通过 showShareMenu 开启。
+  onNoteShare(e) {
+    const { note } = e.detail || {}
+    if (!note || !note.id) return
+    this._shareNote = note
+  },
+
+  buildNoteShareData(note) {
+    const user = getCurrentUser() || {}
+    const name = note.nickname || user.nickname || '我'
+    const content = (note.content || '').replace(/\s+/g, ' ').trim()
+    const title = content
+      ? `${name} 的成长笔记：${content.slice(0, 30)}${content.length > 30 ? '…' : ''}`
+      : `${name} 在「我值一点」分享了一条成长笔记`
+    return {
+      title,
+      path: '/pkg-achv/circle/circle',
+      imageUrl: (note.images && note.images[0]) || ''
+    }
+  },
+
+  onShareAppMessage() {
+    const note = this._shareNote
+    if (note) return this.buildNoteShareData(note)
+    const user = getCurrentUser() || {}
+    return {
+      title: `${user.nickname || '我'} 的成长笔记 · 我值一点`,
+      path: '/pkg-achv/circle/circle'
+    }
+  },
+
+  onShareTimeline() {
+    const note = this._shareNote
+    const user = getCurrentUser() || {}
+    const content = (note && note.content || '').replace(/\s+/g, ' ').trim()
+    const title = content
+      ? `${user.nickname || '我'} 的成长笔记：${content.slice(0, 30)}${content.length > 30 ? '…' : ''}`
+      : '我值一点 · 成长笔记'
+    return {
+      title,
+      query: note ? `noteId=${note.id}` : '',
+      imageUrl: (note && note.images && note.images[0]) || ''
+    }
   },
 
   findIndex(id) {

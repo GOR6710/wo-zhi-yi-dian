@@ -1,8 +1,10 @@
 // pages/profile/profile.js - V0.0.3 养成游戏风格个人中心
 // V1.3 新增：手机号绑定入口 + 使用时长徽章 + 里程碑激励弹窗
-const { checkLogin, getCurrentUser, requireLogin, logout, updateRole,
+const { checkLogin, getCurrentUser, requireLogin, logout, updateRole, refreshUserInfo,
+  requestAdminRole,
   bindPhone, getAnniversaryInfo, isMilestoneAlreadyShown, markMilestoneShown } = require('../../utils/auth')
-const { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, notificationApi } = require('../../services/api')
+const { isPrivacyError, askPrivacy } = require('../../utils/privacy')
+const { authApi, taskApi, achievementApi, pointApi, expApi, catalogApi, notificationApi, dreamPlanApi } = require('../../services/api')
 
 // 团队贡献饼图配色（对齐 v12 原型）
 const DEPT_COLORS = {
@@ -69,6 +71,17 @@ function formatTenureShort(diff) {
   return `已使用 ${td} 天`
 }
 
+// 【V1.7】角色文案：管理员 / 管理者 / 员工；管理员申请审批中时追加角标
+// 注：企业管理员与创始人默认同时拥有管理员与员工身份，这里只展示"最高身份"
+function resolveRoleText(user) {
+  const u = user || {}
+  let base = '员工'
+  if (u.role === 'admin') base = '管理员'
+  else if (u.role === 'leader') base = '管理者'
+  if (base !== '管理员' && u.adminRequestStatus === 'pending') return base + ' · 管理员审批中'
+  return base
+}
+
 Page({
   data: {
     isGuest: true,
@@ -96,6 +109,10 @@ Page({
     catalogTotal: 0,
     catalogUnlocked: 0,
     catalogPercent: 0,
+    // 梦想规划图（顶部横幅用）
+    dreamPlanTotal: 14,
+    dreamPlanClaimed: 0,
+    dreamPlanDone: 0,
     // 消息与发布
     unreadCount: 0,      // 未读消息数
     myRejectedCount: 0,  // 我发布的被驳回任务数
@@ -125,7 +142,14 @@ Page({
     milestoneInfo: null,     // 原始 getAnniversaryInfo 返回的 milestone 对象（缓存备用）
     milestoneReached: false, // 是否有未展示的里程碑（onShow 时会检查并弹窗）
     nextMilestoneLabel: '',  // 下一个里程碑文字（Hero 卡或使用详情中展示）
-    nextMilestoneDaysLeft: 0 // 距下一个里程碑还有几天（可选展示）
+    nextMilestoneDaysLeft: 0, // 距下一个里程碑还有几天（可选展示）
+    // ============== 【V1.9 新增】个人名片 / 我的二维码 / 个性装扮 / 设置与隐私 ==============
+    activeModal: '',          // '' | 'myCard' | 'myQR' | 'cosplay' | 'settings'
+    myCard: null,             // 个人名片数据（getMyCard 返回）
+    myQR: { qrcodeUrl: '', cardNoText: '', nickname: '', role: '', avatarText: '', frameStyle: '' },
+    cosplayGroups: [],        // 个性装扮目录（listDecorations 返回）
+    cosplayCurrent: {},       // 当前生效装扮
+    cosplayApplying: false    // 装扮切换中（防重复点击）
   },
 
   /**
@@ -146,11 +170,11 @@ Page({
   onLoad() {
     const loggedIn = checkLogin()
     this.setData({ isGuest: !loggedIn })
-    // ====== 【V1.3 新增】手机号授权防抖标记（内存态，页面存在期间有效）======
-    //   区分「第一次 112 = 用户没同意隐私协议」
-    //      「第二次 112 = 已同意隐私协议，但 mp 后台手机号收集 scope 审核还没通过」
-    //   避免用户陷入「点授权 → 同意隐私 → 再点授权 → 还报 112」的死循环
-    this._privacyAgreedOnceForPhone = false
+    // ====== 【V1.3】手机号授权隐私补同意标记（内存态，页面存在期间有效）======
+    //   true = 本页已经为「绑定手机号」弹过一次隐私指引
+    //   用于区分「第一次隐私报错 = 用户还没同意」和「第二次仍报错 = 平台侧未就绪」
+    //   避免用户陷入「点授权 → 同意隐私 → 再点授权 → 还是报错」的死循环
+    this._privacyAskedForPhone = false
     if (loggedIn) this.refreshData(true)
   },
 
@@ -162,6 +186,19 @@ Page({
       const cache = getApp().globalData.cache
       const tasksDirty = wx.getStorageSync('tasksDirty')
       const notesDirty = wx.getStorageSync('notesDirty')
+      let forceRefresh = false
+
+      // 场景 A2：从每日签到页签到后回跳 → 签到会改变签到态/经验/统计/图鉴/勋章
+      if (wx.getStorageSync('signinDirty')) {
+        wx.removeStorageSync('signinDirty')
+        cache.invalidate('exp:getSignInCalendar')
+        cache.invalidate('exp:getExpInfo')
+        cache.invalidate('auth:getStats')
+        cache.invalidate('catalog:getProgress')
+        cache.invalidate('medals:listMedals')
+        forceRefresh = true
+      }
+
       if (tasksDirty) {
         // 场景 A：任务变更后回跳 → 只失效相关缓存
         wx.removeStorageSync('tasksDirty')
@@ -176,7 +213,7 @@ Page({
         cache.invalidate('auth:getStats')
       }
       // 常规刷新（内部会判断 stale，有缓存就复用）
-      this.refreshData(false)
+      this.refreshData(forceRefresh)
 
       // ===== 【V1.3 新增】切回我的页面，检测里程碑并弹激励弹窗 =====
       // 延迟 500ms 执行，避免和首屏刷新抢云函数资源（auth 云函数已经在冷启动了）
@@ -194,6 +231,9 @@ Page({
     const user = getCurrentUser()
     if (!user) return
 
+    // 加载梦想规划图本地数据（用于顶部横幅显示已领取数）
+    this.loadDreamPlanStats()
+
     const level = user.level || 1
     const currentExp = user.exp || 0
     const expNeeded = expNeededForLevel(level)
@@ -204,7 +244,7 @@ Page({
     // 直接从缓存拿，避免等云函数返回才展示绑定状态
     this.setData({
       user,
-      roleText: user.role === 'leader' ? '管理者' : '员工',
+      roleText: resolveRoleText(user),
       level,
       title,
       currentExp,
@@ -482,10 +522,43 @@ Page({
    *   图鉴解锁不是高频事件，TTL 设长一点没关系
    */
   async loadCatalogProgress() {
-    // 获取全局缓存实例
+    // ... (existing code)
+  },
+
+  /**
+   * 加载梦想规划图统计（用于顶部横幅）
+   * V1.3：数据源从本机 storage 切换为 dreamPlan 云函数（3 章 14 条，与规划图页面同源）
+   *   stats.lit      = 已点亮未达成
+   *   stats.completed = 已达成
+   */
+  async loadDreamPlanStats() {
+    if (!checkLogin()) {
+      this.setData({ dreamPlanTotal: 14, dreamPlanClaimed: 0, dreamPlanDone: 0 })
+      return
+    }
+    try {
+      const data = await dreamPlanApi.getPlan()
+      const stats = data.stats || {}
+      this.setData({
+        dreamPlanTotal: stats.total || 14,
+        dreamPlanClaimed: (stats.lit || 0) + (stats.completed || 0),
+        dreamPlanDone: stats.completed || 0
+      })
+    } catch (e) {
+      // 兜底：云函数未部署或报错时保持默认，不影响页面其它模块
+      console.warn('[profile] loadDreamPlanStats skip:', e && e.message)
+      this.setData({ dreamPlanTotal: 14, dreamPlanClaimed: 0, dreamPlanDone: 0 })
+    }
+  },
+
+  /**
+   * 加载图鉴进度（总数/已解锁数/百分比）
+   * 【性能优化】接入全局缓存 catalog:getProgress，TTL 2 分钟
+   *   图鉴解锁不是高频事件，TTL 设长一点没关系
+   */
+  async loadCatalogProgress() {
     const cache = getApp().globalData.cache
     try {
-      // cache.fetch：命中缓存直接返回
       const res = await cache.fetch('catalog:getProgress', function () { return catalogApi.getProgress() })
       if (res) {
         const total = res.total || 0
@@ -502,50 +575,15 @@ Page({
   },
 
   /**
-   * 签到按钮处理
-   * 【性能优化】签到成功后手动失效相关缓存，保证下次切 Tab 拿到最新数据
+   * 右上角绿色签到按钮：跳转到每日签到页（pkg-mine/signin）
+   * 【变更】不再在本页直接调 expApi.signIn() 静默自动签到，
+   * 改为进入完整签到页，让用户看到本周日历 / 连续奖励 / 历史记录后再主动签到。
+   * 已签到的用户也能进去看连续天数、奖励进度和历史记录。
+   * 签到成功后签到页会写 signinDirty 标记，本页 onShow 读到即失效缓存并刷新。
    */
-  async handleSignIn() {
-    if (this.data.signedToday || this.data.signingIn) return
-    // 获取全局缓存实例（签到成功后要失效相关缓存）
-    const cache = getApp().globalData.cache
-    this.setData({ signingIn: true })
-    try {
-      const res = await expApi.signIn()
-      wx.showToast({
-        title: res && res.leveledUp ? '签到成功！升级了！' : '签到成功 +10EXP',
-        icon: res && res.leveledUp ? 'none' : 'success'
-      })
-
-      // ===== 签到成功：失效相关缓存 =====
-      cache.invalidate('exp:getSignInCalendar')  // 失效签到日历（今日状态已变）
-      cache.invalidate('exp:getExpInfo')          // 失效经验等级（签到加经验）
-      cache.invalidate('auth:getStats')           // 失效统计（连续签到可能触发成就）
-      cache.invalidate('catalog:getProgress')     // 失效图鉴进度（可能解锁成就图鉴）
-      cache.invalidate('medals:listMedals')       // 失效勋章列表（可能解锁新勋章）
-
-      // 刷新数据：非 force 模式，但相关缓存已失效，会重新请求
-      await Promise.all([
-        this.loadExpInfo(),
-        this.loadSignInData()
-      ])
-
-      // 如果升级了，额外提示
-      if (res && res.leveledUp) {
-        setTimeout(() => {
-          wx.showToast({
-            title: `恭喜升到 Lv.${res.newLevel}！`,
-            icon: 'none',
-            duration: 2000
-          })
-        }, 1500)
-      }
-    } catch (err) {
-      console.error('[handleSignIn] error:', err)
-      wx.showToast({ title: '签到失败，请重试', icon: 'none' })
-    } finally {
-      this.setData({ signingIn: false })
-    }
+  handleSignIn() {
+    if (!requireLogin()) return
+    wx.navigateTo({ url: '/pkg-mine/signin/signin' })
   },
 
   // ========== 导航 ==========
@@ -622,6 +660,29 @@ Page({
     }
   },
 
+  goDreamPlan() {
+    if (requireLogin()) {
+      wx.navigateTo({ url: '/pkg-mine/dream-plan/dream-plan' })
+    }
+  },
+
+  goMyTeam() {
+    // 我的团队：跳转团队贡献详情（或提示开发中）
+    wx.showToast({ title: '团队详情开发中', icon: 'none' })
+  },
+
+  goMyData() {
+    // 我的数据：跳转热力图页查看个人数据
+    if (requireLogin()) {
+      wx.navigateTo({ url: '/pkg-mine/heatmap/heatmap' })
+    }
+  },
+
+  goMyCollection() {
+    // 我的收藏：跳转成就页
+    wx.switchTab({ url: '/pages/achievements/achievements' })
+  },
+
   goPVP() {
     if (requireLogin()) {
       wx.navigateTo({ url: '/pkg-pvp/pvp-home/pvp-home' })
@@ -644,19 +705,85 @@ Page({
     wx.switchTab({ url: '/pages/achievements/achievements' })
   },
 
-  switchRole() {
-    const newRole = this.data.user.role === 'leader' ? 'employee' : 'leader'
+  /**
+   * 【V1.7】切换角色 —— 员工 ⇄ 管理员
+   *
+   * 规则：
+   *   当前是管理员（admin）→ 可主动降权为普通员工，无需审批
+   *   当前是员工（employee/leader）→ 不允许直接改字段，必须提交管理员身份申请，
+   *     由企业创始人 / 管理员在通知里审批（后端 updateRole 也做了同样的拦截，双保险）
+   *   已有待审批申请 → 提示等待，避免重复提交
+   */
+  async switchRole() {
+    if (this.data.isGuest) return requireLogin()
+    const user = getCurrentUser() || this.data.user || {}
+    if (!user.orgId) {
+      wx.showToast({ title: '请先加入或创建企业', icon: 'none' })
+      return
+    }
+
+    // 已是管理员 → 降权为普通员工（管理员天然同时拥有员工身份，降权不影响个人数据）
+    if (user.role === 'admin') {
+      wx.showModal({
+        title: '切换为普通员工',
+        content: '确定放弃管理员身份，切换为普通员工吗？你仍可继续领取任务，但将失去成员与任务的管理权限。',
+        confirmText: '确定切换',
+        cancelText: '取消',
+        success: async (res) => {
+          if (!res.confirm) return
+          try {
+            await updateRole('employee')
+            wx.showToast({ title: '已切换为普通员工', icon: 'success' })
+            this.refreshData(true)
+          } catch (err) {
+            console.error('[switchRole] 降权失败:', err)
+            wx.showToast({ title: (err && err.message) || '切换失败', icon: 'none' })
+          }
+        }
+      })
+      return
+    }
+
+    // 已有待审批申请 → 提示等待
+    if (user.adminRequestStatus === 'pending') {
+      wx.showModal({
+        title: '申请审批中',
+        content: '你的管理员身份申请已提交，正在等待企业创始人 / 管理员审批，请耐心等待结果通知。',
+        confirmText: '我知道了',
+        showCancel: false
+      })
+      return
+    }
+
+    // 员工 → 提交管理员身份申请
     wx.showModal({
-      title: '切换角色',
-      content: `确定切换为${newRole === 'leader' ? '管理者' : '员工'}角色？`,
+      title: '申请管理员身份',
+      content: '申请成为「' + (user.orgName || '当前企业') + '」的管理员？提交后需要企业创始人 / 管理员审批，通过后你可管理企业成员与任务，同时保留员工身份。',
+      confirmText: '提交申请',
+      cancelText: '再想想',
       success: async (res) => {
         if (!res.confirm) return
+        wx.showLoading({ title: '提交中…', mask: true })
         try {
-          await updateRole(newRole)
-          wx.showToast({ title: '切换成功', icon: 'success' })
+          const r = await requestAdminRole()
+          wx.hideLoading()
+          if (r && r.autoApproved) {
+            wx.showToast({ title: '已授予管理员身份', icon: 'success' })
+          } else {
+            wx.showModal({
+              title: '申请已提交',
+              content: '已通知企业创始人 / 管理员，审批结果会通过消息通知你。',
+              confirmText: '好的',
+              showCancel: false
+            })
+          }
+          // 拉取最新用户信息（adminRequestStatus 变了要同步到本地）
+          await refreshUserInfo()
           this.refreshData(true)
         } catch (err) {
-          console.error('[switchRole] error:', err)
+          wx.hideLoading()
+          console.error('[switchRole] 申请失败:', err)
+          wx.showToast({ title: (err && err.message) || '提交失败，请重试', icon: 'none' })
         }
       }
     })
@@ -665,6 +792,63 @@ Page({
   editProfile() {
     if (this.data.isGuest) return requireLogin()
     wx.navigateTo({ url: '/pkg-mine/profile-edit/profile-edit' })
+  },
+
+  // ============================================================
+  // 【V1.4 新增】企业 / 部门 / 岗位切换
+  // 三个入口统一走同一个 org-switcher 组件：
+  //   ① 顶部 Hero 卡公司名  ② 我的团队卡片（公司行 / 部门行 / 头部按钮）  ③ 菜单「我的企业/团队」
+  // ============================================================
+
+  /**
+   * 获取 org-switcher 组件实例（首次调用后缓存到 this.orgSwitcher）
+   * @param {string} tab - 要打开的 Tab：'org' | 'dept'
+   */
+  _openSwitcher(tab) {
+    if (this.data.isGuest) return requireLogin()
+    const sw = this.orgSwitcher || this.selectComponent('#org-switcher')
+    if (!sw || typeof sw.open !== 'function') {
+      wx.showToast({ title: '面板未就绪，请重试', icon: 'none' })
+      return
+    }
+    this.orgSwitcher = sw
+    sw.open(tab)
+  },
+
+  /** 打开面板，默认落在「切换企业」Tab */
+  openOrgSwitcher() {
+    this._openSwitcher('org')
+  },
+
+  /** 打开面板，直接定位到「部门与岗位」Tab */
+  openDeptSwitcher() {
+    this._openSwitcher('dept')
+  },
+
+  /**
+   * 企业 / 部门 / 岗位变更回调（组件 triggerEvent('changed') 触发）
+   * 组件已把最新用户信息写回 globalData，本页只负责失效缓存 + 重新拉取数据
+   * @param {Object} e - e.detail = { type:'org'|'dept'|'position', ... }
+   */
+  onOrgChanged(e) {
+    const detail = (e && e.detail) || {}
+    const cache = getApp().globalData.cache
+    // 企业/部门一变，所有「同企业可见」的查询结果都变了 → 相关缓存全部失效
+    cache.invalidate('auth:getStats')
+    cache.invalidate('auth:getTeamRanking')
+    cache.invalidate('tasks:*')
+    cache.invalidate(/^notes:/)
+    cache.invalidate('catalog:getProgress')
+    // 通知其它 Tab（任务广场 / 成长 / 成就）下次 onShow 时重新拉取
+    wx.setStorageSync('tasksDirty', true)
+    wx.setStorageSync('notesDirty', true)
+
+    // 立刻把最新用户（含新 orgName / dept / position）刷到页面
+    const user = getCurrentUser() || {}
+    this.setData({ user, roleText: resolveRoleText(user) })
+    // force=true 强制刷新统计与团队排行榜
+    this.refreshData(true)
+    console.log('[profile] 组织信息已变更:', detail.type || 'unknown')
   },
 
   // ============================================================
@@ -790,53 +974,44 @@ Page({
     const detail = (e && e.detail) || {}
     // errMsg 原始字符串：'getPhoneNumber:ok' 成功；'getPhoneNumber:fail ...' 各种失败
     const errMsg = detail.errMsg || ''
-    // errno 112 = 「api scope is not declared in the privacy agreement」
-    // 表示：还没在 privacy-popup 中点过「同意《用户隐私保护指引》
-    const isPrivacyError = detail.errno === 112
-      || errMsg.indexOf('scope is not declared') !== -1
-      || errMsg.indexOf('privacy') !== -1
+    // errno 112 = 隐私协议未声明/未同意；errno 104 = 未同意或同意按钮 buttonId 不匹配
+    const privacyErr = isPrivacyError(detail)
     // 用户主动点系统授权弹窗的「不允许」= deny/cancel
-    const isUserCancel = !isPrivacyError && (
+    const isUserCancel = !privacyErr && (
       errMsg.indexOf('deny') !== -1
       || errMsg.indexOf('cancel') !== -1
       || (errMsg.indexOf('fail') !== -1 && errMsg.indexOf('ok') === -1)
     )
 
-    // 【关键修复】errno 112：区分「第一次未同意隐私」和「已同意隐私但 mp 后台审核未通过」
-    // open-type="getPhoneNumber" 112 失败不会自动触发 wx.onNeedPrivacyAuthorize 回调，
-    // 必须手动处理两种不同场景，避免用户陷入「点授权 → 同意隐私 → 再点授权 → 还报 112」的死循环
-    if (isPrivacyError) {
-      // ===== 场景 A：第一次 112（用户还没在 privacy-popup 点过同意）=====
-      //   正常流程：弹隐私协议让用户先同意，同意后置 true，Toast 提示再点一次授权
-      if (!this._privacyAgreedOnceForPhone) {
-        const popup = this.privacyPopup || this.selectComponent('#privacy-popup')
-        if (popup && typeof popup.show === 'function') {
-          popup.show(() => {
-            // 用户点了「同意」隐私协议：
-            //   1. 打内存标记「已同意过一次」，下次再点还报 112 时走场景 B
-            this._privacyAgreedOnceForPhone = true
-            //   2. Toast 友好提示：必须再次点击授权按钮（微信要求必须真实用户手势）
-            wx.showToast({
-              title: '已同意隐私协议，请再次点击授权按钮',
-              icon: 'none',
-              duration: 2600
-            })
-          })
-        } else {
-          // 兜底：没取到 popup 实例就弹 Modal
-          wx.showModal({
-            title: '请先同意隐私协议',
-            content: '授权手机号需要先同意《用户隐私保护指引》，请点击下方弹窗的「同意」后再重试',
-            showCancel: false,
-            confirmText: '我知道了'
+    // 【隐私类错误】先让用户补一次同意；仍失败则给出明确说明，绝不把用户卡住
+    if (privacyErr) {
+      // ===== 场景 A：本页还没为手机号弹过隐私指引 → 弹一次，让用户补同意 =====
+      //   ⚠️ 判断：本次 getPhoneNumber 触发时 app.js 的 wx.onNeedPrivacyAuthorize
+      //      可能已把隐私弹窗拉起并持有微信的 resolve。若弹窗已在显示，
+      //      就不要再调 askPrivacy 覆盖 _resolve，避免「双重弹窗 / resolve 互覆盖 → 104 / 卡死」。
+      if (!this._privacyAskedForPhone) {
+        this._privacyAskedForPhone = true
+        const popupVisible = !!(this.privacyPopup && this.privacyPopup.data && this.privacyPopup.data.visible)
+        if (!popupVisible) {
+          let agreed = false
+          try {
+            agreed = await askPrivacy(this)
+          } catch (err) {
+            agreed = false
+          }
+          wx.showToast({
+            title: agreed ? '已同意隐私协议，请再次点击绑定' : '需先同意隐私协议才能绑定手机号',
+            icon: 'none',
+            duration: 2600
           })
         }
+        // 弹窗已显示（本页拉的或 app.js 拉的），交给弹窗处理，这里直接 return
         return
       }
 
-      // ===== 场景 B：二次 112（用户已经同意过隐私，但仍返回 112 = mp 后台手机号项审核中）=====
-      //   profile 场景下用户没有"跳过 onboarding"的需求，
-      //   弹 Modal 清晰说明原因 + 建议「等审核通过后（1–3 小时）再来尝试」
+      // ===== 场景 B：已经补同意过仍报错（平台侧未就绪）=====
+      //   profile 场景下用户没有"跳过引导"的需求，
+      //   弹 Modal 清晰说明原因 + 建议稍后重试，不留死胡同
       wx.showModal({
         // 标题：温和不焦虑
         title: '授权通道准备中',
@@ -919,6 +1094,224 @@ Page({
         url: `/pages/achievements/achievements?userId=${user.id}`
       })
     }
+  },
+
+  // ============================================================
+  // 【V1.9 新增】个人名片 / 我的二维码 / 个性装扮 / 设置与隐私 弹窗
+  // ============================================================
+
+  // 装扮主题 → 卡片渐变（与后端 DECORATION_CATALOG.preview 对齐）
+  _themeGradient(themeKey) {
+    const MAP = {
+      default: 'linear-gradient(135deg,#5b6cff,#8a5bff)',
+      violet: 'linear-gradient(135deg,#7c3aed,#4c1d95)',
+      sunset: 'linear-gradient(135deg,#fb923c,#ea580c)',
+      forest: 'linear-gradient(135deg,#10b981,#047857)',
+      midnight: 'linear-gradient(135deg,#1f2937,#b45309)'
+    }
+    return MAP[themeKey] || MAP.default
+  },
+
+  // 头像框 → 头像 ring 样式（紫框/金框等）
+  _frameStyle(frameKey) {
+    const MAP = {
+      none: '',
+      starlight: 'box-shadow:0 0 0 4rpx #fcd34d, 0 0 16rpx rgba(252,211,77,.6);',
+      glory: 'box-shadow:0 0 0 4rpx #f59e0b, 0 0 16rpx rgba(245,158,11,.6);',
+      legend: 'box-shadow:0 0 0 4rpx #ef4444, 0 0 18rpx rgba(239,68,68,.6);'
+    }
+    return MAP[frameKey] || ''
+  },
+
+  /** 打开「个人名片」弹窗：拉取名片数据 */
+  async openMyCard() {
+    if (this.data.isGuest) return requireLogin()
+    this.setData({ activeModal: 'myCard', myCard: null })
+    try {
+      const res = await authApi.getMyCard()
+      if (!res || res.code !== 0) throw new Error((res && res.message) || '加载失败')
+      const d = res.data || {}
+      const myCard = Object.assign({}, d, {
+        avatarText: (d.nickname || '我').slice(0, 1),
+        themeGradient: this._themeGradient((d.decoration && d.decoration.theme) || 'default'),
+        frameStyle: this._frameStyle((d.decoration && d.decoration.frame) || 'none')
+      })
+      this.setData({ myCard })
+    } catch (err) {
+      console.warn('[openMyCard]', err)
+      wx.showToast({ title: (err && err.message) || '名片加载失败', icon: 'none' })
+      this.setData({ activeModal: '' })
+    }
+  },
+
+  /** 打开「我的二维码」弹窗：生成/复用小程序码并换取临时访问地址 */
+  async openMyQRCode() {
+    if (this.data.isGuest) return requireLogin()
+    this.setData({ activeModal: 'myQR', myQR: Object.assign({}, this.data.myQR, { qrcodeUrl: '' }) })
+    try {
+      const res = await authApi.getMyQRCode()
+      if (!res || res.code !== 0) throw new Error((res && res.message) || '生成失败')
+      const { qrcodeFileId, cardNoText } = res.data || {}
+      const user = getCurrentUser() || {}
+      // cloud:// 文件 ID → 临时 https 地址（小程序 image 组件可直接显示）
+      const url = await this._fileIdToUrl(qrcodeFileId)
+      this.setData({
+        myQR: {
+          qrcodeUrl: url,
+          cardNoText: cardNoText || '',
+          nickname: user.nickname || '我',
+          role: `${user.position || user.title || '职业者'} · ${user.orgName || ''}`,
+          avatarText: (user.nickname || '我').slice(0, 1),
+          frameStyle: this._frameStyle((user.decoration && user.decoration.frame) || 'none')
+        }
+      })
+    } catch (err) {
+      console.warn('[openMyQRCode]', err)
+      wx.showToast({ title: (err && err.message) || '二维码生成失败', icon: 'none' })
+      this.setData({ activeModal: '' })
+    }
+  },
+
+  /** 打开「个性装扮」弹窗：拉取装扮目录 + 当前生效装扮 */
+  async openCosplay() {
+    if (this.data.isGuest) return requireLogin()
+    this.setData({ activeModal: 'cosplay', cosplayGroups: [], cosplayCurrent: {} })
+    try {
+      const res = await authApi.listDecorations()
+      if (!res || res.code !== 0) throw new Error((res && res.message) || '加载失败')
+      const data = res.data || {}
+      this.setData({
+        cosplayGroups: data.groups || [],
+        cosplayCurrent: data.current || {}
+      })
+    } catch (err) {
+      console.warn('[openCosplay]', err)
+      wx.showToast({ title: (err && err.message) || '装扮加载失败', icon: 'none' })
+      this.setData({ activeModal: '' })
+    }
+  },
+
+  /** 打开「设置与隐私」弹窗（纯前端快捷入口，无需请求） */
+  openSettings() {
+    if (this.data.isGuest) return requireLogin()
+    this.setData({ activeModal: 'settings' })
+  },
+
+  /** 关闭任意弹窗 */
+  closeModal() {
+    this.setData({ activeModal: '' })
+  },
+
+  /** 切换装扮：调用后端二次校验解锁条件，成功后刷新目录 */
+  async applyCosmetic(e) {
+    if (this.data.cosplayApplying) return
+    const { type, key } = e.currentTarget.dataset
+    const cur = this.data.cosplayCurrent || {}
+    // 已是当前项 → 取消（恢复到默认 none）
+    const isCancel = cur[type] === key
+    this.setData({ cosplayApplying: true })
+    try {
+      const res = await authApi.applyDecoration({ type, key: isCancel ? 'none' : key })
+      if (!res || res.code !== 0) throw new Error((res && res.message) || '操作失败')
+      wx.showToast({ title: res.message || '已更新', icon: 'success' })
+      // 重新拉取目录，刷新 active 高亮 + 当前名片主题
+      const listRes = await authApi.listDecorations()
+      if (listRes && listRes.code === 0) {
+        this.setData({
+          cosplayGroups: listRes.data.groups || [],
+          cosplayCurrent: listRes.data.current || {}
+        })
+      }
+      // 装扮影响个人名片主题/头像框 → 若名片弹窗开着也同步刷新
+      if (this.data.activeModal === 'myCard') {
+        const card = this.data.myCard || {}
+        const cur2 = (listRes && listRes.data && listRes.data.current) || this.data.cosplayCurrent
+        this.setData({
+          'myCard.themeGradient': this._themeGradient(cur2.theme || 'default'),
+          'myCard.frameStyle': this._frameStyle(cur2.frame || 'none')
+        })
+      }
+      // 同步到全局用户信息（hero 卡头像框/主题后续可复用）
+      const u = getCurrentUser() || {}
+      u.decoration = (listRes && listRes.data && listRes.data.current) || u.decoration
+      if (getApp().globalData) getApp().globalData.userInfo = u
+    } catch (err) {
+      console.warn('[applyCosmetic]', err)
+      wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
+    } finally {
+      this.setData({ cosplayApplying: false })
+    }
+  },
+
+  /** cloud:// fileID → 临时 https 地址 */
+  _fileIdToUrl(fileID) {
+    return new Promise((resolve) => {
+      if (!fileID) return resolve('')
+      wx.cloud.getTempFileURL({
+        fileList: [fileID],
+        success: (r) => {
+          const item = (r.fileList || [])[0]
+          resolve(item && item.tempFileURL ? item.tempFileURL : '')
+        },
+        fail: () => resolve('')
+      })
+    })
+  },
+
+  /** 复制会员号（我的二维码弹窗） */
+  copyMyQRLink() {
+    const text = this.data.myQR.cardNoText || ''
+    if (!text) return
+    wx.setClipboardData({ data: text, success: () => wx.showToast({ title: '会员号已复制', icon: 'none' }) })
+  },
+
+  /** 刷新我的二维码（强制重新生成小程序码） */
+  async refreshMyQR() {
+    if (this.data.isGuest) return
+    wx.showLoading({ title: '刷新中…', mask: true })
+    try {
+      // 清除旧缓存：直接再调一次 getMyQRCode（后端有 fileID 缓存会复用，这里让用户手动刷新不强删）
+      const res = await authApi.getMyQRCode()
+      wx.hideLoading()
+      if (!res || res.code !== 0) throw new Error((res && res.message) || '刷新失败')
+      const { qrcodeFileId } = res.data || {}
+      const url = await this._fileIdToUrl(qrcodeFileId)
+      this.setData({ 'myQR.qrcodeUrl': url })
+      wx.showToast({ title: '已刷新', icon: 'success' })
+    } catch (err) {
+      wx.hideLoading()
+      wx.showToast({ title: (err && err.message) || '刷新失败', icon: 'none' })
+    }
+  },
+
+  /** 保存我的二维码图片到相册 */
+  saveMyQRImage() {
+    const url = this.data.myQR.qrcodeUrl
+    if (!url) return
+    wx.saveImageToPhotosAlbum({
+      filePath: url,
+      success: () => wx.showToast({ title: '已保存到相册', icon: 'success' }),
+      fail: () => wx.showToast({ title: '保存失败，请检查相册权限', icon: 'none' })
+    })
+  },
+
+  /** 分享我的名片（转发给微信好友） */
+  onShareMyCard() {
+    wx.showToast({ title: '点击右上角「•••」可转发名片', icon: 'none' })
+  },
+
+  /** 保存名片到通讯录（演示：复制关键信息） */
+  onSaveMyCard() {
+    const c = this.data.myCard || {}
+    const text = `【我值一点名片】${c.nickname || ''}｜${c.role || ''}｜${c.orgName || ''}｜会员号 ${c.cardNoText || ''}`
+    wx.setClipboardData({ data: text, success: () => wx.showToast({ title: '名片信息已复制', icon: 'none' }) })
+  },
+
+  /** 设置弹窗内「绑定手机号」入口（未绑定时显示） */
+  onBindPhoneFromSettings() {
+    // 手机号绑定走微信 getPhoneNumber 授权，需在「我的」页的授权按钮触发
+    this.closeModal()
+    wx.showToast({ title: '请返回「我的」页点击「绑定手机号」', icon: 'none', duration: 2200 })
   },
 
 })

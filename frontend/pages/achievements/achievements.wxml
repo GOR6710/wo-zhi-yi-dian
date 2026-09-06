@@ -2,12 +2,39 @@
 <view class="page-content night-page">
   <view class="night-glow"></view>
 
-  <!-- 游客引导 -->
-  <view class="guest-login-card guest-login-card--night" wx:if="{{isGuest}}">
-    <view class="guest-login-icon">🏆</view>
-    <view class="guest-login-title">我的成就</view>
-    <view class="guest-login-desc">登录后查看获得的成就、积分和排名</view>
-    <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录查看成就</button>
+  <!-- 游客骨架(B模式:功能化占位 + 遮罩引导登录) -->
+  <view class="guest-skeleton guest-skeleton--night" wx:if="{{isGuest}}">
+    <view class="guest-skel-header">
+      <view class="guest-skel-icon">🏆</view>
+      <view class="guest-skel-title">我的成就</view>
+      <view class="guest-skel-subtitle">成就树 · 勋章墙 · 积分排名</view>
+    </view>
+    <view class="guest-skel-body">
+      <!-- 成就树主视觉占位:中心圆 + 周围节点 -->
+      <view class="skel-tree">
+        <view class="skel-tree-node skel-tree-node-1"></view>
+        <view class="skel-tree-node skel-tree-node-2"></view>
+        <view class="skel-tree-center"></view>
+        <view class="skel-tree-node skel-tree-node-3"></view>
+        <view class="skel-tree-node skel-tree-node-4"></view>
+      </view>
+      <!-- 勋章墙占位 -->
+      <view class="skel-medals">
+        <view class="skel-medal-circle"></view>
+        <view class="skel-medal-circle"></view>
+        <view class="skel-medal-circle"></view>
+        <view class="skel-medal-circle"></view>
+      </view>
+      <!-- 积分卡片占位 -->
+      <view class="skel-card skel-card-pill"></view>
+    </view>
+    <!-- 半透明遮罩 + 登录引导(覆盖下半部分,顶部成就树仍可见) -->
+    <view class="guest-skel-mask" catchtap="goLogin">
+      <view class="guest-skel-cta">
+        <view class="guest-skel-cta-text">登录后查看你的成就</view>
+        <button class="guest-skel-cta-btn" catchtap="goLogin" hover-stop-propagation>立即登录</button>
+      </view>
+    </view>
   </view>
 
   <!-- 已登录内容 -->
@@ -132,22 +159,75 @@
       id="treeSection"
     >
       <view class="tree-hero">
-        <view class="tree-hero-title">我的成就树</view>
+        <view class="tree-hero-title-row">
+          <view class="tree-hero-title">我的成就树</view>
+          <!-- 小值IP融合：hero标题旁加一个夜间玻璃质感的"小值守护中"标签，
+               配色使用小值主紫#7A57FF + 腮红#FFB6D5渐变，呼应canvas里的守护灵设定。 -->
+          <view class="xiaozhi-guardian-chip">
+            <text class="xiaozhi-guardian-chip-star">✦</text>
+            <text class="xiaozhi-guardian-chip-text">小值守护中</text>
+          </view>
+        </view>
         <view class="tree-stage-row">
           <view class="tree-stage-badge tree-stage-badge--{{skinKey}}">{{skinName}}</view>
           <text class="tree-stage-info">Lv.{{level}} · {{skinUnlimited ? '果实不限量' : '可挂 ' + slotCap + ' 颗果实'}}</text>
         </view>
         <view class="tree-hero-sub">
-          {{pinnedFruits.length === 0 ? '长按下方勋章，拖到树上点亮果实' : '点击果实可取下 · 长按勋章可继续挂树'}}
+          <!-- 小值IP融合：操作提示改成小值友好口吻（浮窗组件的语气"嗨，我是小值！"）。
+               空果实态=鼓励挂勋章，有果实时=告诉你怎么继续玩；前缀加 🟣 作为品牌视觉锚点。 -->
+          <text wx:if="{{pinnedFruits.length === 0}}">🟣 小值说：长按下方勋章，拖到树上帮我点亮星愿果吧～</text>
+          <text wx:else>🟣 小值提示：点击果实可取下 · 长按勋章可以继续挂到树上哦</text>
         </view>
-        <view class="tree-stage-next" wx:if="{{nextStageText}}">{{nextStageText}}</view>
+        <view class="tree-stage-next" wx:if="{{nextStageText}}">
+          <!-- 小值口吻：把下阶段提示也加小值陪伴前缀 -->
+          🟣 小值：{{nextStageText}}
+        </view>
       </view>
 
       <view class="tree-canvas-wrap">
-        <canvas type="2d" id="treeCanvas" class="tree-canvas" style="height: {{canvasH}}rpx" bindtap="onTreeTap"></canvas>
-        <!-- cover-view 遮挡 canvas 底部溢出（canvas 是原生组件，父容器 overflow:hidden 无效）
-             颜色与 tree-section 卡片背景一致，视觉上把树的底部"收住"，避免戳进 tabBar -->
-        <cover-view class="tree-canvas-mask"></cover-view>
+        <!-- 统一树表面容器：静态图与实时 canvas 共用同一个外层，
+             这样滚动定位、拖拽命中和收起卸载都会指向同一块区域。 -->
+        <view
+          class="tree-canvas-surface {{treeInteractive ? 'tree-canvas-surface--interactive' : 'tree-canvas-surface--snapshot'}}"
+        >
+          <!-- 默认态：展示静态快照图片。
+               静态图跟随 WebView 一起滚动，不会出现原生 canvas 的层级滞后问题。 -->
+          <block wx:if="{{!treeInteractive}}">
+            <image
+              wx:if="{{treeSnapshotPath}}"
+              class="tree-snapshot"
+              src="{{treeSnapshotPath}}"
+              mode="aspectFill"
+              style="height: {{canvasH}}rpx;"
+              bindtap="onTreeSnapshotTap"
+            ></image>
+            <!-- 首次进入页面时，快照可能还没生成完成；这里给一个和树卡同风格的占位底板。 -->
+            <view wx:else class="tree-snapshot tree-snapshot--loading" style="height: {{canvasH}}rpx;" bindtap="onTreeSnapshotTap">
+              <view class="tree-snapshot-loading-glow"></view>
+              <view class="tree-snapshot-loading-text">成就树准备中...</view>
+            </view>
+            <!-- 静态态右下角给一个轻提示，告诉用户点击后可进入互动模式。 -->
+            <view class="tree-snapshot-hint" bindtap="onTreeSnapshotTap">
+              <!-- 小值IP融合：静态提示改成小值友好口吻，前缀加星号标签；
+                   语气与浮窗组件"嗨，我是小值！"一致。 -->
+              <text class="tree-snapshot-hint-main">✦ 小值说：点一下树冠，和我互动挂勋章</text>
+              <text class="tree-snapshot-hint-sub">拖勋章时会自动进入动效模式</text>
+            </view>
+          </block>
+
+          <!-- 互动态：只有用户明确操作树时，才挂载原生 canvas。 -->
+          <block wx:if="{{treeInteractive}}">
+            <canvas
+              type="2d"
+              id="treeCanvas"
+              class="tree-canvas"
+              style="height: {{canvasH}}rpx"
+              bindtap="onTreeTap"
+            ></canvas>
+            <!-- cover-view 只在互动 canvas 存在时启用，用来收住原生层底部发光与标签溢出。 -->
+            <cover-view class="tree-canvas-mask"></cover-view>
+          </block>
+        </view>
       </view>
 
       <!-- 皮肤预览工具条（点上方阶段轨道节点进入；示例果实填满槽位，不影响真实数据） -->
@@ -209,7 +289,7 @@
           data-item="{{item}}"
           bindtap="onMedalTap"
           bindlongpress="onMedalDragStart"
-          catchtouchmove="onMedalDragMove"
+          bindtouchmove="onMedalDragMove"
           bindtouchend="onMedalDragEnd"
         >
           <view class="badge-medal badge-medal--{{item.gradient || 'gray'}} {{item.unlocked ? '' : 'badge-medal--locked'}}">

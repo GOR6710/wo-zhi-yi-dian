@@ -98,14 +98,14 @@
 .progress-bar {
   flex: 1;
   height: 12rpx;
-  background: #D9D2EA;
+  background: #E5E5EA;
   border-radius: 6rpx;
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #6D4AFF, #6D4AFF);
+  background: linear-gradient(90deg, #7c3aed, #7c3aed);
   border-radius: 6rpx;
   transition: width 0.3s;
 }

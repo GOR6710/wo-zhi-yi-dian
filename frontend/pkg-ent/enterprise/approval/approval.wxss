@@ -35,9 +35,9 @@
   flex-shrink: 0;
 }
 
-.approval-avatar.orange { background: linear-gradient(135deg, #FB923C, #F97316); }
+.approval-avatar.orange { background: linear-gradient(135deg, #ff8c5a, #ff6b35); }
 .approval-avatar.green { background: linear-gradient(135deg, #12B76A, #12B76A); }
-.approval-avatar.purple { background: linear-gradient(135deg, #7A57FF, #6D4AFF); }
+.approval-avatar.purple { background: linear-gradient(135deg, #7c3aed, #7c3aed); }
 
 .approval-heading {
   flex: 1;
@@ -72,9 +72,9 @@
 
 .tag-sales { background: rgba(251, 146, 60, 0.12); color: #ea580c; }
 .tag-life { background: rgba(16, 185, 129, 0.12); color: #12B76A; }
-.tag-study { background: rgba(168, 85, 247, 0.12); color: #6D4AFF; }
-.tag-learn { background: rgba(168, 85, 247, 0.12); color: #6D4AFF; }
-.tag-flash { background: rgba(249, 115, 22, 0.12); color: #6D4AFF; }
+.tag-study { background: rgba(168, 85, 247, 0.12); color: #7c3aed; }
+.tag-learn { background: rgba(168, 85, 247, 0.12); color: #7c3aed; }
+.tag-flash { background: rgba(249, 115, 22, 0.12); color: #7c3aed; }
 .tag-basic { background: rgba(107, 114, 128, 0.12); color: #6b7280; }
 .tag-biz { background: rgba(59, 130, 246, 0.12); color: #3b82f6; }
 .tag-project { background: rgba(14, 165, 233, 0.12); color: #0ea5e9; }
@@ -92,7 +92,7 @@
   margin-top: 12rpx;
   padding: 16rpx 20rpx;
   background: #f9fafb;
-  border-left: 6rpx solid #6D4AFF;
+  border-left: 6rpx solid #7c3aed;
   border-radius: 0 12rpx 12rpx 0;
 }
 
@@ -159,7 +159,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 28rpx 30rpx 20rpx;
-  border-bottom: 1rpx solid #D9D2EA;
+  border-bottom: 1rpx solid #E5E5EA;
   flex-shrink: 0;
 }
 
@@ -240,12 +240,12 @@
 }
 
 .detail-meta-value--reward {
-  color: #6D4AFF;
+  color: #7c3aed;
 }
 
 .detail-bonus {
   font-size: 22rpx;
-  color: #6D4AFF;
+  color: #7c3aed;
   font-weight: 500;
 }
 
@@ -274,7 +274,7 @@
   align-items: center;
   gap: 16rpx;
   padding: 14rpx 0;
-  border-bottom: 1rpx dashed #D9D2EA;
+  border-bottom: 1rpx dashed #E5E5EA;
 }
 
 .milestone-item:last-child {
@@ -285,7 +285,7 @@
   width: 44rpx;
   height: 44rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6D4AFF, #7A57FF);
+  background: linear-gradient(135deg, #7c3aed, #7c3aed);
   color: #fff;
   font-size: 24rpx;
   font-weight: 700;
@@ -306,6 +306,6 @@
   display: flex;
   gap: 16rpx;
   padding: 20rpx 30rpx calc(20rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid #D9D2EA;
+  border-top: 1rpx solid #E5E5EA;
   flex-shrink: 0;
 }

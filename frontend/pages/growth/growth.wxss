@@ -5,7 +5,7 @@ page {
 }
 
 .page-content {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 200rpx);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 220rpx);
   min-height: 100vh;
   overflow-y: auto;
   position: relative;
@@ -60,7 +60,7 @@ page {
 
 /* ========== 折叠 Header ========== */
 .growth-header {
-  background: linear-gradient(135deg, #3A218F, #6D4AFF);
+  background: linear-gradient(135deg, #3A218F, #7c3aed);
   color: #fff;
   padding: 28rpx 32rpx;
   display: flex;
@@ -80,7 +80,7 @@ page {
 .growth-icon {
   width: 80rpx;
   height: 80rpx;
-  background: linear-gradient(135deg, #6D4AFF, #a855f7);
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -439,7 +439,7 @@ page {
 
 .week-bar-fill {
   width: 100%;
-  background: linear-gradient(180deg, #a78bfa, #6D4AFF);
+  background: linear-gradient(180deg, #a78bfa, #7c3aed);
   border-radius: 12rpx 12rpx 0 0;
   min-height: 8rpx;
   transition: height 0.4s ease;
@@ -516,12 +516,12 @@ page {
 .learn-reward-num {
   font-size: 34rpx;
   font-weight: 800;
-  color: #7A57FF;
+  color: #7c3aed;
 }
 
 .learn-reward-label {
   font-size: 20rpx;
-  color: #7A57FF;
+  color: #7c3aed;
   margin-top: 2rpx;
 }
 
@@ -647,7 +647,7 @@ page {
 }
 
 .mytask-btn--primary {
-  background: linear-gradient(135deg, #F97316, #FB923C);
+  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
   color: #fff;
 }
 
@@ -681,7 +681,7 @@ page {
 .light-section {
   background: #fff;
   border-radius: 32rpx 32rpx 0 0;
-  padding-bottom: calc(env(safe-area-inset-bottom) + 80rpx);
+  padding-bottom: 24rpx;
 }
 
 .light-header {
@@ -696,7 +696,7 @@ page {
 
 .light-header-link {
   font-size: 27rpx;
-  color: #6D4AFF;
+  color: #7c3aed;
   font-weight: 400;
 }
 
@@ -712,7 +712,7 @@ page {
   margin: 24rpx 32rpx 0;
   padding: 28rpx;
   background: #f9fafb;
-  border: 1rpx solid #D9D2EA;
+  border: 1rpx solid #E5E5EA;
   border-radius: 28rpx;
   display: flex;
   align-items: center;
@@ -763,9 +763,9 @@ page {
   padding: 20rpx;
   text-align: center;
   font-size: 27rpx;
-  color: #6D4AFF;
+  color: #7c3aed;
   background: #f9fafb;
-  border: 1rpx solid #D9D2EA;
+  border: 1rpx solid #E5E5EA;
   border-radius: 28rpx;
 }
 
@@ -915,21 +915,29 @@ page {
   font-size: 33rpx;
 }
 
-/* ========== 值分构成 / 常见问题 入口栏 ========== */
+/* ========== 值分构成 / 常见问题 入口栏（贴底浮层,紫色背景,紧贴 TabBar 上方） ========== */
 .zhi-fen-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  /* 底部等于原生 TabBar 高度 ~96rpx + 安全区 */
+  bottom: calc(env(safe-area-inset-bottom) + 96rpx);
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: space-around;
-  margin: 0 32rpx;
-  padding: 20rpx 0 40rpx;
-  border-top: 1rpx solid #ede9fe;
+  padding: 24rpx 0 28rpx;
+  background: #3b0764;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 -4rpx 18rpx rgba(0, 0, 0, 0.18);
 }
 
 .zhi-fen-item {
   flex: 1;
   text-align: center;
-  font-size: 27rpx;
-  color: #7c3aed;
+  font-size: 29rpx;
+  color: #fff;
+  font-weight: 500;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -937,13 +945,14 @@ page {
 }
 
 .zhi-fen-arrow {
-  font-size: 29rpx;
+  font-size: 31rpx;
+  color: #B095FF;
 }
 
 .zhi-fen-divider {
   width: 1rpx;
-  height: 24rpx;
-  background: #d6bcfa;
+  height: 28rpx;
+  background: rgba(255, 255, 255, 0.22);
 }
 
 /* ========== 值分构成说明弹窗 ========== */
@@ -1009,7 +1018,7 @@ page {
   background: #fff7ed;
   padding: 20rpx 24rpx;
   border-radius: 20rpx;
-  border-left: 6rpx solid #fb923c;
+  border-left: 6rpx solid #ff8c5a;
   margin-bottom: 28rpx;
   line-height: 1.65;
 }
@@ -1039,7 +1048,7 @@ page {
   font-size: 34rpx;
 }
 
-.zf-icon--orange { background: linear-gradient(135deg, #fb923c, #f97316); }
+.zf-icon--orange { background: linear-gradient(135deg, #ff8c5a, #ff6b35); }
 .zf-icon--blue { background: linear-gradient(135deg, #60a5fa, #3b82f6); }
 .zf-icon--purple { background: linear-gradient(135deg, #a78bfa, #8b5cf6); }
 .zf-icon--green { background: linear-gradient(135deg, #34d399, #10b981); }

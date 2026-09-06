@@ -123,6 +123,65 @@
   flex-shrink: 0;
 }
 
+/* 队长机制（MVP）：指定队长选择器 */
+.captain-search-row {
+  display: flex;
+  align-items: center;
+}
+.captain-search-row .input-field {
+  flex: 1;
+  margin-right: 16rpx;
+}
+.btn-search {
+  flex-shrink: 0;
+  font-size: 24rpx;
+  padding: 0 28rpx;
+  height: 64rpx;
+  line-height: 64rpx;
+  background: var(--color-primary, #4a6cf7);
+  color: #fff;
+  border-radius: 12rpx;
+}
+.captain-candidates {
+  margin-top: 16rpx;
+  border: 1rpx solid var(--border-color, #eee);
+  border-radius: 12rpx;
+  overflow: hidden;
+}
+.captain-candidate {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 20rpx;
+  border-bottom: 1rpx solid var(--border-color, #eee);
+}
+.captain-candidate:last-child {
+  border-bottom: none;
+}
+.captain-candidate-name {
+  flex: 1;
+  margin-left: 16rpx;
+  font-size: 26rpx;
+  color: var(--color-text);
+}
+.captain-candidate-pick {
+  font-size: 24rpx;
+  color: var(--color-primary, #4a6cf7);
+}
+.captain-selected {
+  display: flex;
+  align-items: center;
+}
+.captain-selected-name {
+  flex: 1;
+  margin-left: 16rpx;
+  font-size: 28rpx;
+  color: var(--color-text);
+}
+.captain-clear {
+  font-size: 24rpx;
+  color: #e54d42;
+}
+
 /* V0.1.0 员工审批提示 */
 .approval-tip {
   background: linear-gradient(135deg, #e8f1ff, #dbeafe);
@@ -225,7 +284,7 @@
 }
 
 .category-active {
-  background: linear-gradient(135deg, #7A57FF, #6D4AFF);
+  background: linear-gradient(135deg, #7c3aed, #7c3aed);
   border-color: transparent;
   color: var(--color-white);
 }
@@ -392,7 +451,7 @@
 }
 
 .difficulty-active {
-  background: linear-gradient(135deg, #7A57FF, #6D4AFF);
+  background: linear-gradient(135deg, #7c3aed, #7c3aed);
   border-color: transparent;
 }
 
@@ -487,8 +546,8 @@
 }
 
 .bounty-star--active {
-  background: linear-gradient(135deg, #7A57FF, #6D4AFF);
-  border-color: #6D4AFF;
+  background: linear-gradient(135deg, #7c3aed, #7c3aed);
+  border-color: #7c3aed;
   box-shadow: 0 8rpx 24rpx rgba(109, 74, 255, 0.4);
 }
 
@@ -519,7 +578,7 @@
 /* 积分兑换提升悬赏金子卡 */
 .redeem-card {
   background: rgba(255, 255, 255, 0.55);
-  border: 3rpx dashed #6D4AFF;
+  border: 3rpx dashed #7c3aed;
   border-radius: 20rpx;
   padding: 20rpx;
 }
@@ -556,7 +615,7 @@
 
 .redeem-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #6D4AFF, #8E6BFF);
+  background: linear-gradient(90deg, #7c3aed, #a78bfa);
   border-radius: 5rpx;
   transition: width 0.4s ease;
 }
@@ -580,7 +639,7 @@
 }
 
 .redeem-btn {
-  background: linear-gradient(135deg, #6D4AFF, #8E6BFF);
+  background: linear-gradient(135deg, #7c3aed, #a78bfa);
   color: #fff;
   padding: 10rpx 24rpx;
   border-radius: 24rpx;

@@ -160,6 +160,10 @@ Page({
       if (lastRejected) initialProofContent = lastRejected.content || ''
     }
 
+    // 队长机制（MVP）：多人任务仅队长可统一提交最终凭证
+    const isMultiClaim = task.maxClaimants > 1
+    const isCaptain = isMultiClaim && !!task.captainId && task.captainId === user.userId
+
     const update = {
       task,
       progress,
@@ -172,8 +176,11 @@ Page({
       checklistItems: this.buildChecklist(task, progress),
       initialProofContent,
       isClaimerActionable: mode === 'checkin' && isClaimer && statusActionable,
-      showFinalProof: isClaimer && statusActionable,
-      finalDisabledHint: this.buildFinalDisabledHint(progress),
+      // 多人任务仅队长（且已加入队伍）可终提；单人/老多人任务保持原逻辑
+      showFinalProof: isClaimer && statusActionable && (!isMultiClaim || isCaptain),
+      isMultiClaim,
+      isCaptain,
+      finalDisabledHint: this.buildFinalDisabledHint(progress, isMultiClaim, isCaptain),
       canReview
     }
     this.setData(update)
@@ -220,7 +227,9 @@ Page({
   },
 
   // 最终凭证置灰时的提示文案
-  buildFinalDisabledHint(progress) {
+  buildFinalDisabledHint(progress, isMultiClaim, isCaptain) {
+    // 队长机制：多人任务非队长不可终提
+    if (isMultiClaim && !isCaptain) return '多人任务仅队长可统一提交成果'
     if (!progress) return ''
     if (progress.finalStatus === 'pending') return '最终凭证已提交，正在等待认证'
     if (progress.finalStatus === 'accepted' || progress.finalStatus === 'approved') return '最终凭证已认证通过'
@@ -275,6 +284,11 @@ Page({
   // 最终凭证提交（normal 直提 / checkin 达标后终提）
   async onProofSubmit(e) {
     if (this.data.submitting) return
+    // 队长机制：多人任务仅队长可统一提交（前端预拦截，后端为最终防线）
+    if (this.data.isMultiClaim && !this.data.isCaptain) {
+      this.showError({ message: '多人任务仅队长可统一提交成果' }, '提交失败')
+      return
+    }
     const tmplIds = [TEMPLATE_DEADLINE, TEMPLATE_REJECTED, TEMPLATE_SUBMITTED].filter(Boolean)
     if (tmplIds.length) requestSubscribeMessage(tmplIds)
 

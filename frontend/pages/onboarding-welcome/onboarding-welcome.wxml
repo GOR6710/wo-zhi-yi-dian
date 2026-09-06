@@ -225,10 +225,13 @@
   <!-- ========== Step 4: 手机号授权（V1.3 新增） ========== -->
   <view class="step-container" hidden="{{currentStep !== 4}}">
     <view class="scene-hero scene-hero--phone">
-      <!-- 没有图片资源时使用纯渐变背景 -->
+      <!-- 图片加载出来前的兜底渐变（z-index 0，被 scene-image 覆盖） -->
       <view class="scene-gradient scene-gradient--phone"></view>
+      <!-- 小值「联系」场景图：与其余引导页同规格 1440x2560 9:16 -->
+      <image class="scene-image" src="/assets/onboarding-xiaozhi-scene-phone.webp" mode="aspectFill" />
+      <!-- 底部有白色标题，必须用 dark 遮罩压暗，否则白字糊在浅色背景上看不清 -->
+      <view class="scene-scrim scene-scrim--dark"></view>
       <view class="scene-text scene-text--bottom-center">
-        <view class="phone-hero-emoji">📞</view>
         <view class="guide-title">让联系更方便</view>
         <view class="guide-subtitle">授权手机号，小值陪你更好地成长</view>
       </view>
@@ -268,6 +271,8 @@
 
         <!-- 微信手机号授权按钮（必须用原生 button + open-type="getPhoneNumber"） -->
         <!-- 注意：用户点击按钮时，微信会自行弹系统级授权弹窗（允许 / 不允许） -->
+        <!-- 按钮内不放 emoji：emoji 字形由系统兜底字体渲染，行框比中文高，
+             会把基线顶偏导致文案在 100rpx 固定高按钮里看起来不居中 -->
         <button
           class="phone-authorize-btn"
           open-type="getPhoneNumber"
@@ -275,7 +280,7 @@
           loading="{{bindingPhone}}"
           disabled="{{bindingPhone}}"
         >
-          <text wx:if="{{!bindingPhone}}">📱 授权微信手机号（一键绑定）</text>
+          <text wx:if="{{!bindingPhone}}">授权微信手机号（一键绑定）</text>
           <text wx:else>授权中...</text>
         </button>
 

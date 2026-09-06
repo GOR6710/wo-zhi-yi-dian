@@ -1,11 +1,68 @@
 <!-- pages/profile/profile.wxml · V0.0.3 养成游戏风格 -->
 <view class="page-content">
-  <!-- 游客引导 -->
-  <view class="guest-login-card" wx:if="{{isGuest}}">
-    <view class="guest-login-icon">👤</view>
-    <view class="guest-login-title">个人中心</view>
-    <view class="guest-login-desc text-secondary">登录后开启你的成长之旅</view>
-    <button class="btn-primary" bindtap="goLogin" style="margin-top:32rpx;">登录</button>
+  <!-- 游客骨架(B模式:功能化占位 + 遮罩引导登录) -->
+  <view class="guest-skeleton guest-skeleton--light" wx:if="{{isGuest}}">
+    <view class="guest-skel-header">
+      <view class="skel-avatar"></view>
+      <view class="skel-name"></view>
+      <view class="skel-badge"></view>
+    </view>
+    <view class="guest-skel-body">
+      <!-- 4 宫格统计占位 -->
+      <view class="skel-stats">
+        <view class="skel-stat-item">
+          <view class="skel-stat-num"></view>
+          <view class="skel-stat-label"></view>
+        </view>
+        <view class="skel-stat-item">
+          <view class="skel-stat-num"></view>
+          <view class="skel-stat-label"></view>
+        </view>
+        <view class="skel-stat-item">
+          <view class="skel-stat-num"></view>
+          <view class="skel-stat-label"></view>
+        </view>
+        <view class="skel-stat-item">
+          <view class="skel-stat-num"></view>
+          <view class="skel-stat-label"></view>
+        </view>
+      </view>
+      <!-- 功能菜单列表占位 -->
+      <view class="skel-list skel-list--menu">
+        <view class="skel-menu-item">
+          <view class="skel-menu-icon"></view>
+          <view class="skel-menu-text"></view>
+          <view class="skel-menu-arrow"></view>
+        </view>
+        <view class="skel-menu-item">
+          <view class="skel-menu-icon"></view>
+          <view class="skel-menu-text"></view>
+          <view class="skel-menu-arrow"></view>
+        </view>
+        <view class="skel-menu-item">
+          <view class="skel-menu-icon"></view>
+          <view class="skel-menu-text"></view>
+          <view class="skel-menu-arrow"></view>
+        </view>
+        <view class="skel-menu-item">
+          <view class="skel-menu-icon"></view>
+          <view class="skel-menu-text"></view>
+          <view class="skel-menu-arrow"></view>
+        </view>
+        <view class="skel-menu-item">
+          <view class="skel-menu-icon"></view>
+          <view class="skel-menu-text"></view>
+          <view class="skel-menu-arrow"></view>
+        </view>
+      </view>
+    </view>
+    <!-- 半透明遮罩 + 登录引导(覆盖下半部分,顶部头像/统计仍可见) -->
+    <view class="guest-skel-mask" catchtap="goLogin">
+      <view class="guest-skel-cta">
+        <view class="guest-skel-cta-text">登录后开启你的成长之旅</view>
+        <button class="guest-skel-cta-btn" catchtap="goLogin" hover-stop-propagation>立即登录</button>
+      </view>
+    </view>
   </view>
 
   <!-- 已登录 · 养成游戏风格 -->
@@ -35,7 +92,9 @@
             <text>{{title}}</text>
           </view>
           <view class="hero-meta">
-            <text class="hero-meta__item">{{user.orgName || '我值一点'}}</text>
+            <!-- 公司名可点击 → 打开企业切换面板 -->
+            <text class="hero-meta__item hero-meta__item--link" bindtap="openOrgSwitcher">{{user.orgName || '未加入企业'}}</text>
+            <text class="hero-meta__switch">切换</text>
             <text class="hero-meta__sep">·</text>
             <text class="hero-meta__item">{{roleText}}</text>
           </view>
@@ -78,63 +137,76 @@
     </view>
   </view>
 
-  <!-- ========== 签到卡片 ========== -->
-  <view class="sign-in-card">
-    <view class="sign-in-card__header">
-      <view>
-        <view class="sign-in-card__title">每日签到</view>
-        <view class="sign-in-card__streak" wx:if="{{consecutiveDays > 0}}">
-          🔥 已连续签到 {{consecutiveDays}} 天
-        </view>
-        <view class="sign-in-card__streak text-placeholder" wx:else>
-          今天还没签到哦
-        </view>
+  <!-- ========== 【V1.9 新增】四宫格入口：个人名片 / 我的二维码 / 个性装扮 / 设置与隐私 ========== -->
+  <!-- 替换原「战绩概览」4 项，点击分别弹出对应卡片弹窗，数据均对接后端 -->
+  <view class="quick-row">
+    <view class="quick-item" bindtap="openMyCard">
+      <view class="quick-icon" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8);">🎴</view>
+      <view class="quick-label">个人名片</view>
+    </view>
+    <view class="quick-item" bindtap="openMyQRCode">
+      <view class="quick-icon" style="background:linear-gradient(135deg,#7c3aed,#4c1d95);">▣</view>
+      <view class="quick-label">我的二维码</view>
+    </view>
+    <view class="quick-item" bindtap="openCosplay">
+      <view class="quick-icon" style="background:linear-gradient(135deg,#a855f7,#ec4899);">🎨</view>
+      <view class="quick-label">个性装扮</view>
+    </view>
+    <view class="quick-item" bindtap="openSettings">
+      <view class="quick-icon" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);">⚙️</view>
+      <view class="quick-label">设置与隐私</view>
+    </view>
+  </view>
+
+  <!-- ========== 我的团队信息卡（V1.4：对接注册时填写的公司 / 部门 / 岗位，均可点击切换） ========== -->
+  <view class="my-team-card" wx:if="{{user.orgId}}">
+    <view class="my-team-header">
+      <view class="my-team-header__left">
+        <text class="my-team-header__icon">🏢</text>
+        <text class="my-team-header__title">我的团队</text>
       </view>
-      <button
-        class="sign-in-btn {{signedToday ? 'sign-in-btn--done' : ''}}"
-        bindtap="handleSignIn"
-        disabled="{{signedToday || signingIn}}"
-      >
-        {{signedToday ? '已签到' : '签到'}}
-      </button>
+      <view class="my-team-header__switch" bindtap="openOrgSwitcher">切换企业/部门</view>
     </view>
 
-    <!-- 本周签到 -->
-    <view class="week-calendar">
-      <view
-        class="week-day"
-        wx:for="{{weekDays}}"
-        wx:key="label"
-      >
-        <view class="week-day__label">{{item.label}}</view>
-        <view class="week-day__dot {{item.signed ? 'week-day__dot--signed' : ''}} {{item.isToday ? 'week-day__dot--today' : ''}}">
-          <text wx:if="{{item.signed}}">✓</text>
+    <view class="my-team-body">
+      <view class="my-team-org-icon">🏢</view>
+      <view class="my-team-org-info">
+        <!-- 当前公司（点击切换企业） -->
+        <view class="my-team-org-name-row" bindtap="openOrgSwitcher">
+          <text class="my-team-org-name">{{user.orgName || '未加入团队'}}</text>
+          <view class="my-team-org-verified" wx:if="{{user.orgId}}">✓ 已认证</view>
+          <text class="my-team-row-switch">切换 ›</text>
         </view>
+        <!-- 当前部门（点击切换部门） -->
+        <view class="my-team-dept-row" bindtap="openDeptSwitcher">
+          <text class="my-team-dept {{user.dept ? '' : 'my-team-dept--empty'}}">{{user.dept || '未设置部门'}}</text>
+          <text class="my-team-row-switch">切换 ›</text>
+        </view>
+        <!-- 当前岗位（对接注册时填写的 position） -->
+        <text class="my-team-position {{user.position ? '' : 'my-team-position--empty'}}">{{user.position || '未设置岗位'}}</text>
+      </view>
+    </view>
+
+    <view class="my-team-tags">
+      <view class="my-team-tag">
+        <text class="my-team-tag-label">入司</text>
+        <text class="my-team-tag-value">{{user.createdAt ? user.createdAt.slice(0, 10) : '-'}}</text>
+      </view>
+      <view class="my-team-tag">
+        <text class="my-team-tag-label">入团</text>
+        <text class="my-team-tag-value">{{user.orgJoinedAt ? user.orgJoinedAt.slice(0, 10) : '-'}}</text>
       </view>
     </view>
   </view>
 
-  <!-- ========== 战绩概览 ========== -->
-  <view class="combat-stats">
-    <view class="combat-stat">
-      <view class="combat-stat__value combat-stat__value--primary">{{points}}</view>
-      <view class="combat-stat__label">总积分</view>
+  <!-- 尚未加入企业：引导卡（点击直接打开切换面板选企业） -->
+  <view class="my-team-card my-team-card--join" wx:if="{{!user.orgId && !isGuest}}" bindtap="openOrgSwitcher">
+    <view class="my-team-org-icon">🏢</view>
+    <view class="my-team-org-info">
+      <text class="my-team-org-name">你还没有加入企业</text>
+      <text class="my-team-dept my-team-dept--empty">加入后才能看到同企业的任务广场与值圈动态</text>
     </view>
-    <view class="combat-stat__divider"></view>
-    <view class="combat-stat">
-      <view class="combat-stat__value combat-stat__value--success">{{completedCount}}</view>
-      <view class="combat-stat__label">成就数</view>
-    </view>
-    <view class="combat-stat__divider"></view>
-    <view class="combat-stat">
-      <view class="combat-stat__value combat-stat__value--info">{{claimedCount}}</view>
-      <view class="combat-stat__label">认领任务</view>
-    </view>
-    <view class="combat-stat__divider"></view>
-    <view class="combat-stat">
-      <view class="combat-stat__value combat-stat__value--warning">{{consecutiveDays}}</view>
-      <view class="combat-stat__label">连续签到</view>
-    </view>
+    <view class="my-team-join-cta">去加入 ›</view>
   </view>
 
   <!-- ========== 团队贡献占比 + TOP3（v12 风格） ========== -->
@@ -182,38 +254,14 @@
     </view>
   </view>
 
-  <!-- ========== 游戏化功能入口 ========== -->
-  <view class="feature-grid">
-    <view class="feature-item card-tap" bindtap="goGrowth">
-      <view class="feature-item__icon feature-item__icon--purple">📈</view>
-      <view class="feature-item__label">成长中心</view>
-      <view class="feature-item__sub">雷达与笔记</view>
+  <!-- ========== 梦想规划图 · 顶部橙色横幅（仿原型 Image #3） ========== -->
+  <view class="dream-plan-banner card-tap" bindtap="goDreamPlan">
+    <view class="dream-plan-banner__icon">📋</view>
+    <view class="dream-plan-banner__body">
+      <view class="dream-plan-banner__title">我的梦想规划图</view>
+      <view class="dream-plan-banner__desc">事业 · 生活 · 社会 · {{dreamPlanClaimed}}/{{dreamPlanTotal}} 已启程<template wx:if="{{dreamPlanDone > 0}}"> · 🌈 {{dreamPlanDone}} 已达成</template></view>
     </view>
-    <view class="feature-item card-tap" bindtap="goSignin">
-      <view class="feature-item__icon feature-item__icon--orange">📅</view>
-      <view class="feature-item__label">每日签到</view>
-      <view class="feature-item__sub">连续 {{consecutiveDays}} 天</view>
-    </view>
-    <view class="feature-item card-tap" bindtap="goAchievementCatalog">
-      <view class="feature-item__icon feature-item__icon--purple">📖</view>
-      <view class="feature-item__label">成就图鉴</view>
-      <view class="feature-item__sub">{{catalogUnlocked}}/{{catalogTotal}}</view>
-    </view>
-    <view class="feature-item card-tap" bindtap="goHeatmap">
-      <view class="feature-item__icon feature-item__icon--green">📊</view>
-      <view class="feature-item__label">活动热力图</view>
-      <view class="feature-item__sub">查看足迹</view>
-    </view>
-    <view class="feature-item card-tap" bindtap="goPVP">
-      <view class="feature-item__icon feature-item__icon--red">⚔️</view>
-      <view class="feature-item__label">PVP对战</view>
-      <view class="feature-item__sub">竞技场</view>
-    </view>
-    <view class="feature-item card-tap" bindtap="goRanking">
-      <view class="feature-item__icon feature-item__icon--blue">🏆</view>
-      <view class="feature-item__label">排行榜</view>
-      <view class="feature-item__sub">查看排名</view>
-    </view>
+    <view class="dream-plan-banner__cta">去看看 ›</view>
   </view>
 
   <!-- ========== 菜单组1：任务相关 ========== -->
@@ -296,6 +344,15 @@
       </view>
       <text class="menu-arrow">›</text>
     </view>
+    <!-- 【V1.4 新增】我的企业/团队：与团队卡片、顶部公司名同一入口 -->
+    <view class="menu-item" bindtap="openOrgSwitcher">
+      <view class="menu-left">
+        <view class="menu-emoji">🏢</view>
+        <text class="menu-text">我的企业/团队</text>
+      </view>
+      <text class="text-secondary menu-item__value">{{user.orgName || '未加入'}}</text>
+      <text class="menu-arrow">›</text>
+    </view>
     <view class="menu-item" bindtap="switchRole">
       <view class="menu-left">
         <view class="menu-emoji">🔄</view>
@@ -327,6 +384,49 @@
     </view>
   </view>
 
+  <!-- ========== 功能入口（横排可左右滑动 · 仅保留有后端对接的 6 项） ========== -->
+  <scroll-view class="feature-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+    <view class="feature-scroll__inner">
+      <view class="feature-item card-tap" bindtap="goGrowth">
+        <view class="feature-item__icon feature-item__icon--purple">📈</view>
+        <view class="feature-item__label">成长中心</view>
+        <view class="feature-item__sub">雷达与笔记</view>
+      </view>
+      <view class="feature-item card-tap" bindtap="goSignin">
+        <view class="feature-item__icon feature-item__icon--orange">📅</view>
+        <view class="feature-item__label">每日签到</view>
+        <view class="feature-item__sub">连续 {{consecutiveDays}} 天</view>
+      </view>
+      <view class="feature-item card-tap" bindtap="goAchievementCatalog">
+        <view class="feature-item__icon feature-item__icon--purple">📖</view>
+        <view class="feature-item__label">成就图鉴</view>
+        <view class="feature-item__sub">{{catalogUnlocked}}/{{catalogTotal}}</view>
+      </view>
+      <view class="feature-item card-tap" bindtap="goHeatmap">
+        <view class="feature-item__icon feature-item__icon--green">📊</view>
+        <view class="feature-item__label">活动热力图</view>
+        <view class="feature-item__sub">查看足迹</view>
+      </view>
+      <view class="feature-item card-tap" bindtap="goPVP">
+        <view class="feature-item__icon feature-item__icon--red">⚔️</view>
+        <view class="feature-item__label">PVP对战</view>
+        <view class="feature-item__sub">竞技场</view>
+      </view>
+      <view class="feature-item card-tap" bindtap="goRanking">
+        <view class="feature-item__icon feature-item__icon--blue">🏆</view>
+        <view class="feature-item__label">排行榜</view>
+        <view class="feature-item__sub">查看排名</view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 企业端管理面板入口（紫色横幅） -->
+  <view class="enterprise-banner card-tap" bindtap="goEnterprise" wx:if="{{user.role === 'leader' || user.role === 'admin'}}">
+    <view class="enterprise-banner__icon">🏢</view>
+    <text class="enterprise-banner__text">进入{{user.orgName || '华胜科技'}}·企业端管理面板</text>
+    <text class="enterprise-banner__arrow">→</text>
+  </view>
+
   <!-- 退出 -->
   <view style="padding:32rpx;">
     <button class="btn-ghost" bindtap="handleLogout">退出登录</button>
@@ -344,4 +444,207 @@
 
 <!-- 隐私授权弹窗 -->
 <privacy-popup id="privacy-popup" />
+
+<!-- 【V1.4 新增】企业 / 部门 / 岗位切换面板（页面底部弹出，由 openOrgSwitcher / openDeptSwitcher 唤起） -->
+<org-switcher id="org-switcher" bind:changed="onOrgChanged" />
+
+<!-- ========== 【V1.9 新增】个人名片 / 我的二维码 / 个性装扮 / 设置与隐私 弹窗 ========== -->
+<!-- 统一由 data.activeModal 控制显示：'myCard' | 'myQR' | 'cosplay' | 'settings' | '' -->
+<view class="pm-mask" wx:if="{{activeModal}}" bindtap="closeModal"></view>
+
+<!-- ① 个人名片 -->
+<view class="pm-sheet" wx:if="{{activeModal==='myCard'}}">
+  <view class="pm-head">
+    <view class="pm-head__title">🎴 我的名片</view>
+    <view class="pm-head__close" bindtap="closeModal">×</view>
+  </view>
+  <scroll-view class="pm-body" scroll-y wx:if="{{myCard}}">
+    <!-- 名片大卡片（渐变随装扮主题切换） -->
+    <view class="mc-card" style="background:{{myCard.themeGradient}}">
+      <view class="mc-card__tag">我值一点 · 职业者</view>
+      <view class="mc-card__avatar" style="{{myCard.frameStyle}}">{{myCard.avatarText}}</view>
+      <view class="mc-card__name">{{myCard.nickname || '未设置昵称'}}</view>
+      <view class="mc-card__role">{{myCard.role}}</view>
+      <view class="mc-card__company">{{myCard.orgName}}<text class="mc-card__verified" wx:if="{{myCard.orgCertified}}"> ✓</text></view>
+      <view class="mc-card__id">▣ ID: {{myCard.cardNoText}}</view>
+    </view>
+
+    <!-- 账号信息 -->
+    <view class="mc-section">
+      <view class="mc-section__title">账号信息</view>
+      <view class="mc-info">
+        <view class="mc-info__row">
+          <text class="mc-info__icon">📱</text>
+          <text class="mc-info__label">手机号码</text>
+          <text class="mc-info__value">{{myCard.phoneMasked || '未绑定'}}</text>
+        </view>
+        <view class="mc-info__row">
+          <text class="mc-info__icon">💼</text>
+          <text class="mc-info__label">当前岗位</text>
+          <text class="mc-info__value">{{myCard.position || '未设置'}}</text>
+        </view>
+        <view class="mc-info__row">
+          <text class="mc-info__icon">🏢</text>
+          <text class="mc-info__label">所属企业</text>
+          <text class="mc-info__value">{{myCard.orgName}}<text class="mc-info__cert" wx:if="{{myCard.orgCertified}}">✓ 已认证</text></text>
+        </view>
+        <view class="mc-info__row">
+          <text class="mc-info__icon">📅</text>
+          <text class="mc-info__label">入驻时间</text>
+          <text class="mc-info__value">{{myCard.joinedAt || '-'}}</text>
+        </view>
+        <view class="mc-info__row">
+          <text class="mc-info__icon">🆔</text>
+          <text class="mc-info__label">实名状态</text>
+          <text class="mc-info__value mc-info__value--ok" wx:if="{{myCard.realNameVerified}}">✓ 已认证</text>
+          <text class="mc-info__value mc-info__value--warn" wx:else>未认证</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 我的成就 -->
+    <view class="mc-section">
+      <view class="mc-section__title">我的成就</view>
+      <view class="mc-stats">
+        <view class="mc-stat">
+          <view class="mc-stat__icon">📋</view>
+          <view class="mc-stat__num">{{myCard.stats.tasksDone}}</view>
+          <view class="mc-stat__label">完成任务</view>
+        </view>
+        <view class="mc-stat">
+          <view class="mc-stat__icon">🏅</view>
+          <view class="mc-stat__num">{{myCard.stats.medals}}</view>
+          <view class="mc-stat__label">勋章</view>
+        </view>
+        <view class="mc-stat">
+          <view class="mc-stat__icon">⭐</view>
+          <view class="mc-stat__num">{{myCard.stats.points}}</view>
+          <view class="mc-stat__label">积分</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="mc-actions">
+      <button class="mc-btn mc-btn--ghost" bindtap="onShareMyCard">🔗 分享名片</button>
+      <button class="mc-btn mc-btn--primary" bindtap="onSaveMyCard">💾 保存到通讯录</button>
+    </view>
+  </scroll-view>
+  <view class="pm-loading" wx:else>加载中…</view>
+</view>
+
+<!-- ② 我的二维码 -->
+<view class="pm-sheet" wx:if="{{activeModal==='myQR'}}">
+  <view class="pm-head">
+    <view class="pm-head__title">▣ 我的二维码</view>
+    <view class="pm-head__close" bindtap="closeModal">×</view>
+  </view>
+  <scroll-view class="pm-body" scroll-y wx:if="{{myQR.qrcodeUrl}}">
+    <view class="qr-user">
+      <view class="qr-user__avatar" style="{{myQR.frameStyle}}">{{myQR.avatarText}}</view>
+      <view class="qr-user__meta">
+        <view class="qr-user__name">{{myQR.nickname}}</view>
+        <view class="qr-user__role">{{myQR.role}}</view>
+      </view>
+    </view>
+    <view class="qr-card">
+      <image class="qr-card__img" src="{{myQR.qrcodeUrl}}" mode="aspectFit"></image>
+      <view class="qr-card__tip">扫一扫 · 加我为职业好友</view>
+    </view>
+    <view class="qr-link">
+      <text class="qr-link__text">会员号：{{myQR.cardNoText}}</text>
+      <view class="qr-link__copy" bindtap="copyMyQRLink">复制</view>
+    </view>
+    <view class="qr-actions">
+      <button class="qr-btn" bindtap="saveMyQRImage"><text class="qr-btn__icon">💾</text>保存图片</button>
+      <button class="qr-btn" bindtap="refreshMyQR"><text class="qr-btn__icon">↻</text>刷新</button>
+    </view>
+  </scroll-view>
+  <view class="pm-loading" wx:else>二维码生成中…</view>
+</view>
+
+<!-- ③ 个性装扮（对接后端装扮目录，可实时切换） -->
+<view class="pm-sheet" wx:if="{{activeModal==='cosplay'}}">
+  <view class="pm-head">
+    <view class="pm-head__title">🎨 个性装扮</view>
+    <view class="pm-head__close" bindtap="closeModal">×</view>
+  </view>
+  <scroll-view class="pm-body" scroll-y wx:if="{{cosplayGroups.length}}">
+    <view class="cp-group" wx:for="{{cosplayGroups}}" wx:key="type" wx:for-item="grp">
+      <view class="cp-group__title">{{grp.icon}} {{grp.label}}</view>
+      <view class="cp-grid">
+        <view
+          class="cp-item {{item.active ? 'cp-item--active' : ''}} {{item.unlocked ? '' : 'cp-item--locked'}}"
+          wx:for="{{grp.items}}"
+          wx:key="key"
+          wx:for-item="item"
+          data-type="{{grp.type}}"
+          data-key="{{item.key}}"
+          bindtap="applyCosmetic"
+        >
+          <view class="cp-item__preview" wx:if="{{grp.type==='theme'}}" style="background:{{item.preview}};"></view>
+          <view class="cp-item__emoji" wx:else>{{item.emoji}}</view>
+          <view class="cp-item__name">{{item.name}}</view>
+          <view class="cp-item__lock" wx:if="{{!item.unlocked}}">🔒</view>
+          <view class="cp-item__check" wx:if="{{item.active}}">✓</view>
+        </view>
+      </view>
+    </view>
+    <view class="cp-tip">装扮将实时应用到你的名片与头像框，未解锁项需继续成长后开启。</view>
+  </scroll-view>
+  <view class="pm-loading" wx:else>加载中…</view>
+</view>
+
+<!-- ④ 设置与隐私 -->
+<view class="pm-sheet" wx:if="{{activeModal==='settings'}}">
+  <view class="pm-head">
+    <view class="pm-head__title">⚙️ 设置与隐私</view>
+    <view class="pm-head__close" bindtap="closeModal">×</view>
+  </view>
+  <scroll-view class="pm-body" scroll-y>
+    <view class="st-group">
+      <view class="st-group__title">账号 / 绑定</view>
+      <view class="st-item" bindtap="editProfile">
+        <text class="st-item__icon">👤</text>
+        <text class="st-item__label">头像 / 昵称</text>
+        <text class="st-item__arrow">›</text>
+      </view>
+      <view class="st-item" wx:if="{{!hasPhone}}" bindtap="onBindPhoneFromSettings">
+        <text class="st-item__icon">📱</text>
+        <text class="st-item__label">绑定手机号</text>
+        <text class="st-item__arrow">›</text>
+      </view>
+      <view class="st-item" wx:else bindtap="editProfile">
+        <text class="st-item__icon">📱</text>
+        <text class="st-item__label">手机号</text>
+        <text class="st-item__value">{{phoneMasked || '已绑定'}}</text>
+        <text class="st-item__arrow">›</text>
+      </view>
+    </view>
+    <view class="st-group">
+      <view class="st-group__title">隐私</view>
+      <view class="st-item" bindtap="goPrivacy">
+        <text class="st-item__icon">🔒</text>
+        <text class="st-item__label">隐私政策</text>
+        <text class="st-item__arrow">›</text>
+      </view>
+      <view class="st-item" bindtap="goAgreement">
+        <text class="st-item__icon">📄</text>
+        <text class="st-item__label">服务协议</text>
+        <text class="st-item__arrow">›</text>
+      </view>
+    </view>
+    <view class="st-group">
+      <view class="st-group__title">通用</view>
+      <view class="st-item" bindtap="goHelp">
+        <text class="st-item__icon">❓</text>
+        <text class="st-item__label">帮助与反馈</text>
+        <text class="st-item__arrow">›</text>
+      </view>
+      <view class="st-item" bindtap="handleLogout">
+        <text class="st-item__icon">🚪</text>
+        <text class="st-item__label st-item__label--danger">退出登录</text>
+      </view>
+    </view>
+  </scroll-view>
+</view>
 </view>

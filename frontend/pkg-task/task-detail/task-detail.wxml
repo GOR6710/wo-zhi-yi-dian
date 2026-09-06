@@ -14,13 +14,24 @@
     <view class="approval-banner__tip">已提交公司审批，通过后将上架任务广场</view>
   </view>
 
+  <!-- V1.3 梦想规划来源横幅（梦想任务免审批、零积分，仅作成长轨迹） -->
+  <view class="dream-banner" wx:if="{{isDreamTask}}" bindtap="goDreamPlan">
+    <view class="dream-banner__icon">🌈</view>
+    <view class="dream-banner__body">
+      <view class="dream-banner__title">来自你的梦想规划图 · {{dreamCategoryName}}</view>
+      <view class="dream-banner__tip">点亮即启程，达成后彩虹会为你亮一分</view>
+    </view>
+    <view class="dream-banner__link">回规划图 ›</view>
+  </view>
+
   <!-- 任务信息卡 -->
   <view class="page-padded-top">
     <view class="card" style="margin-top:0;">
       <!-- 状态标签 + 积分 -->
       <view class="flex-between" style="margin-bottom:24rpx;">
         <view class="tag {{statusInfo.tagClass}}">{{statusInfo.label}}</view>
-        <view class="task-points">{{task.pointsReward}} 积分</view>
+        <view class="task-points" wx:if="{{isDreamTask}}">🌈 梦想任务</view>
+        <view class="task-points" wx:else>{{task.pointsReward}} 积分</view>
       </view>
 
       <!-- 任务标题 -->
@@ -152,9 +163,37 @@
       <view class="claimer-item" wx:for="{{task.claimers}}" wx:key="userId">
         <view class="avatar avatar-sm">{{item.name ? item.name[0] : '认'}}</view>
         <text class="claimer-name">{{item.name || '匿名'}}</text>
+        <text class="captain-badge" wx:if="{{item.userId === task.captainId}}">👑 队长</text>
+        <text
+          class="claimer-kick"
+          wx:if="{{canKick && item.userId !== task.captainId}}"
+          catchtap="handleKick"
+          data-user-id="{{item.userId}}"
+          data-user-name="{{item.name}}"
+        >移出</text>
       </view>
     </view>
     <view class="claim-slot-tip" wx:else>还没有人认领，来当第一个吧</view>
+    <!-- 队长机制（MVP）：队长说明 -->
+    <view class="captain-tip" wx:if="{{isMultiClaim && task.captainId}}">👑 本任务由队长统一提交成果并负责协调，队长比队员多拿 50% 积分</view>
+  </view>
+
+  <!-- 队长机制（MVP）：发布者审核移出成员申请 -->
+  <view class="card" wx:if="{{canReviewKick && pendingKickRequests.length > 0}}">
+    <view class="section-label">移出成员申请（{{pendingKickRequests.length}}）</view>
+    <view class="kick-review-item" wx:for="{{pendingKickRequests}}" wx:key="request_id">
+      <view class="flex-row" style="gap:16rpx;">
+        <view class="avatar avatar-sm">{{item.target_name ? item.target_name[0] : '成'}}</view>
+        <view>
+          <view class="title">{{item.target_name || '匿名'}}</view>
+          <view class="text-secondary">队长申请移出</view>
+        </view>
+      </view>
+      <view class="checkin-actions" style="margin-top:16rpx;">
+        <button class="btn-approve" data-request-id="{{item.request_id}}" data-approve="1" bindtap="handleReviewKick">通过</button>
+        <button class="btn-reject" data-request-id="{{item.request_id}}" data-approve="0" bindtap="handleReviewKick">驳回</button>
+      </view>
+    </view>
   </view>
 
   <!-- 我的完成进度（认领者可见，V2.0 三段叠加完成条件） -->

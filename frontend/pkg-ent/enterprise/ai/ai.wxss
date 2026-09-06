@@ -1,6 +1,33 @@
 /* pages/enterprise/ai/ai.wxss · 移动端重排（V0.1.0） */
 @import '../common.wxss';
 
+/* ========== AI 生成显著标识（微信审核：深度合成-AI 问答类目要求） ========== */
+.ai-generated-banner {
+  margin: 24rpx 30rpx 0;
+  background: linear-gradient(135deg, #ede9fe 0%, #f3e8ff 100%);
+  border: 2rpx solid #c4b5fd;
+  border-radius: 16rpx;
+  padding: 18rpx 24rpx;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  box-shadow: 0 4rpx 14rpx rgba(109, 74, 255, 0.1);
+}
+
+.ai-generated-icon {
+  font-size: 30rpx;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.ai-generated-text {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #5b21b6;
+  line-height: 1.5;
+  flex: 1;
+}
+
 /* ========== AI 建议列表 ========== */
 .ai-list {
   padding: 20rpx 30rpx 0;
@@ -21,6 +48,13 @@
   border-left-color: #fbbf24;
 }
 
+.ai-item__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+
 .ai-type-badge {
   display: inline-flex;
   padding: 6rpx 16rpx;
@@ -28,8 +62,19 @@
   font-size: 20rpx;
   font-weight: 600;
   background: #ede9fe;
-  color: #6D4AFF;
-  margin-bottom: 16rpx;
+  color: #7c3aed;
+}
+
+.ai-generated-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4rpx 12rpx;
+  border-radius: 12rpx;
+  font-size: 20rpx;
+  font-weight: 600;
+  color: #7c3aed;
+  background: #f3e8ff;
+  border: 1rpx solid #d8b4fe;
 }
 
 .ai-item--suggestion .ai-type-badge {
@@ -55,6 +100,6 @@
   margin-top: 16rpx;
   font-size: 24rpx;
   font-weight: 600;
-  color: #6D4AFF;
+  color: #7c3aed;
   text-align: right;
 }

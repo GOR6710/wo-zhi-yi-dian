@@ -9,13 +9,22 @@
     </view>
   </view>
 
+  <!-- AI 生成显著标识（微信审核要求：深度合成-AI 问答类目必须在 AI 生成页面显著说明） -->
+  <view class="ai-generated-banner">
+    <text class="ai-generated-icon">✨</text>
+    <text class="ai-generated-text">以下内容均由人工智能生成（AI 生成），仅供参考</text>
+  </view>
+
   <!-- 提示条 -->
   <view class="hint">💡 AI 会根据企业数据进行智能分析，点击刷新获取最新建议</view>
 
   <!-- AI 建议列表 -->
   <view class="ai-list">
     <view wx:for="{{aiAdvice}}" wx:key="id" class="ai-item ai-item--{{item.type}}">
-      <view class="ai-type-badge">{{item.type === 'analysis' ? '📊 分析' : '💡 建议'}}</view>
+      <view class="ai-item__meta">
+        <view class="ai-type-badge">{{item.type === 'analysis' ? '📊 分析' : '💡 建议'}}</view>
+        <view class="ai-generated-tag">AI 生成</view>
+      </view>
       <view class="ai-title">{{item.title}}</view>
       <view class="ai-content">{{item.content}}</view>
       <view class="ai-detail-btn" data-id="{{item.id}}" bindtap="onShowDetail">查看详情 ›</view>

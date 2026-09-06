@@ -32,7 +32,7 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #7A57FF, #6D4AFF);
+  background: linear-gradient(135deg, #7c3aed, #7c3aed);
   color: #fff;
   border: none;
   border-radius: 40rpx;
@@ -56,7 +56,7 @@
 
 .top-action {
   font-size: 26rpx;
-  color: #6D4AFF;
+  color: #7c3aed;
   font-weight: 600;
   padding: 8rpx 20rpx;
   background: rgba(124, 58, 237, 0.08);
@@ -138,9 +138,31 @@
 
 .msg-link {
   font-size: 24rpx;
-  color: #6D4AFF;
+  color: #7c3aed;
   margin-top: 10rpx;
   font-weight: 500;
+}
+
+/* 【V1.6.1】企业认证提醒的跳转入口，用主色底胶囊强化「可点击」 */
+.msg-link--cert {
+  display: inline-block;
+  margin-top: 14rpx;
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  background: rgba(124, 58, 237, 0.1);
+  color: #6d28d9;
+  font-weight: 600;
+}
+
+/* 【V1.7】审批类入口（加入申请 / 管理员申请）—— 蓝色，与认证类区分开 */
+.msg-link--review {
+  display: inline-block;
+  margin-top: 14rpx;
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  background: rgba(74, 108, 247, 0.1);
+  color: #3653d9;
+  font-weight: 600;
 }
 
 .msg-dot {

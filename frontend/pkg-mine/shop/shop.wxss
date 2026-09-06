@@ -2,7 +2,7 @@
 
 /* ========== 余额 Header ========== */
 .shop-header {
-  background: linear-gradient(135deg, #6D4AFF, #a855f7);
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
   padding: 40rpx 32rpx 56rpx;
   color: #fff;
   position: relative;
@@ -129,12 +129,12 @@
 .product-price-num {
   font-size: 36rpx;
   font-weight: 800;
-  color: #6D4AFF;
+  color: #7c3aed;
 }
 
 .product-price-unit {
   font-size: 20rpx;
-  color: #6D4AFF;
+  color: #7c3aed;
   margin-left: 4rpx;
 }
 
@@ -152,7 +152,7 @@
   margin-top: 16rpx;
   padding: 16rpx 0;
   text-align: center;
-  background: linear-gradient(135deg, #6D4AFF, #a78bfa);
+  background: linear-gradient(135deg, #7c3aed, #a78bfa);
   color: #fff;
   border-radius: 28rpx;
   font-size: 26rpx;
@@ -177,7 +177,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 24rpx 28rpx;
-  border-bottom: 1rpx solid #D9D2EA;
+  border-bottom: 1rpx solid #E5E5EA;
 }
 
 .order-item:last-child {
@@ -199,5 +199,5 @@
 .order-cost {
   font-size: 28rpx;
   font-weight: 700;
-  color: #6D4AFF;
+  color: #7c3aed;
 }

@@ -1,4 +1,4 @@
-﻿// pages/achievements/tree-scene.js · 「星愿树」canvas 场景渲染器
+// pages/achievements/tree-scene.js · 「星愿树」canvas 场景渲染器
 // 夜空星幕 + 成长皮肤树（八阶段）+ 星愿果 + 挂树/取下动效 + 粒子系统
 // 纯渲染与动画，不涉及业务数据；页面通过 setSkin / setFruits / hangFruit / unpinFruit 驱动
 //
@@ -7,40 +7,6 @@
 //   → 繁花=花簇+更多蝴蝶 → 金叶=金边+金尘 → 星辉=星轨 → 万象=传说光环+星云
 
 const { buildTreeGeometry, getSeason, SEASON_TINTS, DEFAULT_SKIN } = require('./tree-skins')
-
-// #region debug-point E:tree-scene-reporter
-// TreeScene 级别调试上报：专门记录原生 canvas 生命周期，帮助确认“最后消失/白一下”的来源。
-// 这里不依赖页面实例，直接用 wx.request 把最关键的渲染节点状态打到调试服务。
-function reportTreeSceneDebug(hypothesisId, location, msg, data) {
-  // try/catch 的作用：调试服务不通时不影响任何渲染行为。
-  try {
-    // wx.request 直接请求本地调试服务。
-    wx.request({
-      // 调试服务地址固定使用本次会话端口。
-      url: 'http://127.0.0.1:7777/event',
-      // 请求方法固定为 POST。
-      method: 'POST',
-      // data 为调试服务约定的事件结构。
-      data: {
-        // sessionId：调试会话标识。
-        sessionId: 'achievement-tree-collapse',
-        // runId：当前属于修复前取证阶段。
-        runId: 'post-fix',
-        // hypothesisId：对应假设编号。
-        hypothesisId: hypothesisId,
-        // location：当前日志来源位置。
-        location: location,
-        // msg：统一调试前缀。
-        msg: '[DEBUG] ' + msg,
-        // data：结构化状态数据。
-        data: data || {},
-        // ts：时间戳。
-        ts: Date.now()
-      }
-    })
-  } catch (e) {}
-}
-// #endregion
 
 // 设计稿坐标系（所有布局基于 360×460，运行时等比缩放居中）
 const BASE_W = 360
@@ -106,6 +72,70 @@ function star4Path(ctx, r) {
   ctx.lineTo(-r, 0)
   ctx.lineTo(-r * 0.26, -r * 0.26)
   ctx.closePath()
+}
+
+// 多尖角星芒：用于高阶果实的日冕/超新星/中心徽印。
+function burstPath(ctx, outerR, innerR, points) {
+  const count = Math.max(4, points || 8)
+  ctx.beginPath()
+  for (let i = 0; i < count * 2; i++) {
+    const radius = i % 2 === 0 ? outerR : innerR
+    const angle = -Math.PI / 2 + i * Math.PI / count
+    const x = Math.cos(angle) * radius
+    const y = Math.sin(angle) * radius
+    if (i === 0) ctx.moveTo(x, y)
+    else ctx.lineTo(x, y)
+  }
+  ctx.closePath()
+}
+
+// 【小值IP专属】圆钝四角星路径：严格对齐 xiaozhi-ip-3d-spec.md §2.1
+//   "主体为一颗圆润的星形/四角星团，四角短而圆钝，没有尖锐棱角"
+//   "身高≈1.2倍身宽"——这里为了果实壳/守护灵的通用性，做成近似正方形路径，
+//   调用方通过 ctx.scale(0.9, 1.1) 或类似方式微调高宽比。
+//   与 star4Path 的核心区别：star4Path 是尖锐过渡型四角星，此函数使用 cubicCurveTo
+//   把四个"尖角"全部做成圆钝凸起，整体更像一个"四角胖团子"。
+function xiaozhiStar4Path(ctx, r) {
+  const R = r                              // 四角外顶点半径（星尖）
+  const body = r * 0.72                    // 身体宽度（星尖之间的圆弧半径）
+  const cpIn = r * 0.46                    // 内控制点：保证角根圆润不凹陷
+  const cpOut = r * 0.96                   // 外控制点：保证星尖短而圆钝
+  ctx.beginPath()
+  // 按「上尖→右尖→下尖→左尖」顺时针，每个尖由两段 cubicBezier 合成圆润凸起。
+  // 起点：上尖左侧身体圆弧上的切点（≈ 11点钟方向）。
+  ctx.moveTo(-body * 0.36, -body * 0.94)
+  // 上尖（-Y 方向）：从左上切 → 顶点 → 右上切
+  ctx.bezierCurveTo(-cpIn * 0.52, -cpOut, cpIn * 0.52, -cpOut, body * 0.36, -body * 0.94)
+  // 右肩过渡（右上 → 右尖左侧）
+  ctx.bezierCurveTo(body * 0.72, -body * 0.78, body * 0.86, -body * 0.5, body * 0.94, -body * 0.36)
+  // 右尖（+X 方向）
+  ctx.bezierCurveTo(cpOut, -cpIn * 0.52, cpOut, cpIn * 0.52, body * 0.94, body * 0.36)
+  // 右下肩过渡
+  ctx.bezierCurveTo(body * 0.86, body * 0.5, body * 0.72, body * 0.78, body * 0.36, body * 0.94)
+  // 下尖（+Y 方向）
+  ctx.bezierCurveTo(cpIn * 0.52, cpOut, -cpIn * 0.52, cpOut, -body * 0.36, body * 0.94)
+  // 左下肩过渡
+  ctx.bezierCurveTo(-body * 0.72, body * 0.78, -body * 0.86, body * 0.5, -body * 0.94, body * 0.36)
+  // 左尖（-X 方向）
+  ctx.bezierCurveTo(-cpOut, cpIn * 0.52, -cpOut, -cpIn * 0.52, -body * 0.94, -body * 0.36)
+  // 左上肩过渡 → 回到起点闭合
+  ctx.bezierCurveTo(-body * 0.86, -body * 0.5, -body * 0.72, -body * 0.78, -body * 0.36, -body * 0.94)
+  ctx.closePath()
+}
+
+// 颜色透明度助手：统一把十六进制色或 rgb 通道转成 rgba，避免直接拼 8 位 hex 带来的兼容性问题。
+function withAlpha(color, alpha) {
+  if (!color) return `rgba(255,255,255,${alpha})`
+  if (color[0] === '#') {
+    let hex = color.slice(1)
+    if (hex.length === 3) hex = hex.split('').map(ch => ch + ch).join('')
+    const r = parseInt(hex.slice(0, 2), 16)
+    const g = parseInt(hex.slice(2, 4), 16)
+    const b = parseInt(hex.slice(4, 6), 16)
+    return `rgba(${r},${g},${b},${alpha})`
+  }
+  if (color.indexOf(',') > -1) return `rgba(${color},${alpha})`
+  return color
 }
 
 // 设计坐标 → 画布坐标 的映射（含顶部裁剪 + 底部安全边距，整体居中）
@@ -203,6 +233,19 @@ class TreeScene {
     return (this.skin && this.skin.effects) || {}
   }
 
+  // 当前皮肤的专属配色；没有定义时回退到基础紫金夜景。
+  _palette() {
+    return (this.skin && this.skin.tree && this.skin.tree.palette) || {
+      glow: '139,92,246',
+      inner: '#ddd6fe',
+      mid: '#8b5cf6',
+      outer: '#3b0764',
+      accent: '#fde68a',
+      trunkLight: '#6b4423',
+      trunkDark: '#2c1a0c'
+    }
+  }
+
   // 切换皮肤：重建树几何、花簇、蝴蝶、粒子场
   setSkin(skin) {
     const next = skin || DEFAULT_SKIN
@@ -292,17 +335,6 @@ class TreeScene {
 
   // ---------- 动画循环 ----------
   start() {
-    // #region debug-point E:tree-scene-start
-    // 记录每次 start 触发时的 ready/running/尺寸状态，确认是否在“收起后”还有重新启动。
-    reportTreeSceneDebug('E', 'tree-scene.js:start', 'scene start requested', {
-      running: this.running,
-      ready: this.ready,
-      width: this.W,
-      height: this.H,
-      hasCanvas: !!this.canvas,
-      hasCtx: !!this.ctx
-    })
-    // #endregion
     if (this.running || !this.ready) return
     this.running = true
     this.lastTs = 0
@@ -325,17 +357,6 @@ class TreeScene {
   //   "重新编译/收起时背景全部白了"就是 native 层在清掉 GPU 纹理
   //   之前暴露了底层 webview 白色）。
   forceStop() {
-    // #region debug-point E:tree-scene-force-stop
-    // 记录 forceStop 触发时的原生节点状态，验证“是否真的在收起时走到了释放逻辑”。
-    reportTreeSceneDebug('E', 'tree-scene.js:forceStop', 'scene forceStop requested', {
-      running: this.running,
-      ready: this.ready,
-      width: this.W,
-      height: this.H,
-      hasCanvas: !!this.canvas,
-      hasCtx: !!this.ctx
-    })
-    // #endregion
     this.stop()
     if (this.ctx && this.canvas) {
       const W = this.W || (this.canvas && this.canvas.width) || 0
@@ -640,9 +661,13 @@ class TreeScene {
     } else {
       this._drawSeed(ctx, g)
     }
+    // 【小值IP融合】种子/幼苗孵化光晕：在摆动层内部，和种子/幼苗本体一起跟随整树轻微摆动
+    this._drawXiaozhiHatch(ctx, g)
     this._drawFruits(ctx, g)
     ctx.restore()
 
+    // 【小值IP融合】树顶守护灵：不随树摆动（观察者视角，坐在冠顶轻晃呼吸）
+    this._drawXiaozhiGuardian(ctx, g)
     this._drawStarOrbit(ctx, g)    // 星辉+：星轨（不随树摆动）
     this._drawPetals(ctx, g)       // 青树+：飘落粒子
     this._drawButterflies(ctx, g)  // 小树+：蝴蝶
@@ -729,6 +754,7 @@ class TreeScene {
   _drawSeed(ctx, g) {
     const sp = this.layout.sprout
     const fx = this._fx()
+    const palette = this._palette()
     const bx = g.X(sp.x), by = g.Y(sp.baseY)
     const pulse = 0.5 + 0.5 * Math.sin(this.t * 1.2)
 
@@ -743,11 +769,33 @@ class TreeScene {
     ctx.ellipse(bx, by - g.S(2), g.S(26), g.S(6), 0, 0, Math.PI * 2)
     ctx.fill()
 
+    // 地脉光环：让“种子”阶段也像一个被守护的核心，而不是一颗普通小豆子。
+    if (fx.rootGlow) {
+      const rootGlow = ctx.createRadialGradient(bx, by, g.S(6), bx, by, g.S(62))
+      rootGlow.addColorStop(0, `rgba(${palette.glow},0.18)`)
+      rootGlow.addColorStop(1, `rgba(${palette.glow},0)`)
+      ctx.beginPath()
+      ctx.arc(bx, by, g.S(62), 0, Math.PI * 2)
+      ctx.fillStyle = rootGlow
+      ctx.fill()
+    }
+
+    // 地脉环纹：给种子阶段增加“封印即将破土”的层次感。
+    if (fx.seedRings) {
+      for (let i = 0; i < 2; i++) {
+        ctx.beginPath()
+        ctx.ellipse(bx, by - g.S(1), g.S(18 + i * 10 + pulse * 2), g.S(5 + i * 2), 0, 0, Math.PI * 2)
+        ctx.strokeStyle = `rgba(${palette.glow},${0.18 - i * 0.05})`
+        ctx.lineWidth = g.S(1.2 - i * 0.2)
+        ctx.stroke()
+      }
+    }
+
     // 种子光晕（呼吸，随皮肤 halo 强度）
     const haloA = (0.20 + 0.12 * pulse) * (fx.halo || 1) + this.crownPulse * 0.2
     const halo = ctx.createRadialGradient(bx, by - g.S(10), g.S(3), bx, by - g.S(10), g.S(46))
-    halo.addColorStop(0, `rgba(253,224,71,${haloA})`)
-    halo.addColorStop(1, 'rgba(253,224,71,0)')
+    halo.addColorStop(0, `rgba(${palette.glow},${haloA})`)
+    halo.addColorStop(1, `rgba(${palette.glow},0)`)
     ctx.beginPath(); ctx.arc(bx, by - g.S(10), g.S(46), 0, Math.PI * 2); ctx.fillStyle = halo; ctx.fill()
 
     // 种子本体（半埋，微倾）
@@ -755,9 +803,9 @@ class TreeScene {
     ctx.translate(bx, by - g.S(8))
     ctx.rotate(-0.18)
     const seedGrad = ctx.createRadialGradient(-g.S(3), -g.S(4), g.S(1), 0, 0, g.S(11))
-    seedGrad.addColorStop(0, '#d6a45c')
-    seedGrad.addColorStop(0.6, '#a16207')
-    seedGrad.addColorStop(1, '#713f12')
+    seedGrad.addColorStop(0, palette.inner)
+    seedGrad.addColorStop(0.55, palette.mid)
+    seedGrad.addColorStop(1, palette.outer)
     ctx.beginPath(); ctx.ellipse(0, 0, g.S(8.5), g.S(11), 0, 0, Math.PI * 2); ctx.fillStyle = seedGrad; ctx.fill()
     // 种脐线
     ctx.strokeStyle = 'rgba(69,26,3,0.6)'
@@ -770,7 +818,7 @@ class TreeScene {
     // 上方悬浮的微光星点
     const tw = 0.5 + 0.5 * Math.sin(this.t * 2 + 1)
     ctx.globalAlpha = 0.5 + 0.4 * tw
-    ctx.fillStyle = '#fde68a'
+    ctx.fillStyle = palette.accent
     ctx.save()
     ctx.translate(bx + g.S(6), by - g.S(26) - pulse * g.S(4))
     star4Path(ctx, g.S(2.6))
@@ -783,6 +831,7 @@ class TreeScene {
   _drawSprout(ctx, g) {
     const sp = this.layout.sprout
     const fx = this._fx()
+    const palette = this._palette()
     const bx = g.X(sp.x), by = g.Y(sp.baseY)
     const tipY = g.Y(sp.baseY - sp.h)
     const swayA = Math.sin(this.t * 1.4) * 0.04
@@ -790,9 +839,20 @@ class TreeScene {
     // 微光（种子阶段的基础光晕）
     const haloA = 0.22 * (fx.halo || 1) + this.crownPulse * 0.2
     const halo = ctx.createRadialGradient(bx, tipY, g.S(4), bx, tipY, g.S(60))
-    halo.addColorStop(0, `rgba(134,239,172,${haloA})`)
-    halo.addColorStop(1, 'rgba(134,239,172,0)')
+    halo.addColorStop(0, `rgba(${palette.glow},${haloA})`)
+    halo.addColorStop(1, `rgba(${palette.glow},0)`)
     ctx.beginPath(); ctx.arc(bx, tipY, g.S(60), 0, Math.PI * 2); ctx.fillStyle = halo; ctx.fill()
+
+    // 幼苗阶段额外的晨雾柔光：让“幼苗”更像刚从晨露里长出来。
+    if (fx.sproutAura) {
+      const mist = ctx.createRadialGradient(bx, tipY - g.S(6), g.S(8), bx, tipY - g.S(6), g.S(78))
+      mist.addColorStop(0, `rgba(${palette.glow},0.10)`)
+      mist.addColorStop(1, `rgba(${palette.glow},0)`)
+      ctx.beginPath()
+      ctx.arc(bx, tipY - g.S(6), g.S(78), 0, Math.PI * 2)
+      ctx.fillStyle = mist
+      ctx.fill()
+    }
 
     // 土壤小丘
     ctx.fillStyle = 'rgba(30,18,10,0.9)'
@@ -805,8 +865,8 @@ class TreeScene {
     ctx.translate(bx, by)
     ctx.rotate(swayA)
     const stemGrad = ctx.createLinearGradient(0, 0, 0, tipY - by)
-    stemGrad.addColorStop(0, '#3f6212')
-    stemGrad.addColorStop(1, '#65a30d')
+    stemGrad.addColorStop(0, palette.outer)
+    stemGrad.addColorStop(1, palette.mid)
     ctx.strokeStyle = stemGrad
     ctx.lineCap = 'round'
     ctx.lineWidth = g.S(3.4)
@@ -818,8 +878,8 @@ class TreeScene {
     // 两片子叶（呼吸张合）
     const open = 0.55 + 0.08 * Math.sin(this.t * 1.1)
     const leafGrad = ctx.createLinearGradient(0, tipY - by, g.S(20), tipY - by - g.S(14))
-    leafGrad.addColorStop(0, '#4ade80')
-    leafGrad.addColorStop(1, '#16a34a')
+    leafGrad.addColorStop(0, palette.inner)
+    leafGrad.addColorStop(1, palette.mid)
     ctx.fillStyle = leafGrad
     ctx.save()
     ctx.translate(0, tipY - by)
@@ -831,19 +891,32 @@ class TreeScene {
     ctx.rotate(open)
     ctx.beginPath(); ctx.ellipse(g.S(9), -g.S(3), g.S(11), g.S(4.6), 0.4, 0, Math.PI * 2); ctx.fill()
     ctx.restore()
+
+    // 晨露高光：幼苗阶段的识别锚点，远看就和“种子”区分开。
+    if (fx.dew) {
+      ctx.fillStyle = 'rgba(255,255,255,0.82)'
+      ctx.beginPath()
+      ctx.arc(g.S(6), tipY - by - g.S(5), g.S(2.2), 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = 'rgba(191,219,254,0.40)'
+      ctx.beginPath()
+      ctx.arc(g.S(6), tipY - by - g.S(5), g.S(4.4), 0, Math.PI * 2)
+      ctx.fill()
+    }
     ctx.restore()
   }
 
   _drawTrunk(ctx, g) {
     const { trunk, branches } = this.layout
+    const palette = this._palette()
     const X = g.X, Y = g.Y, S = g.S
     // 树干（填充路径，锥形 + 微 S 曲线）
     const bx = X(trunk.x)
     const trunkGrad = ctx.createLinearGradient(bx - S(trunk.wBase), 0, bx + S(trunk.wBase), 0)
-    trunkGrad.addColorStop(0, '#2c1a0c')
-    trunkGrad.addColorStop(0.45, '#5d3a1c')
-    trunkGrad.addColorStop(0.8, '#6b4423')
-    trunkGrad.addColorStop(1, '#3a2210')
+    trunkGrad.addColorStop(0, palette.trunkDark)
+    trunkGrad.addColorStop(0.45, palette.trunkLight)
+    trunkGrad.addColorStop(0.8, palette.trunkLight)
+    trunkGrad.addColorStop(1, palette.trunkDark)
     ctx.beginPath()
     ctx.moveTo(bx - S(trunk.wBase), Y(trunk.baseY))
     ctx.bezierCurveTo(
@@ -868,13 +941,13 @@ class TreeScene {
       ctx.beginPath()
       ctx.moveTo(X(b.start.x), Y(b.start.y))
       ctx.quadraticCurveTo(X(b.ctrl.x), Y(b.ctrl.y), X(b.end.x), Y(b.end.y))
-      ctx.strokeStyle = '#4a2c14'
+      ctx.strokeStyle = palette.trunkLight
       ctx.lineWidth = S(b.w)
       ctx.stroke()
       ctx.beginPath()
       ctx.moveTo(X(b.start.x - 1), Y(b.start.y - 1))
       ctx.quadraticCurveTo(X(b.ctrl.x - 1), Y(b.ctrl.y - 1), X(b.end.x - 1), Y(b.end.y - 1))
-      ctx.strokeStyle = 'rgba(196,181,253,0.16)'
+      ctx.strokeStyle = `rgba(${palette.glow},0.16)`
       ctx.lineWidth = S(b.w * 0.4)
       ctx.stroke()
     }
@@ -883,14 +956,15 @@ class TreeScene {
   _drawCanopy(ctx, g) {
     const { canopy, blobs, accents } = this.layout
     const fx = this._fx()
+    const palette = this._palette()
     const { cx, cy, rx, ry } = canopy
     const breath = 1 + 0.018 * Math.sin(this.t * 1.5)
     const pulse = this.crownPulse
     const haloScale = fx.halo || 1
 
-    // 树冠整体外晕（强度随皮肤阶段提升；金叶阶段转为金色光晕）
+    // 树冠整体外晕：改为读取当前皮肤 palette，这样每一阶的主色都真正不同。
     const gold = !!fx.goldCanopy
-    const haloColor = gold ? '251,191,36' : '139,92,246'
+    const haloColor = gold ? '251,191,36' : palette.glow
     const haloA = (0.16 + pulse * 0.22) * haloScale
     const halo = ctx.createRadialGradient(g.X(cx), g.Y(cy), g.S(20), g.X(cx), g.Y(cy), g.S(rx * 1.25))
     halo.addColorStop(0, `rgba(${haloColor},${haloA})`)
@@ -900,21 +974,37 @@ class TreeScene {
     ctx.fillStyle = halo
     ctx.fill()
 
+    // 金叶阶段的日冕光刺：提升“王冠感”，远看比普通金色叶冠更有压迫感。
+    if (fx.sunSpokes) {
+      ctx.save()
+      ctx.translate(g.X(cx), g.Y(cy))
+      ctx.rotate(this.t * 0.08)
+      for (let i = 0; i < 10; i++) {
+        ctx.rotate(Math.PI * 2 / 10)
+        const ray = ctx.createLinearGradient(0, -g.S(ry * 0.7), 0, -g.S(ry * 1.32))
+        ray.addColorStop(0, 'rgba(252,211,77,0.0)')
+        ray.addColorStop(1, 'rgba(252,211,77,0.22)')
+        ctx.beginPath()
+        ctx.moveTo(-g.S(4), -g.S(ry * 0.70))
+        ctx.lineTo(g.S(4), -g.S(ry * 0.70))
+        ctx.lineTo(g.S(1.5), -g.S(ry * 1.32))
+        ctx.lineTo(-g.S(1.5), -g.S(ry * 1.32))
+        ctx.closePath()
+        ctx.fillStyle = ray
+        ctx.fill()
+      }
+      ctx.restore()
+    }
+
     // 叶团（呼吸缩放，落地脉冲增亮；金叶阶段为金色叶冠）
     blobs.forEach((b, i) => {
       const r = b.r * (breath + 0.012 * Math.sin(this.t * 1.1 + i * 1.7))
       const bx = g.X(b.x), by = g.Y(b.y)
       const grad = ctx.createRadialGradient(bx, by - g.S(r * 0.18), g.S(r * 0.08), bx, by, g.S(r))
       const innerA = 0.42 + pulse * 0.20
-      if (gold) {
-        grad.addColorStop(0, `rgba(253,224,71,${innerA})`)
-        grad.addColorStop(0.55, `rgba(217,119,6,${0.32 + pulse * 0.12})`)
-        grad.addColorStop(1, 'rgba(120,53,15,0.04)')
-      } else {
-        grad.addColorStop(0, `rgba(147,112,246,${innerA})`)
-        grad.addColorStop(0.55, `rgba(109,40,217,${0.30 + pulse * 0.12})`)
-        grad.addColorStop(1, 'rgba(59,7,100,0.03)')
-      }
+      grad.addColorStop(0, withAlpha(palette.inner, Math.min(1, innerA)))
+      grad.addColorStop(0.55, withAlpha(palette.mid, Math.min(0.65, 0.32 + pulse * 0.12)))
+      grad.addColorStop(1, withAlpha(palette.outer, 0.04))
       ctx.beginPath()
       ctx.arc(bx, by, g.S(r), 0, Math.PI * 2)
       ctx.fillStyle = grad
@@ -948,16 +1038,40 @@ class TreeScene {
     accents.forEach((b, i) => {
       const tw = 0.16 + 0.10 * Math.sin(this.t * 1.8 + i * 2.1) + pulse * 0.2
       const grad = ctx.createRadialGradient(g.X(b.x), g.Y(b.y), 0, g.X(b.x), g.Y(b.y), g.S(b.r))
-      grad.addColorStop(0, `rgba(221,214,254,${tw})`)
-      grad.addColorStop(1, 'rgba(221,214,254,0)')
+      grad.addColorStop(0, `rgba(${gold ? '253,224,71' : palette.glow},${tw})`)
+      grad.addColorStop(1, `rgba(${gold ? '253,224,71' : palette.glow},0)`)
       ctx.beginPath()
       ctx.arc(g.X(b.x), g.Y(b.y), g.S(b.r), 0, Math.PI * 2)
       ctx.fillStyle = grad
       ctx.fill()
     })
 
+    // 星图连线：星辉 / 万象阶段把高亮节点串起来，形成“树冠即星图”的辨识度。
+    if (fx.constellation && accents.length > 2) {
+      ctx.beginPath()
+      accents.forEach((b, i) => {
+        const px = g.X(b.x)
+        const py = g.Y(b.y)
+        if (i === 0) ctx.moveTo(px, py)
+        else ctx.lineTo(px, py)
+      })
+      ctx.closePath()
+      ctx.strokeStyle = `rgba(${palette.glow},0.14)`
+      ctx.lineWidth = g.S(0.9)
+      ctx.stroke()
+    }
+
     // 花簇点缀（繁花+）
     if (fx.blossoms) {
+      if (fx.blossomHalo) {
+        const petalHalo = ctx.createRadialGradient(g.X(cx), g.Y(cy), g.S(rx * 0.2), g.X(cx), g.Y(cy), g.S(rx * 1.12))
+        petalHalo.addColorStop(0, 'rgba(249,168,212,0.10)')
+        petalHalo.addColorStop(1, 'rgba(249,168,212,0)')
+        ctx.beginPath()
+        ctx.ellipse(g.X(cx), g.Y(cy), g.S(rx * 1.12), g.S(ry * 1.08), 0, 0, Math.PI * 2)
+        ctx.fillStyle = petalHalo
+        ctx.fill()
+      }
       for (const bl of this.blossoms) {
         const bx = g.X(cx + rx * bl.rf * Math.cos(bl.theta))
         const by = g.Y(cy + ry * bl.rf * Math.sin(bl.theta))
@@ -977,6 +1091,51 @@ class TreeScene {
         ctx.fill()
         ctx.globalAlpha = 1
       }
+    }
+
+    // 翡翠碎光：青树阶段增加晶面闪点，让“玉树”感更明确。
+    if (fx.prismSparkles) {
+      for (let i = 0; i < accents.length; i++) {
+        const px = g.X(accents[i].x + Math.sin(this.t * 0.8 + i) * 4)
+        const py = g.Y(accents[i].y + Math.cos(this.t * 0.7 + i * 0.8) * 3)
+        ctx.save()
+        ctx.translate(px, py)
+        ctx.rotate(this.t * 0.4 + i)
+        ctx.globalAlpha = 0.32 + 0.18 * Math.sin(this.t * 2 + i)
+        ctx.fillStyle = '#99f6e4'
+        burstPath(ctx, g.S(4.2), g.S(1.4), 4)
+        ctx.fill()
+        ctx.restore()
+      }
+      ctx.globalAlpha = 1
+    }
+
+    // 月芽小树的叶尖星闪：用于把“小树”从普通青树里拉出来。
+    if (fx.leafSpark) {
+      for (let i = 0; i < Math.min(3, accents.length); i++) {
+        ctx.save()
+        ctx.translate(g.X(accents[i].x), g.Y(accents[i].y - 6))
+        ctx.rotate(this.t * 0.3 + i)
+        ctx.globalAlpha = 0.34 + 0.14 * Math.sin(this.t * 2.2 + i)
+        ctx.fillStyle = palette.accent
+        star4Path(ctx, g.S(3.2))
+        ctx.fill()
+        ctx.restore()
+      }
+      ctx.globalAlpha = 1
+    }
+
+    // 万象阶段的极光纹理：在树冠内部再叠一层流动色带。
+    if (fx.auroraVeins) {
+      const ribbon = ctx.createLinearGradient(g.X(cx - rx), g.Y(cy - ry * 0.6), g.X(cx + rx), g.Y(cy + ry * 0.4))
+      ribbon.addColorStop(0, 'rgba(103,232,249,0.00)')
+      ribbon.addColorStop(0.35, 'rgba(103,232,249,0.10)')
+      ribbon.addColorStop(0.65, 'rgba(240,171,252,0.16)')
+      ribbon.addColorStop(1, 'rgba(240,171,252,0.00)')
+      ctx.beginPath()
+      ctx.ellipse(g.X(cx), g.Y(cy), g.S(rx * 0.98), g.S(ry * 0.94), 0, 0, Math.PI * 2)
+      ctx.fillStyle = ribbon
+      ctx.fill()
     }
   }
 
@@ -1041,6 +1200,8 @@ class TreeScene {
   _drawFruit(ctx, g, f, cx, cy, sx, sy, alpha) {
     const slot = this.layout.slots[f.slot]
     const theme = fruitTheme(f.gradient)
+    const fx = this._fx()
+    const palette = this._palette()
     const r = g.S(this.layout.fruitR)
 
     ctx.save()
@@ -1074,6 +1235,55 @@ class TreeScene {
     ctx.fillStyle = glow
     ctx.fill()
 
+    // ========== 【小值IP融合】四角星果壳（星辉+ / 万象 专属）==========
+    // 当 effects.xiaozhiStarShell=true 时，在玻璃果外面再套一层小值同款圆钝四角星壳，
+    // 紫粉线性渐变（顶部#7A57FF → 底部#6D4AFF → 暗边#5A3DDB），严格对齐IP主色。
+    // 呼吸旋转：整体缓慢旋转并随 t 正弦脉动，让"品牌识别"和"炫酷感"同时出现。
+    if (fx.xiaozhiStarShell) {
+      ctx.save()
+      ctx.translate(cx, cy)
+      ctx.scale(sx, sy)
+      // 整体呼吸脉冲：落地时放大一下，平时小幅度张合
+      const sh = 1 + 0.04 * Math.sin(this.t * 1.5 + f.phase) + this.crownPulse * 0.08
+      ctx.scale(sh, sh)
+      // 缓慢逆时针旋转，让四角星的"角"始终保持在动，更有灵气
+      ctx.rotate(-this.t * 0.22 - f.phase * 0.5)
+      // 身体宽高比按IP规范：身高≈1.2倍身宽 → 竖向略拉长
+      ctx.scale(0.92, 1.08)
+      // 外层柔光：小值紫 30% 透明度作为果壳光晕
+      ctx.save()
+      ctx.globalAlpha = 0.30 * alpha
+      const shellGlow = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.36)
+      shellGlow.addColorStop(0, 'rgba(122,87,255,0.38)')
+      shellGlow.addColorStop(1, 'rgba(90,61,219,0)')
+      xiaozhiStar4Path(ctx, r * 1.24)
+      ctx.fillStyle = shellGlow
+      ctx.fill()
+      ctx.restore()
+      // 果壳本体：线性渐变（顶部小值高光 → 底部小值阴影），对齐IP §2.2
+      const shellBody = ctx.createLinearGradient(0, -r * 1.12, 0, r * 1.12)
+      shellBody.addColorStop(0, '#7A57FF')
+      shellBody.addColorStop(1, '#6D4AFF')
+      xiaozhiStar4Path(ctx, r * 1.08)
+      ctx.fillStyle = shellBody
+      ctx.globalAlpha = 0.26 * alpha
+      ctx.fill()
+      ctx.globalAlpha = alpha
+      // 果壳描边：IP 规范的深色描边 #5A3DDB（1–2px 柔和边）
+      ctx.lineWidth = g.S(1.1)
+      ctx.strokeStyle = 'rgba(90,61,219,0.52)'
+      ctx.stroke()
+      // 腮红点缀：小值腮红粉 #FFB6D5 画在左右两肩内侧的小椭圆，增加温度感
+      ctx.fillStyle = 'rgba(255,182,213,0.42)'
+      ctx.beginPath()
+      ctx.ellipse(-r * 0.52, r * 0.12, r * 0.14, r * 0.08, 0.3, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.ellipse(r * 0.52, r * 0.12, r * 0.14, r * 0.08, -0.3, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    }
+
     // 果实本体（tier 色玻璃球，挤压拉伸以中心为原点）
     ctx.translate(cx, cy)
     ctx.scale(sx, sy)
@@ -1086,6 +1296,105 @@ class TreeScene {
     ctx.arc(0, 0, r, 0, Math.PI * 2)
     ctx.fillStyle = body
     ctx.fill()
+
+    // 每阶专属的“果实性格”：这样勋章果实不会只是不同颜色的同一个玻璃球。
+    switch (fx.fruitStyle) {
+      case 'seed-pearl':
+        ctx.beginPath()
+        ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2)
+        ctx.fillStyle = `rgba(${palette.glow},0.24)`
+        ctx.fill()
+        ctx.beginPath()
+        ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2)
+        ctx.strokeStyle = `rgba(${palette.glow},0.42)`
+        ctx.lineWidth = g.S(1.4)
+        ctx.stroke()
+        break
+      case 'dew-drop':
+        ctx.beginPath()
+        ctx.arc(0, -r * 0.98, r * 0.14, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(255,255,255,0.82)'
+        ctx.fill()
+        ctx.beginPath()
+        ctx.ellipse(r * 0.10, -r * 0.86, r * 0.22, r * 0.10, -0.4, 0, Math.PI * 2)
+        ctx.fillStyle = palette.accent
+        ctx.fill()
+        break
+      case 'glass-berry':
+        ctx.beginPath()
+        ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2)
+        ctx.strokeStyle = `rgba(${palette.glow},0.34)`
+        ctx.lineWidth = g.S(1.2)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(r * 0.68, -r * 0.1, r * 0.09, 0, Math.PI * 2)
+        ctx.fillStyle = palette.accent
+        ctx.fill()
+        break
+      case 'jade-core':
+        burstPath(ctx, r * 0.42, r * 0.24, 6)
+        ctx.fillStyle = 'rgba(204,251,241,0.30)'
+        ctx.fill()
+        ctx.beginPath()
+        ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2)
+        ctx.strokeStyle = 'rgba(153,246,228,0.36)'
+        ctx.lineWidth = g.S(1.4)
+        ctx.stroke()
+        break
+      case 'petal-orb':
+        ctx.fillStyle = 'rgba(249,168,212,0.30)'
+        for (let i = 0; i < 4; i++) {
+          const ang = i * Math.PI / 2 + Math.PI / 4
+          ctx.beginPath()
+          ctx.ellipse(Math.cos(ang) * r * 0.46, Math.sin(ang) * r * 0.46, r * 0.30, r * 0.17, ang, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        break
+      case 'sun-core':
+        ctx.save()
+        ctx.rotate(this.t * 0.12 + f.phase)
+        ctx.globalAlpha = 0.55
+        ctx.fillStyle = 'rgba(252,211,77,0.42)'
+        burstPath(ctx, r * 1.10, r * 0.74, 10)
+        ctx.fill()
+        ctx.restore()
+        ctx.beginPath()
+        ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(255,247,214,0.26)'
+        ctx.fill()
+        break
+      case 'star-core':
+        ctx.save()
+        ctx.rotate(this.t * 0.18 + f.phase)
+        ctx.fillStyle = 'rgba(224,231,255,0.34)'
+        burstPath(ctx, r * 0.54, r * 0.24, 4)
+        ctx.fill()
+        ctx.restore()
+        ctx.beginPath()
+        ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2)
+        ctx.strokeStyle = 'rgba(103,232,249,0.28)'
+        ctx.lineWidth = g.S(1.2)
+        ctx.stroke()
+        break
+      case 'nova-core':
+        ctx.save()
+        ctx.rotate(this.t * 0.16 + f.phase)
+        ctx.fillStyle = 'rgba(240,171,252,0.24)'
+        burstPath(ctx, r * 1.18, r * 0.68, 12)
+        ctx.fill()
+        ctx.restore()
+        ctx.beginPath()
+        ctx.arc(0, 0, r * 0.86, 0, Math.PI * 2)
+        ctx.strokeStyle = 'rgba(103,232,249,0.34)'
+        ctx.lineWidth = g.S(1.4)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(0, 0, r * 0.46, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(255,255,255,0.16)'
+        ctx.fill()
+        break
+    }
+
     // 边缘描边
     ctx.strokeStyle = `rgba(${theme.glow},0.5)`
     ctx.lineWidth = g.S(1)
@@ -1100,7 +1409,7 @@ class TreeScene {
     ctx.fillStyle = 'rgba(255,255,255,0.16)'
     ctx.fill()
     // 勋章图标（随果径缩放）
-    ctx.font = `${r * 0.8}px sans-serif`
+    ctx.font = `${r * 0.88}px sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.shadowColor = 'rgba(0,0,0,0.4)'
@@ -1293,6 +1602,184 @@ class TreeScene {
       ctx.beginPath(); ctx.arc(cx, cy, g.S(f.r), 0, Math.PI * 2); ctx.fill()
     }
     ctx.globalAlpha = 1
+  }
+
+  // ========== 【小值IP融合】树顶守护灵（星辉 / 万象 阶段专属）==========
+  //   纯 canvas 几何绘制，不依赖任何图片资源：
+  //   - 身体：小值同款圆钝四角星（xiaozhiStar4Path）+ 顶部高光渐变（严格对齐IP §2.2）
+  //   - 面部：两个大圆眼（眼白#FFFFFF + 瞳孔#1A1A2E + 左上小高光），对齐 IP §2.4
+  //   - 腮红：左右两肩内侧 #FFB6D5 椭圆，增强温度感
+  //   - 姿态：坐在树冠顶端（不随整树摆动，观察者视角），轻微上下浮动 + 左右轻摇
+  //   - 万象阶段：周围额外环绕 2–3 颗小星星（对齐 IP 表情规范"成长表情周围可带小星星"）
+  _drawXiaozhiGuardian(ctx, g) {
+    const fx = this._fx()
+    if (!fx.xiaozhiGuardian || !this.layout.canopy) return
+    const { cx, cy, ry } = this.layout.canopy
+    const palette = this._palette()
+    const gs = this.layout.scale || 1
+
+    // 守护灵尺寸：星辉较小(r=14)，万象更大(r=20)
+    const isCosmos = this.skin && this.skin.key === 'cosmos'
+    const baseR = isCosmos ? 20 : 14
+    const r = g.S(baseR * Math.min(1.2, 0.85 + gs * 0.2))
+
+    // 位置：树冠顶部正上方，略微偏右（视觉重心平衡）
+    //   浮动：上下正弦浮动 6–8px，左右轻摇 2–3px，呼吸脉冲 3.2%
+    const floatY = 4 + Math.sin(this.t * 1.6) * 6
+    const swayX = Math.sin(this.t * 1.2) * 2.6
+    const breath = 1 + 0.032 * Math.sin(this.t * 1.8)
+    const headX = g.X(cx + 6 + swayX)
+    const headY = g.Y(cy - ry - 10) - floatY
+
+    ctx.save()
+    ctx.translate(headX, headY)
+    ctx.scale(breath, breath)
+    // 宽高比按IP规范：身高≈1.2倍身宽
+    ctx.scale(0.92, 1.1)
+
+    // 1) 外柔光：小值紫 + 腮红粉的混合径向渐变，让守护灵从夜景背景里"浮起来"
+    ctx.save()
+    ctx.globalAlpha = 0.55
+    const aura = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 2.2)
+    aura.addColorStop(0, 'rgba(122,87,255,0.28)')
+    aura.addColorStop(0.6, 'rgba(255,182,213,0.12)')
+    aura.addColorStop(1, 'rgba(90,61,219,0)')
+    xiaozhiStar4Path(ctx, r * 1.9)
+    ctx.fillStyle = aura
+    ctx.fill()
+    ctx.restore()
+
+    // 2) 身体本体：线性渐变 顶部#7A57FF（高光）→ 底部#6D4AFF（阴影）
+    const body = ctx.createLinearGradient(0, -r * 1.05, 0, r * 1.05)
+    body.addColorStop(0, '#7A57FF')
+    body.addColorStop(1, '#6D4AFF')
+    xiaozhiStar4Path(ctx, r)
+    ctx.fillStyle = body
+    ctx.fill()
+    // 2.5) 1–2px 柔和暗部描边：#5A3DDB 50% 透明度
+    ctx.strokeStyle = 'rgba(90,61,219,0.52)'
+    ctx.lineWidth = g.S(1.1)
+    ctx.stroke()
+
+    // 3) 左上 45° 面部高光条：对齐 IP 规范 §2.3「光源方向左上45°」
+    ctx.save()
+    ctx.globalAlpha = 0.28
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.ellipse(-r * 0.30, -r * 0.32, r * 0.28, r * 0.18, -0.55, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+
+    // 4) 眼睛：两个大圆眼，间距约等于一个眼球直径，瞳孔左上有白色小高光点
+    //   眼球半径 = r * 0.22，瞳孔 = 眼球 50%（对齐 IP §2.4）
+    const eyeR = r * 0.22
+    const pupilR = eyeR * 0.5
+    const eyeY = -r * 0.02
+    // 左眼
+    ctx.beginPath(); ctx.arc(-r * 0.28, eyeY, eyeR, 0, Math.PI * 2)
+    ctx.fillStyle = '#FFFFFF'; ctx.fill()
+    ctx.beginPath(); ctx.arc(-r * 0.26, eyeY + r * 0.01, pupilR, 0, Math.PI * 2)
+    ctx.fillStyle = '#1A1A2E'; ctx.fill()
+    // 左眼高光
+    ctx.beginPath(); ctx.arc(-r * 0.32, eyeY - r * 0.06, pupilR * 0.36, 0, Math.PI * 2)
+    ctx.fillStyle = '#FFFFFF'; ctx.fill()
+    // 右眼
+    ctx.beginPath(); ctx.arc(r * 0.28, eyeY, eyeR, 0, Math.PI * 2)
+    ctx.fillStyle = '#FFFFFF'; ctx.fill()
+    ctx.beginPath(); ctx.arc(r * 0.30, eyeY + r * 0.01, pupilR, 0, Math.PI * 2)
+    ctx.fillStyle = '#1A1A2E'; ctx.fill()
+    // 右眼高光
+    ctx.beginPath(); ctx.arc(r * 0.24, eyeY - r * 0.06, pupilR * 0.36, 0, Math.PI * 2)
+    ctx.fillStyle = '#FFFFFF'; ctx.fill()
+
+    // 5) 嘴巴：温和微笑小弧线，位于双眼下方居中（对齐 IP 默认表情"温和微笑"）
+    ctx.strokeStyle = '#1A1A2E'
+    ctx.lineWidth = g.S(1)
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(-r * 0.16, r * 0.30)
+    ctx.quadraticCurveTo(0, r * 0.44, r * 0.16, r * 0.30)
+    ctx.stroke()
+
+    // 6) 腮红：#FFB6D5 左右两个半透明椭圆（对齐 IP §2.2 腮红/点缀）
+    ctx.fillStyle = 'rgba(255,182,213,0.55)'
+    ctx.beginPath()
+    ctx.ellipse(-r * 0.46, r * 0.22, r * 0.15, r * 0.08, 0.3, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.ellipse(r * 0.46, r * 0.22, r * 0.15, r * 0.08, -0.3, 0, Math.PI * 2)
+    ctx.fill()
+
+    ctx.restore()
+
+    // 7) 万象阶段专属：守护灵周围环绕 2–3 颗小星星（对齐 IP 成长表情"周围带小星星"）
+    if (isCosmos) {
+      for (let i = 0; i < 3; i++) {
+        const ang = this.t * 0.6 + i * (Math.PI * 2 / 3)
+        const sx = headX + Math.cos(ang) * r * 2.4
+        const sy = headY + Math.sin(ang) * r * 1.9
+        const tw = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(this.t * 2.4 + i * 1.7))
+        ctx.save()
+        ctx.translate(sx, sy)
+        ctx.globalAlpha = tw * 0.85
+        // 交替色：金紫粉三色（符合现有成就页"夜间深紫玻璃 + 金紫渐变"基调）
+        ctx.fillStyle = i === 0 ? '#fde68a' : (i === 1 ? '#c084fc' : '#ffb6d5')
+        star4Path(ctx, g.S(3.2))
+        ctx.fill()
+        ctx.restore()
+      }
+      ctx.globalAlpha = 1
+    }
+  }
+
+  // ========== 【小值IP融合】种子 / 幼苗 孵化光晕 ==========
+  //   对齐 effects.xiaozhiHatch 开关：在种子/幼苗周围画双层四角星呼吸环，
+  //   外环小值紫(#7A57FF)、内环小值腮红粉(#FFB6D5)，象征"小值孵化陪伴你的成长起点"。
+  _drawXiaozhiHatch(ctx, g) {
+    const fx = this._fx()
+    if (!fx.xiaozhiHatch || !this.layout.sprout) return
+    const palette = this._palette()
+    const sp = this.layout.sprout
+    const bx = g.X(sp.x)
+    const by = g.Y(sp.baseY) - g.S(12)
+    const pulse = 0.5 + 0.5 * Math.sin(this.t * 1.4)
+
+    ctx.save()
+    ctx.translate(bx, by)
+
+    // 外环：小值紫 圆钝四角星，呼吸放大 14%
+    const outerR = g.S(42 + pulse * 6)
+    ctx.save()
+    ctx.globalAlpha = 0.18 + pulse * 0.10
+    ctx.scale(0.92, 1.08)
+    const outerGrad = ctx.createRadialGradient(0, 0, outerR * 0.2, 0, 0, outerR * 1.1)
+    outerGrad.addColorStop(0, 'rgba(122,87,255,0.28)')
+    outerGrad.addColorStop(1, 'rgba(122,87,255,0)')
+    xiaozhiStar4Path(ctx, outerR)
+    ctx.fillStyle = outerGrad
+    ctx.fill()
+    // 外环描边：#5A3DDB 深色细描边
+    ctx.strokeStyle = 'rgba(90,61,219,0.42)'
+    ctx.lineWidth = g.S(1)
+    ctx.stroke()
+    ctx.restore()
+
+    // 内环：小值腮红粉 圆钝四角星，比外环小约 40%，相位相反呼吸
+    const innerPulse = 0.5 + 0.5 * Math.sin(this.t * 1.4 + Math.PI)
+    const innerR = g.S(22 + innerPulse * 4)
+    ctx.save()
+    ctx.globalAlpha = 0.24 + innerPulse * 0.12
+    ctx.scale(0.9, 1.1)
+    ctx.rotate(Math.PI / 4)  // 内环斜 45°，和外环错开角度更有层次
+    const innerGrad = ctx.createRadialGradient(0, 0, innerR * 0.2, 0, 0, innerR * 1.1)
+    innerGrad.addColorStop(0, 'rgba(255,182,213,0.34)')
+    innerGrad.addColorStop(1, 'rgba(255,182,213,0)')
+    xiaozhiStar4Path(ctx, innerR)
+    ctx.fillStyle = innerGrad
+    ctx.fill()
+    ctx.restore()
+
+    ctx.restore()
   }
 
   _drawEffects(ctx, g) {

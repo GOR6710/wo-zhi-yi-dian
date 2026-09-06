@@ -105,7 +105,7 @@ page {
 .v10-milestone-num {
   width: 48rpx;
   height: 48rpx;
-  background: linear-gradient(135deg, #a78bfa, #6D4AFF);
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -164,7 +164,7 @@ page {
 .v10-verify-icon {
   width: 72rpx;
   height: 72rpx;
-  background: linear-gradient(135deg, #a78bfa, #6D4AFF);
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -205,7 +205,7 @@ page {
 .v10-poster-btn {
   width: 100%;
   padding: 26rpx 0;
-  background: linear-gradient(135deg, #7A57FF, #6D4AFF);
+  background: linear-gradient(135deg, #7c3aed, #7c3aed);
   color: #fff;
   border: none;
   border-radius: 44rpx;

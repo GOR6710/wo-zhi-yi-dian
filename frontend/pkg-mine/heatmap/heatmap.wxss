@@ -219,7 +219,7 @@
 .activity-type__fill {
   height: 100%;
   border-radius: 6rpx;
-  background: linear-gradient(90deg, #6D4AFF, #7C5CFC);
+  background: linear-gradient(90deg, #7c3aed, #7C5CFC);
   transition: width 0.6s ease;
 }
 
@@ -255,7 +255,7 @@
 .trend-bar__fill {
   width: 100%;
   border-radius: 6rpx 6rpx 0 0;
-  background: linear-gradient(180deg, #6D4AFF, #7C5CFC);
+  background: linear-gradient(180deg, #7c3aed, #7C5CFC);
   min-height: 8rpx;
   height: 100%;
 }

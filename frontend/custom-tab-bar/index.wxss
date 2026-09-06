@@ -64,32 +64,48 @@
 }
 
 .tab-item--active .tab-label {
-  color: #f97316;
+  color: #ff6b35;
   font-weight: 600;
 }
 
-/* 中央值圈 tab：与其他 tab 平齐，保留紫蓝品牌色作为视觉识别 */
+/* 中央值圈 tab：凸起圆形按钮 */
 .tab-item--circle {
   flex: 1;
+  position: relative;
 }
 
-.tab-item--circle .tab-circle-icon {
-  font-size: 32rpx;
-  line-height: 1;
-  font-weight: 700;
-  color: #7C3AED;
-  transition: transform 0.15s ease;
+.tab-circle-btn {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff9a5a 0%, #ff6b35 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6rpx 20rpx rgba(255, 107, 53, 0.4);
+  margin-top: -40rpx;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* 值圈选中态：紫色系胶囊，与其他 tab 的橙色系形成区分 */
-.tab-item--circle.tab-item--active .tab-icon-wrap {
-  background: #ede9fe;
+.tab-circle-earth {
+  width: 48rpx;
+  height: 48rpx;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><line x1='2' y1='12' x2='22' y2='12'/><path d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z'/></svg>");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.tab-item--circle.tab-item--active .tab-circle-btn {
+  transform: scale(1.05);
+  box-shadow: 0 8rpx 24rpx rgba(255, 107, 53, 0.5);
 }
 
 .tab-item--circle.tab-item--active .tab-label {
-  color: #7C3AED;
+  color: #ff6b35;
+  font-weight: 600;
 }
 
-.tab-item--circle:active .tab-circle-icon {
-  transform: scale(0.9);
+.tab-item--circle:active .tab-circle-btn {
+  transform: scale(0.92);
 }

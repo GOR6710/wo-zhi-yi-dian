@@ -118,6 +118,8 @@ Page({
     const loggedIn = checkLogin()
     this.setData({ isGuest: !loggedIn, loading: false })
     if (loggedIn) this.refreshData(true)
+    // 开启分享菜单：允许「转发给朋友」+「分享到朋友圈」（朋友圈走右上角 ···）
+    wx.showShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] })
   },
 
   onShow() {
@@ -134,7 +136,16 @@ Page({
       const notesDirty = wx.getStorageSync('notesDirty')
       const tasksDirty = wx.getStorageSync('tasksDirty')
 
-      if (notesDirty) {
+      if (wx.getStorageSync('signinDirty')) {
+        // 场景 A2：从每日签到页签到后回跳 → 失效签到/经验/统计/图鉴/勋章缓存
+        wx.removeStorageSync('signinDirty')
+        cache.invalidate('exp:getSignInCalendar')
+        cache.invalidate('exp:getExpInfo')
+        cache.invalidate('auth:getStats')
+        cache.invalidate('catalog:getProgress')
+        cache.invalidate('medals:listMedals')
+        this.refreshData(true)
+      } else if (notesDirty) {
         // 场景 A：笔记发布/删除后回跳 → 只失效笔记相关缓存
         wx.removeStorageSync('notesDirty')
         cache.invalidate('notes:listMine')
@@ -649,6 +660,57 @@ Page({
     })
   },
 
+  // ========== 笔记分享 ==========
+  // 「分享」按钮是 <button open-type="share">：点击会先触发本方法暂存当前笔记，
+  // 再触发页面 onShareAppMessage 拉起「转发给朋友」面板（小程序无 wx.shareAppMessage 命令式 API）。
+  // 朋友圈分享走右上角 ··· 菜单（onShareTimeline），已在 onLoad 通过 showShareMenu 开启。
+  onNoteShare(e) {
+    const { note } = e.detail || {}
+    if (!note || !note.id) return
+    this._shareNote = note
+  },
+
+  // 组装笔记转发数据（好友会话卡片）
+  buildNoteShareData(note) {
+    const user = getCurrentUser() || {}
+    const name = note.nickname || user.nickname || '我'
+    const content = (note.content || '').replace(/\s+/g, ' ').trim()
+    const title = content
+      ? `${name} 的成长笔记：${content.slice(0, 30)}${content.length > 30 ? '…' : ''}`
+      : `${name} 在「我值一点」分享了一条成长笔记`
+    return {
+      title,
+      path: '/pkg-achv/circle/circle',
+      imageUrl: (note.images && note.images[0]) || ''
+    }
+  },
+
+  // 页面级转发：由「分享」按钮（open-type="share"）触发，返回暂存笔记的卡片数据
+  onShareAppMessage() {
+    const note = this._shareNote
+    if (note) return this.buildNoteShareData(note)
+    const user = getCurrentUser() || {}
+    return {
+      title: `${user.nickname || '我'} 的成长笔记 · 我值一点`,
+      path: '/pkg-achv/circle/circle'
+    }
+  },
+
+  // 朋友圈分享（从右上角 ··· 触发，data 由 onNoteShare 暂存）
+  onShareTimeline() {
+    const note = this._shareNote
+    const user = getCurrentUser() || {}
+    const content = (note && note.content || '').replace(/\s+/g, ' ').trim()
+    const title = content
+      ? `${user.nickname || '我'} 的成长笔记：${content.slice(0, 30)}${content.length > 30 ? '…' : ''}`
+      : '我值一点 · 成长笔记'
+    return {
+      title,
+      query: note ? `noteId=${note.id}` : '',
+      imageUrl: (note && note.images && note.images[0]) || ''
+    }
+  },
+
   // ========== 入口跳转 ==========
   goGrowthReport() {
     wx.navigateTo({ url: '/pkg-mine/growth-report/growth-report' })
@@ -711,38 +773,13 @@ Page({
   },
 
   /**
-   * 签到按钮点击事件（V10）
-   * 【性能优化】签到成功后手动失效相关缓存，保证下次切 Tab 能拿到最新数据
+   * 右上角绿色签到按钮：跳转到每日签到页（pkg-mine/signin）
+   * 【变更】不再在本页直接调 expApi.signIn() 静默自动签到，
+   * 改为进入完整签到页，让用户看到本周日历 / 连续奖励 / 历史记录后再主动签到。
+   * 签到成功后签到页会写 signinDirty 标记，本页 onShow 读到即失效缓存并刷新。
    */
   handleSignIn() {
-    // 获取全局缓存实例（签到成功后要失效相关缓存）
-    const cache = getApp().globalData.cache
-    this.setData({ signingIn: true })
-    expApi.signIn()
-      .then(res => {
-        // 由于 cloud.js 的处理，成功时直接返回 data，失败时 reject
-        wx.showToast({
-          title: '签到成功',
-          icon: 'success'
-        })
-        // ===== 签到成功：失效相关缓存 =====
-        cache.invalidate('exp:getSignInCalendar')  // 失效签到日历
-        cache.invalidate('auth:getStats')           // 失效统计（签到天数/经验值可能更新）
-        cache.invalidate('catalog:getProgress')     // 失效图鉴进度（可能解锁连续签到成就）
-        this.setData({
-          signedToday: true,
-          signingIn: false
-        })
-        // 非强制刷新（统计类会从新的缓存开始重新加载，其他接口复用已有缓存）
-        this.refreshData(false)
-      })
-      .catch(err => {
-        console.error('[handleSignIn] error:', err)
-        wx.showToast({
-          title: err.message || '签到失败',
-          icon: 'none'
-        })
-        this.setData({ signingIn: false })
-      })
+    if (!requireLogin()) return
+    wx.navigateTo({ url: '/pkg-mine/signin/signin' })
   }
 })

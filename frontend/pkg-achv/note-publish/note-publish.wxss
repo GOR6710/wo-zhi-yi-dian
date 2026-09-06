@@ -169,7 +169,7 @@ page {
 }
 
 .np-row-sub--value {
-  color: #6D4AFF;
+  color: #7c3aed;
   font-weight: 500;
 }
 
@@ -214,7 +214,7 @@ page {
 }
 
 .np-vis-track--on {
-  background: #6D4AFF !important;
+  background: #7c3aed !important;
 }
 
 .np-vis-switch:active .np-vis-track {
@@ -451,7 +451,7 @@ page {
   width: 72rpx;
   height: 72rpx;
   border-radius: 50%;
-  background: #6D4AFF;
+  background: #7c3aed;
   color: #fff;
   display: flex;
   align-items: center;
@@ -488,7 +488,7 @@ page {
 .np-pending-bar-fill {
   width: 0%;
   height: 100%;
-  background: #6D4AFF;
+  background: #7c3aed;
   border-radius: 999rpx;
   transition: width 0.1s linear;
 }
@@ -551,7 +551,7 @@ page {
   width: 64rpx;
   height: 64rpx;
   border-radius: 50%;
-  background: #6D4AFF;
+  background: #7c3aed;
   color: #fff;
   display: flex;
   align-items: center;

@@ -21,13 +21,13 @@
     <view class="tab-label">成长</view>
   </view>
 
-  <!-- 中央 Tab：值圈入口（与其他四个 tab 平齐）-->
+  <!-- 中央 Tab：值圈入口（凸起圆形按钮）-->
   <view
     class="tab-item tab-item--circle {{circleActive ? 'tab-item--active' : ''}}"
     bindtap="onFabTap"
   >
-    <view class="tab-icon-wrap">
-      <text class="tab-circle-icon">值</text>
+    <view class="tab-circle-btn">
+      <view class="tab-circle-earth"></view>
     </view>
     <view class="tab-label">值圈</view>
   </view>

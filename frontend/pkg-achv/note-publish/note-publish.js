@@ -630,9 +630,13 @@ Page({
       // ---------- 4. 成功 ----------
       step = 'done'
       wx.hideLoading()
-      // ===== 【性能优化】笔记发布/更新成功：notesDirty + tasksDirty + 失效缓存 =====
-      // 通知成长页 / 值圈强制刷新（其 onShow 有 30s 缓存节流）
+      // ===== 【性能优化】笔记发布/更新成功：notesDirty + circleDirty + tasksDirty + 失效缓存 =====
+      // notesDirty → 成长页（listMine 刷新）；circleDirty → 值圈（listCircle 刷新，独立标记避免被成长页消费）
       wx.setStorageSync('notesDirty', Date.now())
+      if (visibility === 'org') {
+        // 仅「发布到值圈」的笔记需要刷新值圈流，写入独立标记确保值圈页一定重新拉取
+        wx.setStorageSync('circleDirty', Date.now())
+      }
       // 如果笔记是绑定任务的，也触发任务缓存失效（任务统计/状态可能变了）
       if (taskId) {
         wx.setStorageSync('tasksDirty', Date.now())
