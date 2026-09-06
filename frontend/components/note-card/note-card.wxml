@@ -64,6 +64,10 @@
       <text class="nc-action-icon">💬</text>
       <text class="nc-action-text">{{note.commentCount || 0}} 评论</text>
     </view>
+    <button class="nc-action nc-action--share" open-type="share" data-note="{{note}}" bindtap="onShare">
+      <text class="nc-action-icon">🔗</text>
+      <text class="nc-action-text">分享</text>
+    </button>
     <view class="nc-action nc-action--edit" wx:if="{{note.isMine}}" catchtap="onEdit">
       <text class="nc-action-icon">✏️</text>
       <text class="nc-action-text">编辑</text>

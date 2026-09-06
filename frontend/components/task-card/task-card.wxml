@@ -8,7 +8,8 @@
   <view class="v10-info">
     <view class="v10-title">{{task.title}}</view>
     <view class="v10-desc">{{v10DescText}}</view>
-    <view class="v10-tags" wx:if="{{categoryInfo || isMultiClaim}}">
+    <view class="v10-tags" wx:if="{{categoryInfo || isMultiClaim || isDreamTask}}">
+      <text class="v10-tag v10-tag--dream" wx:if="{{isDreamTask}}">🌈 梦想规划</text>
       <text class="v10-tag" wx:if="{{categoryInfo}}">{{categoryInfo.emoji}} {{categoryInfo.label}}</text>
       <!-- V1.1 任务5：多人协作标签 -->
       <text class="v10-tag v10-tag--team {{isFull ? 'v10-tag--full' : ''}}" wx:if="{{isMultiClaim}}">👥 {{claimSlotText}}</text>
@@ -32,8 +33,9 @@
   <!-- 描述 -->
   <view class="task-desc text-secondary">{{task.description}}</view>
 
-  <!-- V0.1.0 奖励标签行：分类 / 悬赏 / 经验 -->
-  <view class="reward-tags" wx:if="{{categoryInfo || rewardAmountText || rewardExpText}}">
+  <!-- V0.1.0 奖励标签行：梦想 / 分类 / 悬赏 / 经验 -->
+  <view class="reward-tags" wx:if="{{isDreamTask || categoryInfo || rewardAmountText || rewardExpText}}">
+    <view class="reward-tag reward-tag--dream" wx:if="{{isDreamTask}}">🌈 梦想规划 · {{dreamStatusText}}</view>
     <view class="reward-tag reward-tag--category" wx:if="{{categoryInfo}}">{{categoryInfo.emoji}} {{categoryInfo.label}}</view>
     <view class="reward-tag reward-tag--bounty" wx:if="{{rewardAmountText}}">💰 悬赏 {{rewardAmountText}}</view>
     <view class="reward-tag reward-tag--exp" wx:if="{{rewardExpText}}">🌱 {{rewardExpText}} 经验</view>

@@ -25,7 +25,7 @@
   width: 76rpx;
   height: 76rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #fb923c, #f97316);
+  background: linear-gradient(135deg, #ff8c5a, #ff6b35);
   flex-shrink: 0;
 }
 
@@ -56,7 +56,7 @@
 
 .nc-badge--mine {
   background: rgba(109, 74, 255, 0.12);
-  color: #6d4aff;
+  color: #7c3aed;
 }
 
 .nc-badge--private {
@@ -100,7 +100,7 @@
 
 .nc-title--free {
   font-weight: 600;
-  color: #6d4aff;
+  color: #7c3aed;
 }
 
 /* ========== 正文 ========== */
@@ -120,7 +120,7 @@
 
 .nc-fold-btn {
   font-size: 25rpx;
-  color: #6d4aff;
+  color: #7c3aed;
   font-weight: 600;
   margin-top: 8rpx;
 }
@@ -165,7 +165,7 @@
 .nc-audio-text { font-size: 25rpx; color: #4b5563; flex: 1; }
 .nc-audio-play {
   font-size: 23rpx;
-  color: #6d4aff;
+  color: #7c3aed;
   font-weight: 600;
 }
 
@@ -198,7 +198,30 @@
 
 /* 编辑：紫色 */
 .nc-action--edit {
-  color: #6d4aff;
+  color: #7c3aed;
+}
+
+/* 分享：蓝色（区分其余操作） */
+.nc-action--share {
+  color: #2563eb;
+}
+
+/* 重置 button 默认外观，使其与 view 互动项视觉一致（open-type="share" 才能拉起转发面板） */
+button.nc-action--share {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  line-height: normal;
+  font-size: inherit;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding-right: 32rpx;
+}
+button.nc-action--share::after {
+  border: none;
 }
 
 /* 删除：红色 */
@@ -224,13 +247,13 @@
 .nc-comment:last-child { margin-bottom: 0; }
 
 .nc-comment-name {
-  color: #6d4aff;
+  color: #7c3aed;
   font-weight: 600;
 }
 
 .nc-comment-more {
   font-size: 24rpx;
-  color: #6d4aff;
+  color: #7c3aed;
   font-weight: 600;
   margin-top: 8rpx;
 }

@@ -21,8 +21,8 @@
   height: 200rpx;
   border-radius: 20rpx;
   overflow: hidden;
-  background: var(--color-bg, #f6f4fc);
-  border: 2rpx solid var(--color-border, #ece8f6);
+  background: var(--color-bg, #f5f5f7);
+  border: 2rpx solid var(--color-border, #F2F2F5);
 }
 
 .fu-img {
@@ -59,7 +59,7 @@
 
 .fu-progress-fill {
   height: 100%;
-  background: var(--color-primary, #6d4aff);
+  background: var(--color-primary, #7c3aed);
   border-radius: 5rpx;
   transition: width 0.2s ease;
 }
@@ -100,8 +100,8 @@
   display: flex;
   align-items: center;
   padding: 20rpx 24rpx;
-  background: var(--color-bg, #f6f4fc);
-  border: 2rpx solid var(--color-border, #ece8f6);
+  background: var(--color-bg, #f5f5f7);
+  border: 2rpx solid var(--color-border, #F2F2F5);
   border-radius: 20rpx;
   margin-bottom: 16rpx;
   box-sizing: border-box;
@@ -145,9 +145,9 @@
 
 /* 状态标签配色 */
 .fu-status--ok      { color: #22c55e; }
-.fu-status--ing     { color: var(--color-primary, #6d4aff); }
+.fu-status--ing     { color: var(--color-primary, #7c3aed); }
 .fu-status--pending { color: #a78bfa; }
-.fu-status--err     { color: #ff4757; }
+.fu-status--err     { color: #ef4444; }
 
 /* 右侧按钮组 */
 .fu-doc-actions {
@@ -162,16 +162,16 @@
   padding: 10rpx 20rpx;
   text-align: center;
   font-size: 24rpx;
-  color: var(--color-primary, #6d4aff);
+  color: var(--color-primary, #7c3aed);
   background: #fff;
-  border: 2rpx solid var(--color-primary, #6d4aff);
+  border: 2rpx solid var(--color-primary, #7c3aed);
   border-radius: 12rpx;
   line-height: 1.2;
 }
 
 .fu-btn--danger {
-  color: #ff4757;
-  border-color: #ff4757;
+  color: #ef4444;
+  border-color: #ef4444;
   background: #fff;
 }
 
@@ -203,7 +203,7 @@
 }
 
 .fu-add-btn:active {
-  border-color: var(--color-primary, #6d4aff);
+  border-color: var(--color-primary, #7c3aed);
   background: var(--color-primary-light, #f3efff);
   transform: scale(0.98);
 }
@@ -234,7 +234,7 @@
 }
 
 .fu-empty:active {
-  border-color: var(--color-primary, #6d4aff);
+  border-color: var(--color-primary, #7c3aed);
   background: var(--color-primary-light, #f3efff);
 }
 
@@ -243,7 +243,7 @@
   height: 96rpx;
   border-radius: 50%;
   background: var(--color-primary-light, #f3efff);
-  color: var(--color-primary, #6d4aff);
+  color: var(--color-primary, #7c3aed);
   font-size: 72rpx;
   line-height: 92rpx;
   text-align: center;
@@ -264,7 +264,7 @@
 }
 
 .fu-required {
-  color: #ff4757;
+  color: #ef4444;
   margin-left: 4rpx;
 }
 

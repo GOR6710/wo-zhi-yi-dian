@@ -53,7 +53,7 @@
 .c4 { left: 52%; background: #3b82f6; }   /* 蓝 */
 .c5 { left: 65%; background: #a855f7; }   /* 紫 */
 .c6 { left: 78%; background: #ec4899; }   /* 粉紫 */
-.c7 { left: 22%; background: #f97316; width: 10rpx; height: 18rpx; }
+.c7 { left: 22%; background: #ff6b35; width: 10rpx; height: 18rpx; }
 .c8 { left: 35%; background: #06b6d4; width: 16rpx; height: 10rpx; }
 .c9 { left: 48%; background: #eab308; width: 10rpx; height: 18rpx; }
 .c10 { left: 60%; background: #ef4444; width: 16rpx; height: 10rpx; }
@@ -239,7 +239,6 @@
 .btn-ghost {
   width: calc(50% - 12rpx);              /* 两栏各占一半，中间留 24rpx 间距（12rpx×2） */
   height: 88rpx;
-  line-height: 88rpx;
   text-align: center;
   font-size: 28rpx;
   font-weight: 600;
@@ -248,11 +247,17 @@
   border-radius: 20rpx;
   margin-right: 12rpx;                    /* 与主按钮的左间距（总和 24rpx，替代 gap） */
   box-sizing: border-box;
+  /* 关键：全局 app.wxss .btn-ghost 有 padding: 26rpx 0，固定高度下会挤出居中位，
+     必须显式归零并改用 flex 居中 */
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
 }
 .btn-primary {
   width: calc(50% - 12rpx);
   height: 88rpx;
-  line-height: 88rpx;
   text-align: center;
   font-size: 28rpx;
   font-weight: 700;
@@ -262,4 +267,10 @@
   margin-left: 12rpx;                     /* 与次按钮的右间距 */
   box-sizing: border-box;
   box-shadow: 0 12rpx 28rpx -10rpx rgba(124, 58, 237, 0.55);
+  /* 关键：全局 app.wxss .btn-primary 有 padding: 28rpx 0，须归零 + flex 居中 */
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
 }

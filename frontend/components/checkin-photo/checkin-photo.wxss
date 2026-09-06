@@ -19,26 +19,26 @@
 .ck-label {
   font-size: 26rpx;
   font-weight: 600;
-  color: #1E1A2E;
+  color: #1a1a1a;
   margin-bottom: 20rpx;
 }
 
 .ck-textarea {
   width: 100%;
   min-height: 140rpx;
-  background: #F6F4FC;
+  background: #f5f5f7;
   border-radius: 16rpx;
   padding: 20rpx;
   box-sizing: border-box;
   font-size: 28rpx;
-  color: #1E1A2E;
+  color: #1a1a1a;
   margin-top: 24rpx;
 }
 
 .ck-btn {
   margin-top: 28rpx;
   width: 100%;
-  background: #6D4AFF;
+  background: #7c3aed;
   color: #FFFFFF;
   border: none;
   border-radius: 16rpx;
@@ -50,5 +50,5 @@
 }
 
 .ck-btn:active {
-  background: #5A36E0;
+  background: #5b21b6;
 }

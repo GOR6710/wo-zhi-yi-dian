@@ -20,7 +20,24 @@
     <!-- 按钮区 -->
     <view class="privacy-dialog-actions">
       <button class="privacy-btn-disagree" bindtap="handleDisagree">拒绝</button>
+      <!--
+        ⚠️ 这个按钮的 id 必须存在且为 "agree-btn"：
+        privacy-popup.js 会调用 resolve({ buttonId: 'agree-btn', event: 'agree' })，
+        微信会按 id 去找这个按钮。若 id 缺失或不一致，直接报
+        「getPhoneNumber:fail privacy permission is not authorized or buttonId is wrong, errno:104」。
+        同时挂 bindtap 与 bindagreeprivacyauthorization 双保险：
+        主动弹窗（ask）路径下也保证能收到同意回调（方法内部有幂等保护，不会重复触发）。
+      -->
+      <!--
+        ⚠️ 仅用 bindagreeprivacyauthorization，绝不能用 bindtap 同时绑定 handleAgree。
+        原因：open-type="agreePrivacyAuthorization" 按钮按下后，微信要先完成「同意状态登记」
+        才会派发 bindagreeprivacyauthorization 事件。若在 bindtap 里同步调用
+        resolve({ buttonId:'agree-btn', event:'agree' })，此时微信尚未登记该按钮的按下动作，
+        会报 errno 104「privacy permission is not authorized or buttonId is wrong」，
+        导致授权手机号永远失败。保留 id + open-type + bindagreeprivacyauthorization 三件套即可。
+      -->
       <button
+        id="agree-btn"
         class="privacy-btn-agree"
         open-type="agreePrivacyAuthorization"
         bindagreeprivacyauthorization="handleAgree"

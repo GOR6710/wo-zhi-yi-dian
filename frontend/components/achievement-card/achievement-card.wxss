@@ -47,7 +47,7 @@
 }
 
 .ach-card--dark .ach-title {
-  color: #f6f4fc;
+  color: #f5f5f7;
 }
 
 .ach-card--dark .text-secondary {

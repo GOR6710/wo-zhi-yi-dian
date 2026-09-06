@@ -48,7 +48,7 @@
   border-radius: 50%;
   box-shadow: 0 8rpx 24rpx -8rpx rgba(109, 74, 255, 0.15),
               0 24rpx 60rpx -20rpx rgba(109, 74, 255, 0.25);
-  background-color: #f1ecff;
+  background-color: #EDE9FE;
 }
 
 /* 待机浮动动画 */
@@ -70,7 +70,7 @@
   width: 28rpx;
   height: 28rpx;
   border-radius: 50%;
-  background: #f97316;
+  background: #ff6b35;
   border: 4rpx solid #ffffff;
   opacity: 0;
   transform: scale(1);
@@ -131,13 +131,13 @@
 .speech-cloud-greeting {
   font-size: 30rpx;
   font-weight: 700;
-  color: #1e1a2e;
+  color: #1a1a1a;
   line-height: 1.4;
 }
 
 .speech-cloud-teaser {
   font-size: 24rpx;
-  color: #6d4aff;
+  color: #7c3aed;
   line-height: 1.4;
 }
 
@@ -149,14 +149,14 @@
   height: 44rpx;
   border-radius: 50%;
   background: transparent;
-  color: #9e8fba;
+  color: #999999;
   flex-shrink: 0;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
 .speech-cloud-close:active {
-  background: #f1ecff;
-  color: #6d4aff;
+  background: #EDE9FE;
+  color: #7c3aed;
 }
 
 .close-icon {

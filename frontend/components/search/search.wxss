@@ -84,7 +84,7 @@
   width: 64rpx;
   height: 64rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #FB923C 0%, #F97316 100%);
+  background: linear-gradient(135deg, #ff8c5a 0%, #ff6b35 100%);
   color: #fff;
   display: flex;
   align-items: center;
@@ -176,7 +176,7 @@
 }
 
 .search-section--dark .search-input {
-  color: #f6f4fc;
+  color: #f5f5f7;
 }
 
 .search-section--dark .search-input::placeholder {
@@ -202,7 +202,7 @@
 }
 
 .search-section--dark .result-name {
-  color: #f6f4fc;
+  color: #f5f5f7;
 }
 
 .search-section--dark .result-level {
