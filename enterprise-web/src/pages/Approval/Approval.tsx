@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Card, List, Avatar, Button, Tag, Modal, Form, Input, message } from 'antd';
+import { Card, List, Avatar, Button, Tag, Modal, Input, message } from 'antd';
 import { CheckOutlined, CloseOutlined, UserOutlined } from '@ant-design/icons';
 import styled from 'styled-components';
 import { getApprovalList, approveTask, rejectTask } from '../../services/api/enterpriseApi';
@@ -129,7 +129,8 @@ const Approval: React.FC = () => {
     }
 
     try {
-      await rejectTask(selectedTask._id, rejectReason);
+      // 注意：列表数据是 formatEntTask 输出，主键字段是 id（不是 _id）
+      await rejectTask(selectedTask.id, rejectReason);
       message.success('任务已驳回');
       setRejectModalVisible(false);
       setSelectedTask(null);
@@ -198,7 +199,7 @@ const Approval: React.FC = () => {
                 <Button
                   type="primary"
                   icon={<CheckOutlined />}
-                  onClick={() => handleApprove(task._id)}
+                  onClick={() => handleApprove(task.id)}
                 >
                   通过
                 </Button>
@@ -215,37 +216,27 @@ const Approval: React.FC = () => {
         )}
       />
 
-      {/* 驳回任务模态框 */}
+      {/* 驳回任务模态框（antd 6 只有 open，写 visible 弹窗永远弹不出来） */}
       <Modal
         title="驳回任务"
-        visible={rejectModalVisible}
+        open={rejectModalVisible}
         onOk={handleReject}
         onCancel={() => setRejectModalVisible(false)}
         okText="确认驳回"
         cancelText="取消"
         okButtonProps={{ danger: true }}
       >
-        <Form layout="vertical">
-          <Form.Item
-            label="任务名称"
-            name="taskName"
-            initialValue={selectedTask?.title}
-          >
-            <Input disabled />
-          </Form.Item>
-          <Form.Item
-            label="驳回原因"
-            name="rejectReason"
-            rules={[{ required: true, message: '请填写驳回原因' }]}
-          >
-            <Input.TextArea
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="请输入驳回原因..."
-              rows={4}
-            />
-          </Form.Item>
-        </Form>
+        <p style={{ marginBottom: 12 }}>
+          任务名称：<b>{selectedTask?.title || '—'}</b>
+        </p>
+        <Input.TextArea
+          value={rejectReason}
+          onChange={(e) => setRejectReason(e.target.value)}
+          placeholder="请输入驳回原因..."
+          rows={4}
+          maxLength={100}
+          showCount
+        />
       </Modal>
     </ApprovalContainer>
   );
