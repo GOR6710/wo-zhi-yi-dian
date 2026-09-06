@@ -197,6 +197,14 @@ const collections = [
       // 发布者/leader 查任务的待审核节点凭证列表
       { name: 'idx_task_status', keys: { task_id: 1, status: 1 } }
     ]
+  },
+  // ===== V1.3 梦想规划图：运营配置模板（3章14条，支持热更新，不发版）=====
+  {
+    name: 'dream_plan_config',
+    indexes: [
+      { name: 'idx_version', keys: { version: 1 }, unique: true },
+      { name: 'idx_enabled', keys: { enabled: 1 } }
+    ]
   }
 ]
 
@@ -266,17 +274,93 @@ exports.main = async (event, context) => {
         { code: 'biz', name: '商业任务', icon: '🎯', sort_order: 3, is_active: true },
         { code: 'sale', name: '销售任务', icon: '💼', sort_order: 4, is_active: true },
         { code: 'project', name: '项目任务', icon: '📁', sort_order: 5, is_active: true },
-        { code: 'learn', name: '学习任务', icon: '📚', sort_order: 6, is_active: true }
+        { code: 'learn', name: '学习任务', icon: '📚', sort_order: 6, is_active: true },
+        // V1.3 梦想规划：点亮梦想后自动生成的自承诺任务（category='dream'，source='dream_plan'）
+        { code: 'dream', name: '梦想规划', icon: '🌈', sort_order: 7, is_active: true }
       ]
       for (const cat of categories) {
         await db.collection('categories').add({ data: { ...cat, created_at: db.serverDate() } })
       }
       results.push({ seed: 'categories', status: 'created', count: categories.length })
     } else {
-      results.push({ seed: 'categories', status: 'already exists' })
+      // 老库：分类已存在 → 逐条 upsert，保证 V1.3 新增的「梦想规划」等分类能补上
+      const wanted = [
+        { code: 'flash', name: '限时任务', icon: '⚡', sort_order: 0 },
+        { code: 'life', name: '生活任务', icon: '🏠', sort_order: 1 },
+        { code: 'basic', name: '基础任务', icon: '📌', sort_order: 2 },
+        { code: 'biz', name: '商业任务', icon: '🎯', sort_order: 3 },
+        { code: 'sale', name: '销售任务', icon: '💼', sort_order: 4 },
+        { code: 'project', name: '项目任务', icon: '📁', sort_order: 5 },
+        { code: 'learn', name: '学习任务', icon: '📚', sort_order: 6 },
+        { code: 'dream', name: '梦想规划', icon: '🌈', sort_order: 7 }
+      ]
+      let added = 0
+      for (const cat of wanted) {
+        const exist = await db.collection('categories').where({ code: cat.code }).limit(1).get()
+        if (!exist.data || exist.data.length === 0) {
+          await db.collection('categories').add({ data: { ...cat, is_active: true, created_at: db.serverDate() } })
+          added++
+        }
+      }
+      results.push({ seed: 'categories', status: 'already exists', upserted: added })
     }
   } catch (err) {
     results.push({ seed: 'categories', status: 'error', error: err.message })
+  }
+
+  // 写入梦想规划图模板种子（V1.3，3 章 14 条；运营可在后台改，无需发版）
+  try {
+    const dpCount = await db.collection('dream_plan_config').count()
+    if (dpCount.total === 0) {
+      await db.collection('dream_plan_config').add({
+        data: {
+          version: 'v1',
+          enabled: true,
+          maxEdit: 3,
+          updated_at: db.serverDate(),
+          updated_by: 'init-database',
+          categories: [
+            {
+              key: 'biz', name: '事业', icon: '💼', seal: '壹',
+              color: '#7c3aed', bg: '#ede9fe',
+              items: [
+                { id: 'd-biz-1', name: '个人业绩目标', content: '个人 150W+ · 下半年' },
+                { id: 'd-biz-2', name: '团队业绩目标', content: '团队 400W+ · 下半年' },
+                { id: 'd-biz-3', name: '职业生涯规划', content: '完善销售流程标准化与组织架构，三年内成为团队核心，成为销售分享驱动者' },
+                { id: 'd-biz-4', name: '团队规模', content: '团队目前 12 人，从线下店面拓展线上，以分销补充品类，增添爆款选品' },
+                { id: 'd-biz-5', name: '人才培养数量', content: '在现有基础上打造一支人才储备充足的运营团队' }
+              ]
+            },
+            {
+              key: 'life', name: '生活', icon: '🏡', seal: '贰',
+              color: '#10b981', bg: '#d1fae5',
+              items: [
+                { id: 'd-life-1', name: '家庭', content: '年底前陪伴家人一次出国游，并进行一次体检' },
+                { id: 'd-life-2', name: '健康', content: '6 月底前到医院检查血压血脂等健康问题' },
+                { id: 'd-life-3', name: '学习', content: '每周参加两次以上的专业培训，并做好书面培训记录' },
+                { id: 'd-life-4', name: '度假', content: '暑假期间带家人在附近游乐园或山里旅游，预算 3000 元以内' },
+                { id: 'd-life-5', name: '成长', content: '年底前坚持表达锻炼，每周输出一篇稿件并投递到公众号' },
+                { id: 'd-life-6', name: '车子', content: '计划一年内升级一辆 30 万左右的二手车，宝马等品牌' },
+                { id: 'd-life-7', name: '房子', content: '年内购买一套 100m² 的大平层新居' }
+              ]
+            },
+            {
+              key: 'social', name: '社会', icon: '🌍', seal: '叁',
+              color: '#f59e0b', bg: '#fef3c7',
+              items: [
+                { id: 'd-soc-1', name: '社会价值', content: '指导 2 位处于迷茫状态的青年，一起加入学习成长的行列' },
+                { id: 'd-soc-2', name: '社会捐赠', content: '参加公益活动一次，捐赠帮助 1 位困难学生 5000 元助学金' }
+              ]
+            }
+          ]
+        }
+      })
+      results.push({ seed: 'dream_plan_config', status: 'created' })
+    } else {
+      results.push({ seed: 'dream_plan_config', status: 'already exists' })
+    }
+  } catch (err) {
+    results.push({ seed: 'dream_plan_config', status: 'error', error: err.message })
   }
 
   // 写入演示任务种子数据

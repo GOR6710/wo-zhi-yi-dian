@@ -489,42 +489,69 @@ async function addExpInternal(userId, amount, type, reason, relatedId) {
 /**
  * 获取用户签到日历数据（含当月记录与本周每日状态）
  * 作用：为签到页面提供已签日期、连续天数、本周签到状态等展示数据
- * 参数：user - 当前用户对象；event - 入参，可选 month 字段指定查询月份（'YYYY-MM'）
- * 返回值：{ code, data } 结构，data 含 signedToday/consecutiveDays/weekDays/calendar/nextMilestone 等字段
+ * 参数：user - 当前用户对象；event - 入参：
+ *       - month 字段指定查询月份（'YYYY-MM'，缺省为当前月）
+ *       - all 字段为真时返回从 2000-01-01 至今的全部历史签到记录（覆盖所有月份）
+ * 返回值：{ code, data } 结构，data 含 signedToday/consecutiveDays/weekDays/calendar/historyCount/nextMilestone 等字段
  * 异常处理：数据库查询失败由外层 try/catch 兜底
  */
 async function getSignInCalendar(user, event) {
   const now = nowCST() // 取东八区当前时间作为计算基准，避免 UTC 导致周/月边界错位
   const today = getTodayStr() // 东八区「今日」字符串
+  // 是否拉取全部历史签到（event.all 为真时返回从 2000 至今的所有记录）
+  const fetchAll = !!event.all
   // 计算查询月份：未显式指定则使用当前年月
   const month = event.month || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 
-  // 计算当月起止日期字符串（用于数据库范围查询）
-  const startDate = `${month}-01`
-  const [year, mon] = month.split('-').map(Number)
-  // 注意：Date 构造月份参数从 0 开始，所以 new Date(year, mon, 0) 得到当月最后一天
-  const endDate = `${month}-${String(new Date(year, mon, 0).getDate()).padStart(2, '0')}`
+  // 计算查询起止日期字符串（用于数据库范围查询）
+  let startDate, endDate
+  if (fetchAll) {
+    // 全量模式：从 2000 年至今，覆盖用户所有历史签到
+    startDate = '2000-01-01'
+    endDate = today
+  } else {
+    // 当月模式：仅查询指定月份（默认当前月）
+    startDate = `${month}-01`
+    const [year, mon] = month.split('-').map(Number)
+    // 注意：Date 构造月份参数从 0 开始，所以 new Date(year, mon, 0) 得到当月最后一天
+    endDate = `${month}-${String(new Date(year, mon, 0).getDate()).padStart(2, '0')}`
+  }
 
-  // 查询该用户当月签到记录（按日期升序，便于后续日历展示）
-  const { data: records } = await db.collection('sign_in_records')
-    .where({
-      user_id: user._id,
-      sign_in_date: _.gte(startDate).and(_.lte(endDate))
-    })
-    .orderBy('sign_in_date', 'asc')
-    .get()
-
-  // 将已签到日期转成 Set 结构，以便 O(1) 判断某天是否签到
-  const signedDates = new Set(records.map(r => r.sign_in_date))
+  // ===== 先算本周范围（周一 ~ 周日）=====
   // 周标签：getDay() 返回 0 表示周日，故下标顺序是日、一、二...
   const weekLabels = ['日', '一', '二', '三', '四', '五', '六']
   const dayOfWeek = now.getDay() // 获取东八区当前是周几（0=周日，1=周一...）
-
   // 计算本周一的日期对象（东八区基准）
   const monday = new Date(now)
   // 周日(0)时要往前推6天；其余情况推到最近的周一
   const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek
   monday.setDate(now.getDate() + diff)
+  const sunday = new Date(monday)
+  sunday.setDate(monday.getDate() + 6)
+  const weekStart = dateStrOfCST(monday)
+  const weekEnd = dateStrOfCST(sunday)
+
+  // 实际数据库查询范围 = 业务范围 ∪ 本周范围
+  // 【重要】本周可能跨月（如 8/31 周一 ~ 9/6 周日），若只按当月范围查询，
+  // 属于上月的那几天永远查不到记录，会被误判成「未签到」。
+  // 字符串 'YYYY-MM-DD' 的字典序等价于时间序，可直接比较。
+  const qStart = startDate <= weekStart ? startDate : weekStart
+  const qEnd = endDate >= weekEnd ? endDate : weekEnd
+
+  // 查询该用户签到记录（按日期升序，便于后续日历/历史展示）
+  const { data: records } = await db.collection('sign_in_records')
+    .where({
+      user_id: user._id,
+      sign_in_date: _.gte(qStart).and(_.lte(qEnd))
+    })
+    .orderBy('sign_in_date', 'asc')
+    .get()
+
+  // 将已签到日期转成 Set 结构，以便 O(1) 判断某天是否签到
+  // 注意：这里用全量查询结果（含跨月的本周部分），保证本周 7 天判断准确
+  const signedDates = new Set(records.map(r => r.sign_in_date))
+  // calendar 字段仍按「业务口径」返回：当月模式只回当月，全量模式全回
+  const scopedRecords = records.filter(r => r.sign_in_date >= startDate && r.sign_in_date <= endDate)
 
   // 生成本周一到周日共7天的签到状态数组
   const weekDays = []
@@ -536,6 +563,7 @@ async function getSignInCalendar(user, event) {
       label: weekLabels[d.getDay()], // 周几标签（如「一」「二」）
       signed: signedDates.has(dateStr), // 该日是否已签到
       isToday: dateStr === today, // 是否恰好是今天（前端用于高亮渲染）
+      isFuture: dateStr > today, // 是否未来的日期（前端置灰，避免与「漏签」混淆）
       date: dateStr
     })
   }
@@ -555,11 +583,13 @@ async function getSignInCalendar(user, event) {
       totalDays: user.total_sign_ins || 0, // 累计签到总天数
       lastSignIn: user.last_sign_in || null, // 最近一次签到日期
       weekDays, // 本周 7 天的签到状态数组
-      calendar: records.map(r => ({
+      calendar: scopedRecords.map(r => ({
         date: r.sign_in_date,
         signed: true,
         consecutiveDays: r.consecutive_days // 当日签到时的连续天数
       })),
+      historyCount: scopedRecords.length, // 业务口径命中的签到总数（全量模式即历史累计天数）
+      fetchAll, // 标记是否为全量查询，便于前端区分
       nextMilestone // 下一里程碑提示
     }
   }

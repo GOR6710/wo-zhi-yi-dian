@@ -120,6 +120,210 @@ async function certifyTask(user, event) {
   // CloudBase 不支持跨集合事务，所以按顺序执行，出错手动回滚
 
   try {
+    // ===== 队长机制（MVP）：多人任务且已确立队长 → 统一提交、遍历全队发分、队长 ×1.5 =====
+    // 队长统一提交一份最终凭证，发布者审核一次，系统遍历全队成员逐个结算：
+    //   普通成员 = 节点公式基础分；队长 = 基础分 ×1.5（多拿 50%）。
+    // 被踢出 claimers 的成员不在 payList 中，自然不拿积分（已发的积分不往回扣）。
+    // 单人任务 / 老多人任务（无 captain_id，沿用各自提交各自认证）走下方旧逻辑，保持向后兼容。
+    const _maxClaimants = Number(task.max_claimants) || 1
+    if (_maxClaimants > 1 && task.captain_id) {
+      // 必须是队长本人统一提交
+      if (!submission.submitter_id || submission.submitter_id !== task.captain_id) {
+        return { code: -1, message: '多人任务须由队长统一提交成果' }
+      }
+      const captainId = task.captain_id
+
+      // 队长须是合法认领者
+      const validClaimerIds = new Set([
+        ...(Array.isArray(task.claimers) ? task.claimers.map(c => c.user_id).filter(Boolean) : []),
+        task.claimer_id
+      ])
+      if (!validClaimerIds.has(captainId)) {
+        return { code: -1, message: '队长不是该任务的合法认领者，无法认证' }
+      }
+
+      // 提交门槛：队长本人须通过里程碑 / 打卡（与单人逻辑一致）
+      const completion = await computeCompletion(db, task, captainId)
+      if (!completion.milestonesMet) {
+        const pendingNames = completion.milestones
+          .filter(m => m.status !== 'approved').map(m => m.title).slice(0, 3).join('、')
+        return { code: -1, message: `队长尚有里程碑节点未通过审核（${pendingNames}），暂不能认证` }
+      }
+      if (task.task_type === 'checkin' && !completion.checkinMet) {
+        return {
+          code: -1,
+          message: `队长打卡未达标（已通过 ${completion.checkinApprovedCount}/${completion.checkinRequired} 次），暂不能认证`
+        }
+      }
+
+      // 共享结算参数（与单人逻辑同源）
+      const starLevel = task.star_level || 1
+      const diffKey = growth.getDifficultyKey(task.difficulty)
+      const timeKey = growth.getTimeliness(task.claimed_at, new Date())
+      const nodeCount = (Array.isArray(task.milestones) && task.milestones.length > 0)
+        ? task.milestones.length
+        : 1
+      const nodeExp = growth.calcNodeExp(starLevel)
+      const completionBonusExp = growth.calcCompletionBonusExp(starLevel)
+      const totalExp = nodeExp * nodeCount + completionBonusExp
+      const orgId = (task.org_id || '').trim()
+
+      // 全队成员（按 claimers 数组；老数据兜底 claimer_id）
+      const payList = (Array.isArray(task.claimers) && task.claimers.length > 0)
+        ? task.claimers.slice()
+        : (task.claimer_id ? [{ user_id: task.claimer_id }] : [])
+
+      const createdAchIds = []
+      let totalCredited = 0
+      for (const m of payList) {
+        const memberId = m.user_id
+        const { data: member } = await db.collection('users').doc(memberId).get().catch(() => ({ data: null }))
+        if (!member) continue // 成员不存在则跳过，不阻断其他成员结算
+        const isCap = memberId === captainId
+        const zhiScore = member.zhiScore || 100
+        const nodePoints = growth.calcNodePoints(starLevel, diffKey, timeKey, zhiScore)
+        const totalPoints = nodePoints * nodeCount
+        const pbo = member.pointsByOrg || {}
+        const orgEntry0 = (orgId && pbo[orgId]) || { balance: 0, history: [] }
+        const curBal = orgEntry0.balance || 0
+        const creditedPoints = growth.applyPointsCap(totalPoints, curBal)
+        // 队长多拿 50%
+        const finalCredit = isCap ? Math.round(creditedPoints * 1.5) : creditedPoints
+        totalCredited += finalCredit
+
+        const userUpdate = { points: _.inc(finalCredit), updated_at: db.serverDate() }
+        if (orgId) {
+          userUpdate.pointsByOrg = Object.assign({}, pbo, {
+            [orgId]: {
+              balance: curBal + finalCredit,
+              history: (orgEntry0.history || []).concat([{
+                amount: finalCredit,
+                earnedAt: new Date().toISOString(),
+                spent: 0,
+                source: 'task_certify',
+                taskId,
+                isCaptain: isCap
+              }])
+            }
+          })
+        }
+
+        const achievementData = {
+          user_id: memberId,
+          user_name: member.nickname || task.claimer_name || '',
+          user_avatar: member.avatar || task.claimer_avatar || '',
+          task_id: taskId,
+          task_title: task.title,
+          task_description: task.description,
+          star_level: starLevel,
+          score: scoreNum,
+          comment: comment.trim(),
+          certifier_id: user._id,
+          certifier_name: user.nickname || '管理者',
+          submission_content: submission.content,
+          submission_images: submission.images || [],
+          points_reward: finalCredit,
+          node_count: nodeCount,
+          node_points: nodePoints,
+          node_exp: nodeExp,
+          completion_bonus_exp: completionBonusExp,
+          total_exp_reward: totalExp,
+          difficulty_key: diffKey,
+          timeliness_key: timeKey,
+          zhi_score_bonus: growth.getZhiScorePointsBonus(zhiScore),
+          is_captain: isCap,
+          captain_bonus: isCap,
+          certified_at: db.serverDate(),
+          created_at: db.serverDate()
+        }
+        const { _id: achievementId } = await db.collection('achievements').add({ data: achievementData })
+        createdAchIds.push(achievementId)
+
+        await db.collection('point_transactions').add({
+          data: {
+            user_id: memberId,
+            task_id: taskId,
+            task_title: task.title,
+            amount: finalCredit,
+            type: 'earn',
+            description: `任务「${task.title}」认证通过（${isCap ? '队长 +50%' : '队员'}）：${nodeCount}节点×${nodePoints}=${totalPoints}积分（实际入账${finalCredit}）`,
+            achievement_id: achievementId,
+            created_at: db.serverDate()
+          }
+        })
+        await db.collection('users').doc(memberId).update({ data: userUpdate })
+
+        // 经验 + 成就解锁（逐成员，与单人逻辑一致）
+        try {
+          await cloud.callFunction({
+            name: 'exp',
+            data: {
+              action: 'addExp',
+              openid: member.openid,
+              amount: totalExp,
+              type: 'task_certified',
+              reason: `任务「${task.title}」认证通过（${starLevel}星·${nodeCount}节点）`,
+              relatedId: taskId
+            }
+          })
+        } catch (e) {
+          console.error('[certify] addExp error:', e)
+        }
+        try {
+          const { total: completedCount } = await db.collection('achievements')
+            .where({ user_id: memberId }).count()
+          await cloud.callFunction({
+            name: 'catalog',
+            data: { action: 'checkUnlock', openid: member.openid, conditionType: 'task_completed', currentValue: completedCount }
+          })
+          if (scoreNum === 5) {
+            const { total: fiveStarCount } = await db.collection('achievements')
+              .where({ user_id: memberId, score: 5 }).count()
+            await cloud.callFunction({
+              name: 'catalog',
+              data: { action: 'checkUnlock', openid: member.openid, conditionType: 'five_star_count', currentValue: fiveStarCount }
+            })
+          }
+          const { data: memberUser } = await db.collection('users').doc(memberId).get().catch(() => ({ data: null }))
+          if (memberUser) {
+            await cloud.callFunction({
+              name: 'catalog',
+              data: { action: 'checkUnlock', openid: member.openid, conditionType: 'level', currentValue: memberUser.level || 1 }
+            })
+          }
+        } catch (e) {
+          console.error('[certify] checkUnlock error:', e)
+        }
+
+        sendNotificationAsync('task_certified', task, memberId, {
+          thing1: task.title, number2: finalCredit, time3: formatTime(new Date())
+        })
+        notifyAsync('task_certified', task, memberId,
+          `你完成的「${task.title}」已认证通过（${scoreNum} 星），获得 ${finalCredit} 积分${isCap ? '（队长 +50%）' : ''}`,
+          { points: finalCredit, score: scoreNum })
+      }
+
+      // 全队同一份提交统一结算 → 任务一次性完成
+      await db.collection('tasks').doc(taskId).update({
+        data: { status: TASK_STATUS.COMPLETED, completed_at: db.serverDate(), updated_at: db.serverDate() }
+      })
+      await db.collection('task_submissions').doc(submission._id).update({
+        data: { status: 'accepted', updated_at: db.serverDate() }
+      })
+
+      return {
+        code: 0,
+        message: '认证成功，全队成就已颁发',
+        data: {
+          achievementIds: createdAchIds,
+          paidMembers: payList.length,
+          captainBonusApplied: true,
+          totalCredited,
+          taskStatus: TASK_STATUS.COMPLETED
+        }
+      }
+    }
+
     // —— 修复【Critical·多人任务奖励错发】——
     // 旧逻辑：固定读取 task.claimer_id（任务的首位认领者）作为奖励结算对象，
     //         导致多人任务（maxClaimants>1）的第 2..N 位认领者各自提交后，
@@ -405,15 +609,15 @@ async function certifyTask(user, event) {
       }
     }
   } catch (err) {
-    // 手动回滚：删除已创建的成就记录（跨集合事务缺失时的防御性补偿）
+    // 手动回滚：删除本次流程已创建的成就记录（跨集合事务缺失时的防御性补偿）
+    // 队长模型下一份提交会创建多条（每位成员一条），均带 task_id，故按 task_id 整组回滚；
+    // 任务处于 pending 时该 task_id 下的成就均来自本次认证，certified_at 兜底避免误删历史数据。
     console.error('[certify] rollback needed:', err)
-    // 尝试删除可能已创建的成就（按 task_id + user_id 组合，避免误删其他人的认证记录）
     try {
       const { data: achs } = await db.collection('achievements')
-        .where({ task_id: taskId, user_id: submission.submitter_id || task.claimer_id })
+        .where({ task_id: taskId })
         .get()
       for (const ach of achs) {
-        // certified_at 非空说明是本次流程刚写入的（旧数据不会被误删）
         if (ach.certified_at) {
           await db.collection('achievements').doc(ach._id).remove()
         }

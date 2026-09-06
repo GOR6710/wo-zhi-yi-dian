@@ -336,6 +336,11 @@ exports.main = async (event, context) => {
         return await listMilestoneSubmissions(user, event)
       case 'getMyProgress':
         return await getMyProgress(user, event)
+      // ===== 队长机制（MVP）：踢人申请与审核 =====
+      case 'kickMember':
+        return await kickMember(user, event)
+      case 'reviewKick':
+        return await reviewKick(user, event)
       default:
         return { code: -1, message: `未知 action: ${action}` }
     }
@@ -359,7 +364,7 @@ async function getUserByOpenid(openid) {
 async function createTask(user, event) {
   const isApprover = ['leader', 'admin'].includes(user.role)
 
-  const { title, description, requirement, starLevel, stars, difficulty, category, rewardAmount, rewardPoints, rewardExp, bountyBonusPercent, publisherDept, milestones, deadline, pointsReward, taskType, checkinConfig, maxClaimants, completionPolicy } = event
+  const { title, description, requirement, starLevel, stars, difficulty, category, rewardAmount, rewardPoints, rewardExp, bountyBonusPercent, publisherDept, milestones, deadline, pointsReward, taskType, checkinConfig, maxClaimants, completionPolicy, captainId } = event
 
   // 参数校验
   if (!title || !title.trim()) {
@@ -382,6 +387,21 @@ async function createTask(user, event) {
     return { code: -1, message: maxClaimCheck.message }
   }
   const maxClaimantsValue = maxClaimCheck.value
+
+  // ===== 队长机制（MVP）：多人任务才有队长 =====
+  // 方式一：创建者自动为队长（"我攒的局我来带"）→ 创建者同时作为第一位认领者加入
+  // 方式二：leader/admin 发布时在发布页指定一人当队长（队长不自动加入，等其自行认领）
+  // 兜底：若发布时未指定且非创建者即队长模式，首位报名者会在 claimTask 时成为队长
+  let captainIdVal = ''
+  let autoJoinCreator = false
+  if (maxClaimantsValue > 1) {
+    if (captainId && typeof captainId === 'string' && captainId.trim()) {
+      captainIdVal = captainId.trim() // 发布者指定队长
+    } else {
+      captainIdVal = user._id // 创建者自动为队长
+      autoJoinCreator = true // 创建者作为第一位认领者加入队伍
+    }
+  }
 
   // 任务发布限制：每人最多同时发布10个3星及以下任务
   if (star <= 3) {
@@ -454,10 +474,19 @@ async function createTask(user, event) {
     claimer_id: '',
     claimer_name: '',
     claimer_avatar: '',
+    // 队长机制（MVP）：多人任务有且只有一个队长（创建者自动 / leader 指定 / 首报名兜底）
+    captain_id: captainIdVal,
+    kick_requests: [], // 踢人申请列表（队长发起、发布者审核）[{request_id,target_id,target_name,target_avatar,requested_by,requested_at,status,reviewed_by,reviewed_at}]
     // V1.1 任务5：认领名额。max_claimants=1 时下游完全走单人任务原逻辑
     max_claimants: maxClaimantsValue,
-    claimers: [],      // [{ user_id, name, avatar, claimed_at }]
-    claimed_count: 0,  // 冗余计数，用于原子防超卖 + 列表展示，避免每次算数组长度
+    // 创建者自动为队长时，作为第一位认领者加入队伍；否则留空等待认领
+    claimers: autoJoinCreator
+      ? [{ user_id: user._id, name: user.nickname || '员工', avatar: user.avatar || '', claimed_at: db.serverDate() }]
+      : [],
+    claimer_id: autoJoinCreator ? user._id : '',
+    claimer_name: autoJoinCreator ? (user.nickname || '员工') : '',
+    claimer_avatar: autoJoinCreator ? (user.avatar || '') : '',
+    claimed_count: autoJoinCreator ? 1 : 0,  // 冗余计数，用于原子防超卖 + 列表展示，避免每次算数组长度
     org_id: user.org_id || '',
     org_name: user.org_name || '',
     approval_status: approvalStatus,
@@ -466,7 +495,7 @@ async function createTask(user, event) {
     approver_id: '',
     created_at: db.serverDate(),
     updated_at: db.serverDate(),
-    claimed_at: null,
+    claimed_at: autoJoinCreator ? db.serverDate() : null,
     submitted_at: null,
     completed_at: null
   }
@@ -522,7 +551,10 @@ async function listOpenTasks(user, event) {
   const { data: tasks } = await db.collection('tasks')
     .where({
       org_id: user.org_id || _.exists(true),
-      status: TASK_STATUS.OPEN
+      status: TASK_STATUS.OPEN,
+      // 在查询层过滤待审批/驳回任务（而非拿到分页结果后再 JS 过滤），
+      // 否则 pending/rejected 会占用 skip/limit 名额，导致可见任务被截断甚至整页为空
+      approval_status: _.nin(['pending', 'rejected'])
     })
     .orderBy('star_level', 'desc')
     .orderBy('created_at', 'desc')
@@ -530,14 +562,9 @@ async function listOpenTasks(user, event) {
     .limit(pageSize)
     .get()
 
-  // V0.1.0: 过滤掉待审批/已驳回的任务（员工创建需审批通过后才进入广场）
-  const visibleTasks = tasks.filter(t =>
-    t.approval_status !== 'pending' && t.approval_status !== 'rejected'
-  )
-
   return {
     code: 0,
-    data: visibleTasks.map(formatTask)
+    data: tasks.map(formatTask)
   }
 }
 
@@ -710,6 +737,11 @@ async function claimTask(user, event) {
       patch.claimer_avatar = claimerEntry.avatar
       patch.claimed_at = db.serverDate()
     }
+    // 队长机制：首位报名者兜底成为队长（发布时未指定 captain_id 时生效；
+    // 若发布者已预指定队长，则保留指定值不被覆盖）
+    if (!task.captain_id) {
+      patch.captain_id = user._id
+    }
 
     const { stats } = await db.collection('tasks')
       .where({
@@ -826,6 +858,12 @@ async function unclaimTask(user, event) {
     patch.claimed_at = next ? (next.claimed_at || null) : null
   }
 
+  // 队长机制：退出者若是队长，将队长顺延给剩余首位（保持「永远只有一个队长」的硬规则）
+  if (task.captain_id && task.captain_id === user._id) {
+    const nextCap = restClaimers[0]
+    patch.captain_id = nextCap ? nextCap.user_id : ''
+  }
+
   await db.collection('tasks').doc(taskId).update({ data: patch })
 
   return {
@@ -876,6 +914,13 @@ async function submitTask(user, event) {
   // V1.1 任务5：多人任务下每位认领者都可提交，故用 isTaskClaimer 替代单一 claimer_id 比对
   if (!isTaskClaimer(task, user._id)) {
     return { code: -1, message: '只能提交自己认领的任务' }
+  }
+
+  // 队长机制（MVP）：多人任务且已确立队长 → 仅队长可统一提交全队成果
+  // （老多人任务无 captain_id 时退回旧逻辑：每位认领者各自提交，保持向后兼容）
+  const submitMax = getMaxClaimants(task)
+  if (submitMax > 1 && task.captain_id && task.captain_id !== user._id) {
+    return { code: -1, message: '多人任务仅队长可提交成果' }
   }
 
   // V0.0.2：进行中 或 待认证（被驳回后重新提交）均可追加提交
@@ -1260,6 +1305,199 @@ async function cancelTask(user, event) {
   }
 }
 
+// ========== 队长机制（MVP）：踢人申请 ==========
+// 仅队长可发起；硬规则：不能踢自己、完成后不能踢、被踢者不拿积分（移出 claimers 即不再结算）
+// 发布者即队长本人时免审；否则写入 kick_requests 待发布者审核通过后才真正移出
+async function kickMember(user, event) {
+  const { taskId, targetId } = event
+  if (!taskId || !targetId) {
+    return { code: -1, message: '缺少 taskId 或 targetId' }
+  }
+
+  const { data: task } = await db.collection('tasks').doc(taskId).get().catch(() => ({ data: null }))
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+
+  const maxClaimants = getMaxClaimants(task)
+  if (maxClaimants <= 1) {
+    return { code: -1, message: '单人任务无队长机制' }
+  }
+
+  // 仅队长可发起踢人
+  if (task.captain_id !== user._id) {
+    return { code: -1, message: '只有队长可以发起踢人' }
+  }
+
+  // 硬规则1：队长不能踢自己
+  if (targetId === user._id) {
+    return { code: -1, message: '队长不能踢自己' }
+  }
+
+  // 硬规则2：任务完成/已撤销后不能踢人（防干完活把人踢了独吞积分）
+  if (task.status === TASK_STATUS.COMPLETED || task.status === TASK_STATUS.CANCELLED) {
+    return { code: -1, message: '任务已完成或已撤销，不能再移出成员' }
+  }
+
+  // 目标必须是当前认领者
+  const claimerList = normalizeClaimers(task)
+  const target = claimerList.find(c => c.user_id === targetId)
+  if (!target) {
+    return { code: -1, message: '该成员不在任务中' }
+  }
+
+  // 去重：已有该成员的待审核申请则拒绝重复提交
+  const kickRequests = Array.isArray(task.kick_requests) ? task.kick_requests : []
+  if (kickRequests.some(k => k.target_id === targetId && k.status === 'pending')) {
+    return { code: -1, message: '该成员已有待审核的移出申请' }
+  }
+
+  const requestId = `kick_${Date.now()}_${Math.floor(Math.random() * 1000)}`
+  const req = {
+    request_id: requestId,
+    target_id: targetId,
+    target_name: target.name || '',
+    target_avatar: target.avatar || '',
+    requested_by: user._id,
+    requested_at: new Date(),
+    status: 'pending',
+    reviewed_by: '',
+    reviewed_at: null,
+    review_note: ''
+  }
+
+  // 硬规则4：发布者即队长本人 → 免审，直接通过并立即移出
+  if (task.publisher_id === task.captain_id) {
+    req.status = 'approved'
+    req.reviewed_by = user._id
+    req.reviewed_at = new Date()
+  }
+
+  const updateData = { kick_requests: kickRequests.concat([req]), updated_at: db.serverDate() }
+
+  // 免审通过：立即把目标移出 claimers（释放名额、顺延兼容字段）
+  if (req.status === 'approved') {
+    applyRemoveFromClaimers(updateData, task, claimerList, targetId)
+  }
+
+  await db.collection('tasks').doc(taskId).update({ data: updateData })
+
+  if (req.status === 'approved') {
+    // 被踢者不拿积分（移出 claimers 后认证时不再结算）；仅通知被移出
+    notifyAsync('task_kicked', task, targetId,
+      `你已被移出「${task.title}」（队长操作）`, { userName: target.name || '成员' })
+    sendNotificationAsync('task_kicked', task, targetId, {
+      thing1: task.title, time3: formatTime(new Date())
+    })
+    return { code: 0, message: '已移出该成员', data: { requestId, status: 'approved' } }
+  }
+
+  // 待审核：通知发布者
+  notifyAsync('kick_review', task, task.publisher_id,
+    `队长申请将「${target.name || '成员'}」移出「${task.title}」，请审核`, { userName: target.name || '成员' })
+  sendNotificationAsync('kick_review', task, task.publisher_id, {
+    thing1: task.title, name2: target.name || '成员', time3: formatTime(new Date())
+  })
+  return { code: 0, message: '已提交移出申请，等待发布者审核', data: { requestId, status: 'pending' } }
+}
+
+// ========== 队长机制（MVP）：踢人审核 ==========
+// 仅发布者（或 leader/admin）可审核；通过 → 移出 claimers，驳回 → 标记 rejected
+async function reviewKick(user, event) {
+  const { taskId, requestId, approve } = event
+  if (!taskId || !requestId) {
+    return { code: -1, message: '缺少 taskId 或 requestId' }
+  }
+
+  const { data: task } = await db.collection('tasks').doc(taskId).get().catch(() => ({ data: null }))
+  if (!task) {
+    return { code: -1, message: '任务不存在' }
+  }
+
+  const maxClaimants = getMaxClaimants(task)
+  if (maxClaimants <= 1) {
+    return { code: -1, message: '单人任务无队长机制' }
+  }
+
+  // 仅发布者或管理者可审核
+  const isApprover = ['leader', 'admin'].includes(user.role)
+  if (task.publisher_id !== user._id && !isApprover) {
+    return { code: -1, message: '只有发布者可以审核移出申请' }
+  }
+
+  const kickRequests = Array.isArray(task.kick_requests) ? task.kick_requests : []
+  const req = kickRequests.find(k => k.request_id === requestId)
+  if (!req) {
+    return { code: -1, message: '移出申请不存在' }
+  }
+  if (req.status !== 'pending') {
+    return { code: -1, message: '该申请已处理' }
+  }
+
+  // 硬规则2：完成后不能处理踢人（与发起侧一致）
+  if (task.status === TASK_STATUS.COMPLETED || task.status === TASK_STATUS.CANCELLED) {
+    return { code: -1, message: '任务已完成或已撤销，不能再处理移出' }
+  }
+
+  const approved = !!approve
+  const claimerList = normalizeClaimers(task)
+  const updateData = { updated_at: db.serverDate() }
+  updateData.kick_requests = kickRequests.map(k => {
+    if (k.request_id === requestId) {
+      return Object.assign({}, k, {
+        status: approved ? 'approved' : 'rejected',
+        reviewed_by: user._id,
+        reviewed_at: new Date(),
+        review_note: ''
+      })
+    }
+    return k
+  })
+
+  if (approved) {
+    applyRemoveFromClaimers(updateData, task, claimerList, req.target_id)
+    // 被踢者不拿积分：移出 claimers 后认证时自动跳过（已发的积分不往回扣）
+    notifyAsync('task_kicked', task, req.target_id,
+      `你已被移出「${task.title}」（发布者已批准队长申请）`, { userName: req.target_name || '成员' })
+    sendNotificationAsync('task_kicked', task, req.target_id, {
+      thing1: task.title, time3: formatTime(new Date())
+    })
+  } else {
+    notifyAsync('kick_rejected', task, task.captain_id || '',
+      `发布者驳回了将「${req.target_name || '成员'}」移出「${task.title}」的申请`, { userName: req.target_name || '成员' })
+  }
+
+  await db.collection('tasks').doc(taskId).update({ data: updateData })
+
+  return {
+    code: 0,
+    message: approved ? '已批准，该成员已移出' : '已驳回移出申请',
+    data: { status: approved ? 'approved' : 'rejected' }
+  }
+}
+
+// 把目标成员从 claimers 移出，并顺延 claimer_id / captain_id 兼容字段，状态回 open 释放名额
+function applyRemoveFromClaimers(updateData, task, claimerList, targetId) {
+  const rest = claimerList.filter(c => c.user_id !== targetId)
+  updateData.claimers = rest
+  updateData.claimed_count = rest.length
+  // 若被移出者是正首位 claimer_id，顺延给剩余首位
+  if (task.claimer_id === targetId) {
+    const next = rest[0]
+    updateData.claimer_id = next ? next.user_id : ''
+    updateData.claimer_name = next ? (next.name || '') : ''
+    updateData.claimer_avatar = next ? (next.avatar || '') : ''
+    updateData.claimed_at = next ? (next.claimed_at || null) : null
+  }
+  // 若被移出者是队长（极少见，兜底），顺延队长给剩余首位
+  if (task.captain_id && task.captain_id === targetId) {
+    const nextCap = rest[0]
+    updateData.captain_id = nextCap ? nextCap.user_id : ''
+  }
+  // 名额释放 → 重新开放认领
+  updateData.status = TASK_STATUS.OPEN
+}
+
 // ========== 获取提交历史 ==========
 
 async function getSubmissionHistory(user, event) {
@@ -1298,9 +1536,27 @@ async function listByCategory(user, event) {
   const pageSize = event.pageSize || 20
   const category = event.category
 
+  // ===== V1.3 梦想规划任务：不是公开可认领任务，只展示「我自己的梦想任务」=====
+  // 梦想任务由 dreamPlan 云函数点亮时创建，发布者=认领者=本人，status=in_progress（不在广场流通）。
+  // 因此在任务广场切到「🌈 梦想规划」分类时，查询口径改为「我的 + source=dream_plan + 未取消」。
+  if (category === 'dream') {
+    const { data: dreamTasks } = await db.collection('tasks')
+      .where({
+        source: 'dream_plan',
+        claimer_id: user._id,
+        status: _.nin([TASK_STATUS.CANCELLED])
+      })
+      .orderBy('created_at', 'desc')
+      .limit(pageSize)
+      .get()
+    return { code: 0, data: dreamTasks.map(formatTask) }
+  }
+
   const where = {
     org_id: user.org_id || _.exists(true),
-    status: TASK_STATUS.OPEN
+    status: TASK_STATUS.OPEN,
+    // 在查询层过滤待审批/驳回任务，避免占用分页名额（同 listOpenTasks）
+    approval_status: _.nin(['pending', 'rejected'])
   }
   if (category && category !== 'all') {
     where.category = category
@@ -1314,14 +1570,9 @@ async function listByCategory(user, event) {
     .limit(pageSize)
     .get()
 
-  // 过滤待审批/已驳回
-  const visibleTasks = tasks.filter(t =>
-    t.approval_status !== 'pending' && t.approval_status !== 'rejected'
-  )
-
   return {
     code: 0,
-    data: visibleTasks.map(formatTask)
+    data: tasks.map(formatTask)
   }
 }
 
@@ -1434,6 +1685,11 @@ function formatTask(task) {
     starLevel: task.star_level,
     difficulty: task.difficulty || 1,
     category: task.category || 'basic',
+    // V1.3 梦想规划：来源标记。source='dream_plan' 的任务由梦想规划图点亮生成，
+    // 卡片据此展示「🌈 梦想」徽标，详情页展示「来自你的梦想规划图」并支持跳回。
+    source: task.source || 'normal',
+    dreamItemId: task.dream_item_id || '',
+    dreamCategoryKey: task.dream_category_key || '',
     taskType: task.task_type || 'normal', // 任务类型
     checkinConfig: task.checkin_config || null, // 时间打卡配置
     deadline: task.deadline,
@@ -1465,6 +1721,9 @@ function formatTask(task) {
       avatar: c.avatar || '',
       claimedAt: c.claimed_at || null
     })),
+    // 队长机制（MVP）：队长标识 + 踢人申请列表（前端据此展示徽标/成员管理/审核入口）
+    captainId: task.captain_id || '',
+    kickRequests: Array.isArray(task.kick_requests) ? task.kick_requests : [],
     orgId: task.org_id,
     orgName: task.org_name,
     currentSubmissionId: task.current_submission_id || '',

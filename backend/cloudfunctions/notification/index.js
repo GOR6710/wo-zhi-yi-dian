@@ -152,10 +152,12 @@ async function sendDeadlineReminders() {
   const deadlineBefore = new Date(now.getTime() + 24 * 60 * 60 * 1000)
 
   // 查询符合条件的任务：状态为开放/进行中，且截止时间落在「现在 ~ 24h 后」窗口内
+  // 排除梦想规划任务（source='dream_plan'）：一年之约属自承诺，到期前 24h 无订阅额度可推，避免误触发/占用截止提醒额度
   const { data: tasks } = await db.collection('tasks')
     .where({
       status: _.in(['open', 'in_progress']),
-      deadline: _.gte(now).lte(deadlineBefore)
+      deadline: _.gte(now).lte(deadlineBefore),
+      source: _.neq('dream_plan')
     })
     .limit(100)
     .get()
@@ -465,6 +467,9 @@ const MESSAGE_TYPE = {
   checkin_submitted: { icon: '📝', title: '有新的打卡记录' },
   checkin_approved: { icon: '✅', title: '打卡审批通过' },
   checkin_rejected: { icon: '❌', title: '打卡被驳回' },
+  // ===== V1.3 梦想规划图 =====
+  dream_witness: { icon: '🤝', title: '成为梦想见证人' },   // 被邀请作为梦想见证人
+  dream_completed: { icon: '🌈', title: '见证的梦想达成了' }, // 我见证的某人点亮了一道彩虹
   system: { icon: '📢', title: '系统通知' }
 }
 
@@ -612,6 +617,8 @@ async function listMine(event) {
         content: m.content || '',
         taskId: m.task_id || '',
         read: !!m.read,
+        // 【V1.6.1】extra.action 供通知中心渲染跳转入口（如 org_cert → 拉起营业执照上传）
+        extra: m.extra || {},
         createdAt: m.created_at
       })),
       total,

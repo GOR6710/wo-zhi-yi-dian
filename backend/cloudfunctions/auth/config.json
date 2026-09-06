@@ -9,7 +9,10 @@
       // 手机号获取接口：用于将前端 getPhoneNumber 按钮返回的 code 凭证
       // 兑换为解密后的明文手机号（包括纯手机号 + 国家区号）
       // 官方文档：https://developers.weixin.qq.com/miniprogram/dev/OpenApiDoc/user-info/phone-number/getPhoneNumber.html
-      "phonenumber.getPhoneNumber"
+      "phonenumber.getPhoneNumber",
+      // 营业执照 OCR：认证创建时实时识别统一社会信用代码 / 企业名称
+      // 注意：仅声明权限不够，还需在微信公众平台「开发 → 接口设置」开通 businessLicenseOCR 能力
+      "ocr.businessLicense"
     ]
   }
 }

@@ -195,6 +195,32 @@ async function dispatch (input) {
         return await getAIAdvice(user, input)
       case 'exportReport':
         return await exportReport(user, input)
+      // ===== V1.8 企业端网页：消息中心 =====
+      case 'listMessages':
+        return await listMessages(user, input)
+      case 'markMessageRead':
+        return await markMessageRead(user, input)
+      case 'markAllMessagesRead':
+        return await markAllMessagesRead(user)
+      case 'unreadMessageCount':
+        return await unreadMessageCount(user)
+      // ===== V1.8 企业端网页：成员审批（复用 auth 云函数的审批与清退逻辑）=====
+      case 'listOrgRequests':
+        return await proxyAuthAction(user, { action: 'listOrgRequests' })
+      case 'reviewOrgJoin':
+        return await proxyAuthAction(user, {
+          action: 'reviewOrgJoin',
+          targetOpenid: input.targetOpenid,
+          decision: input.decision,
+          reason: input.reason
+        })
+      case 'reviewAdminRequest':
+        return await proxyAuthAction(user, {
+          action: 'reviewAdminRequest',
+          targetOpenid: input.targetOpenid,
+          decision: input.decision,
+          reason: input.reason
+        })
       default:
         return { code: CODE.ERROR, message: `未知 action: ${action}` }
     }
@@ -1051,3 +1077,196 @@ function csvCell (v) {
   if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`
   return s
 }
+// ============================================================
+// V1.8 企业端网页 · 消息中心
+// ============================================================
+//
+// 与小程序共用 notification_records 集合，但身份解析走 enterprise 自己的
+// HMAC token（网页端没有微信 OPENID 上下文），因此这里不能用 notification
+// 云函数的 listMine（它只认 cloud.getWXContext().OPENID）。
+//
+// 记录字段（与 notification / auth 写入端保持一致）：
+//   { user_id, openid, kind: 'in_app', type, icon, title, content,
+//     task_id, read, extra, created_at, read_at }
+
+const MSG_PAGE_SIZE_MAX = 50
+
+/** extra.action 分类：review=需要管理员处理 / cert=企业认证 / 其余归 system */
+const MSG_CATEGORY_ACTIONS = {
+  review: ['org_join_review', 'admin_request_review'],
+  cert: ['org_cert', 'org_rejoin']
+}
+const MSG_ALL_SPECIAL_ACTIONS = [].concat(MSG_CATEGORY_ACTIONS.review, MSG_CATEGORY_ACTIONS.cert)
+
+/** 消息列表：支持分类与未读筛选，顺带返回未读总数（供侧边栏角标） */
+async function listMessages (user, input) {
+  const page = Math.max(1, parseInt(input.page) || 1)
+  const pageSize = Math.min(MSG_PAGE_SIZE_MAX, Math.max(1, parseInt(input.pageSize) || 20))
+  const unreadOnly = input.unreadOnly === true || input.unreadOnly === 'true'
+  const category = String(input.category || 'all')
+
+  const base = { user_id: user._id, kind: 'in_app' }
+  const where = Object.assign({}, base)
+  if (unreadOnly) where.read = false
+  if (category === 'review' || category === 'cert') {
+    where['extra.action'] = _.in(MSG_CATEGORY_ACTIONS[category])
+  } else if (category === 'system') {
+    // $nin 同时会命中「没有 extra.action 字段」的普通业务消息
+    where['extra.action'] = _.nin(MSG_ALL_SPECIAL_ACTIONS)
+  }
+
+  let total = 0
+  let list = []
+  try {
+    const counted = await db.collection('notification_records').where(where).count()
+    total = counted.total
+    const res = await db.collection('notification_records')
+      .where(where)
+      .orderBy('created_at', 'desc')
+      .skip((page - 1) * pageSize)
+      .limit(pageSize)
+      .get()
+    list = res.data || []
+  } catch (err) {
+    console.error('[listMessages] query error:', err && err.message)
+    return { code: CODE.ERROR, message: '消息列表读取失败，请稍后重试' }
+  }
+
+  const unreadCount = await countUnread(user._id)
+
+  return {
+    code: CODE.OK,
+    data: {
+      list: list.map(formatMessage),
+      total,
+      page,
+      pageSize,
+      unreadCount,
+      hasMore: page * pageSize < total
+    }
+  }
+}
+
+/** 未读消息数 */
+async function unreadMessageCount (user) {
+  const count = await countUnread(user._id)
+  return { code: CODE.OK, data: { count } }
+}
+
+async function countUnread (userId) {
+  try {
+    const res = await db.collection('notification_records')
+      .where({ user_id: userId, kind: 'in_app', read: false })
+      .count()
+    return res.total || 0
+  } catch (err) {
+    console.warn('[countUnread] error:', err && err.message)
+    return 0
+  }
+}
+
+/** 标记单条已读（带 user_id 校验，防止越权改别人的消息） */
+async function markMessageRead (user, input) {
+  const messageId = String(input.messageId || '')
+  if (!messageId) return { code: CODE.ERROR, message: '缺少 messageId' }
+
+  try {
+    await db.collection('notification_records')
+      .where({ _id: messageId, user_id: user._id })
+      .update({ data: { read: true, read_at: db.serverDate() } })
+  } catch (err) {
+    console.error('[markMessageRead] error:', err && err.message)
+    return { code: CODE.ERROR, message: '标记已读失败，请稍后重试' }
+  }
+
+  return { code: CODE.OK, data: { message: '已读', unreadCount: await countUnread(user._id) } }
+}
+
+/** 全部标记已读 */
+async function markAllMessagesRead (user) {
+  try {
+    await db.collection('notification_records')
+      .where({ user_id: user._id, kind: 'in_app', read: false })
+      .update({ data: { read: true, read_at: db.serverDate() } })
+  } catch (err) {
+    console.error('[markAllMessagesRead] error:', err && err.message)
+    return { code: CODE.ERROR, message: '操作失败，请稍后重试' }
+  }
+
+  return { code: CODE.OK, data: { message: '全部已读', unreadCount: 0 } }
+}
+
+/** 消息对象 → 前端展示结构（时间统一按 CST 输出，云函数运行在 UTC） */
+function formatMessage (m) {
+  const extra = m.extra || {}
+  const action = extra.action || ''
+  let category = 'system'
+  if (MSG_CATEGORY_ACTIONS.review.indexOf(action) >= 0) category = 'review'
+  else if (MSG_CATEGORY_ACTIONS.cert.indexOf(action) >= 0) category = 'cert'
+
+  return {
+    id: m._id,
+    type: m.type || 'system',
+    icon: m.icon || '📢',
+    title: m.title || '',
+    content: m.content || '',
+    taskId: m.task_id || '',
+    read: !!m.read,
+    action,
+    category,
+    extra,
+    createdAt: m.created_at || null,
+    createdAtText: formatCST(m.created_at)
+  }
+}
+
+/** Date / ISO 字符串 → 'YYYY-MM-DD HH:mm'（CST，UTC+8） */
+function formatCST (v) {
+  if (!v) return ''
+  const d = v instanceof Date ? v : new Date(v)
+  if (isNaN(d.getTime())) return ''
+  const cst = new Date(d.getTime() + 8 * 60 * 60 * 1000)
+  const p = (n) => String(n).padStart(2, '0')
+  return `${cst.getUTCFullYear()}-${p(cst.getUTCMonth() + 1)}-${p(cst.getUTCDate())} ` +
+    `${p(cst.getUTCHours())}:${p(cst.getUTCMinutes())}`
+}
+
+// ============================================================
+// V1.8 企业端网页 · 成员审批（代理到 auth 云函数）
+// ============================================================
+//
+// 加入申请 / 管理员申请的审批涉及「一人拒绝即清退 + 清空该企业期间全部数据 +
+// 扣回积分净收益」这套高危逻辑，已完整实现在 auth 云函数中（purgeMemberFromOrg）。
+// 这里不复制一份，而是用服务端互调代理过去，保证小程序端与网页端行为完全一致。
+//
+// auth 的身份解析为 `OPENID || event.openid`，云函数互调时网页端没有 OPENID，
+// 因此显式带上 token 解出的 openid。
+
+async function proxyAuthAction (user, payload) {
+  let res
+  try {
+    res = await cloud.callFunction({
+      name: 'auth',
+      data: Object.assign({ openid: user.openid }, payload)
+    })
+  } catch (err) {
+    console.error('[proxyAuthAction] call auth failed:', payload.action, err && err.message)
+    return { code: CODE.ERROR, message: '审批服务调用失败，请稍后重试' }
+  }
+
+  const r = res && res.result
+  if (!r) return { code: CODE.ERROR, message: '审批服务未返回结果，请稍后重试' }
+  if (r.code !== 0) {
+    const code = r.code === 403 ? CODE.FORBIDDEN : (r.code === 401 ? CODE.UNAUTHORIZED : CODE.ERROR)
+    return { code, message: r.message || '操作失败' }
+  }
+
+  // 前端只解包 data，所以把后端提示语一并塞进 data，方便页面直接回显
+  const isPlainObject = r.data !== null && typeof r.data === 'object' && !Array.isArray(r.data)
+  const data = isPlainObject
+    ? Object.assign({}, r.data, { message: r.message || '' })
+    : { value: r.data, message: r.message || '' }
+
+  return { code: CODE.OK, data, message: r.message || '' }
+}
+

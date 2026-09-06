@@ -1,0 +1,9 @@
+{
+  "name": "dreamPlan",
+  "version": "1.0.0",
+  "description": "我的梦想规划图云函数（3章14条 · 点亮生成梦想任务 · 见证人通知）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "^3.0.4"
+  }
+}
