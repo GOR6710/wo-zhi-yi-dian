@@ -10,6 +10,23 @@ const TOKEN_KEY = 'ent_token';
 const EXPIRES_KEY = 'ent_token_expires';
 const PROFILE_KEY = 'ent_profile';
 
+/** 会话变更事件：登录成功 / 登出时派发，供全局会话上下文刷新 */
+const SESSION_EVENT = 'ent:session-changed';
+
+function emitSessionChange() {
+  try {
+    window.dispatchEvent(new Event(SESSION_EVENT));
+  } catch {
+    // 非浏览器环境（如 SSR / 单测）忽略
+  }
+}
+
+/** 订阅会话变更，返回取消订阅函数 */
+export const onSessionChange = (cb: () => void): (() => void) => {
+  window.addEventListener(SESSION_EVENT, cb);
+  return () => window.removeEventListener(SESSION_EVENT, cb);
+};
+
 export interface AdminProfile {
   id: string;
   name: string;
@@ -26,6 +43,7 @@ export const saveSession = (token: string, expiresAt: number, profile: AdminProf
   localStorage.setItem(TOKEN_KEY, token);
   localStorage.setItem(EXPIRES_KEY, String(expiresAt));
   localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  emitSessionChange();
 };
 
 export const getToken = (): string => localStorage.getItem(TOKEN_KEY) || '';
@@ -53,6 +71,7 @@ export const clearSession = () => {
   localStorage.removeItem('token');
   localStorage.removeItem('userInfo');
   localStorage.removeItem('admin_openid');
+  emitSessionChange();
 };
 
 /**

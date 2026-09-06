@@ -5,6 +5,8 @@ import {
   TagsOutlined,
   CheckCircleOutlined,
   TrophyOutlined,
+  BellOutlined,
+  TeamOutlined,
   UserOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
@@ -12,6 +14,8 @@ import {
 } from '@ant-design/icons';
 import { useNavigate, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
+import { useSession } from '../../contexts/SessionContext';
+import { clearSession } from '../../utils/auth/auth';
 
 const { Header, Sider, Content } = AntdLayout;
 
@@ -174,27 +178,48 @@ const StyledMenu = styled(Menu)`
   }
 `;
 
-const menuItems = [
+/** 侧边栏菜单。countKey 指向 SessionContext 中的实时计数，null 表示不显示角标 */
+const menuItems: Array<{
+  key: string;
+  icon: React.ReactNode;
+  label: string;
+  countKey: 'pendingApproval' | 'pendingMemberRequests' | 'unreadMessages' | null;
+}> = [
   {
     key: '/dashboard',
     icon: <DashboardOutlined />,
     label: '数据总览',
+    countKey: null,
   },
   {
     key: '/tasks',
     icon: <TagsOutlined />,
     label: '任务管理',
+    countKey: null,
   },
   {
     key: '/approval',
     icon: <CheckCircleOutlined />,
     label: '审批中心',
-    badge: 3,
+    countKey: 'pendingApproval',
+  },
+  {
+    key: '/members',
+    icon: <TeamOutlined />,
+    label: '成员审批',
+    countKey: 'pendingMemberRequests',
+  },
+  {
+    key: '/messages',
+    icon: <BellOutlined />,
+    label: '消息中心',
+    countKey: 'unreadMessages',
   },
   {
     key: '/ranking',
     icon: <TrophyOutlined />,
     label: '排行榜',
+    countKey: null,
   },
 ];
 
@@ -205,9 +230,16 @@ interface LayoutProps {
 const Layout: React.FC<LayoutProps> = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { profile, pendingApproval, pendingMemberRequests, unreadMessages } = useSession();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+
+  const badgeMap: Record<string, number> = {
+    pendingApproval,
+    pendingMemberRequests,
+    unreadMessages,
+  };
 
   // 响应式检测
   useEffect(() => {
@@ -238,8 +270,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   // 处理用户下拉菜单点击
   const handleUserMenuClick = ({ key }: { key: string }) => {
     if (key === 'logout') {
-      localStorage.removeItem('userInfo');
-      localStorage.removeItem('token');
+      clearSession();
       navigate('/login');
     }
   };
@@ -266,18 +297,28 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       mode={mode}
       selectedKeys={[location.pathname]}
       onClick={handleMenuClick}
-      items={menuItems.map((item) => ({
-        key: item.key,
-        icon: item.icon,
-        label: item.badge ? (
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            {item.label}
-            <Badge count={item.badge} size="small" style={{ background: '#F04438' }} />
-          </span>
-        ) : (
-          item.label
-        ),
-      }))}
+      items={menuItems.map((item) => {
+        const count = item.countKey ? badgeMap[item.countKey] || 0 : 0;
+        return {
+          key: item.key,
+          icon: item.icon,
+          label:
+            count > 0 ? (
+              <span
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                {item.label}
+                <Badge count={count} size="small" style={{ background: '#F04438' }} />
+              </span>
+            ) : (
+              item.label
+            ),
+        };
+      })}
     />
   );
 
@@ -324,10 +365,14 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             placement="bottomRight"
           >
             <UserInfo>
-              <Avatar className="user-avatar">王</Avatar>
+              <Avatar className="user-avatar">
+                {(profile?.avatar || profile?.name || '管').charAt(0)}
+              </Avatar>
               <div className="user-meta">
-                <div className="user-name">王经理</div>
-                <div className="user-dept">销售部·管理员</div>
+                <div className="user-name">{profile?.name || '未登录'}</div>
+                <div className="user-dept">
+                  {[profile?.department, profile?.roleName].filter(Boolean).join('·') || '—'}
+                </div>
               </div>
             </UserInfo>
           </Dropdown>

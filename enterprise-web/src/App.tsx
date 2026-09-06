@@ -12,6 +12,9 @@ import Dashboard from './pages/Dashboard/Dashboard';
 import Tasks from './pages/Tasks/Tasks';
 import Approval from './pages/Approval/Approval';
 import Ranking from './pages/Ranking/Ranking';
+import Messages from './pages/Messages/Messages';
+import MemberApproval from './pages/MemberApproval/MemberApproval';
+import { SessionProvider } from './contexts/SessionContext';
 import { isLoggedIn } from './utils/auth/auth';
 
 const App: React.FC = () => {
@@ -27,8 +30,10 @@ const App: React.FC = () => {
   return (
     <ConfigProvider locale={zhCN} theme={antdTheme}>
       <AntdApp>
-        <Router>
-          <Routes>
+        {/* 会话上下文：提供登录者资料与侧边栏角标（待审批任务 / 待审批成员 / 未读消息） */}
+        <SessionProvider>
+          <Router>
+            <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route
@@ -82,6 +87,26 @@ const App: React.FC = () => {
               }
             />
             <Route
+              path="/messages"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <Messages />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/members"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <MemberApproval />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="*"
               element={
                 <ProtectedRoute>
@@ -93,6 +118,7 @@ const App: React.FC = () => {
             />
           </Routes>
         </Router>
+        </SessionProvider>
       </AntdApp>
     </ConfigProvider>
   );
