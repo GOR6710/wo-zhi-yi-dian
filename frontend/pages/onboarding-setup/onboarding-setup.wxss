@@ -1,0 +1,1480 @@
+/* pages/onboarding-setup/onboarding-setup.wxss · 6 步引导全样式 */
+
+/* ========== 页面容器 ========== */
+.setup-page {
+  min-height: 100vh;
+  background: #f5f5f7;
+  display: flex;
+  flex-direction: column;
+}
+
+.safe-top {
+  height: var(--status-bar-height, 44px);
+}
+
+/* ========== 通用头部 ========== */
+.setup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 32rpx;
+  background: #fff;
+}
+
+.setup-header--with-back {
+  padding-left: 16rpx;
+}
+
+.setup-header__back {
+  font-size: 44rpx;
+  color: #333;
+  width: 60rpx;
+  text-align: center;
+}
+
+.setup-header__title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.setup-header__skip {
+  font-size: 27rpx;
+  color: #999;
+  padding: 8rpx 20rpx;
+}
+
+/* ========== 进度条 ========== */
+.progress-bar {
+  display: flex;
+  gap: 12rpx;
+  padding: 0 48rpx;
+  margin-top: 8rpx;
+}
+
+.progress-bar__dot {
+  flex: 1;
+  height: 8rpx;
+  border-radius: 4rpx;
+  background: #e5e5ea;
+}
+
+.progress-bar__dot--active {
+  background: #7c3aed;
+}
+
+.progress-text {
+  text-align: center;
+  font-size: 25rpx;
+  color: #999;
+  margin-top: 12rpx;
+  margin-bottom: 24rpx;
+}
+
+/* ========== 内容区 ========== */
+.setup-body {
+  flex: 1;
+  padding: 0 32rpx;
+  overflow-y: auto;
+}
+
+.setup-body--center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 40rpx;
+}
+
+/* scroll-view 容器：占满 header 与 footer 之间的剩余空间并可滚动。
+ * 旧实现用 `max-height: calc(100vh - 380rpx)` 在内容超长时把 footer 直接压上来、
+ * 岗位「其他...」及表单下半截看不到。新版用 flex 1 + min-height:0 拿真高度。 */
+.setup-body,
+.scroll-y {
+  flex: 1;
+  min-height: 0;            /* flex 子项允许收缩到比内容小，内部 scroll-view 才能滚动 */
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ========== 底部按钮栏 ========== */
+.setup-footer {
+  display: flex;
+  gap: 20rpx;
+  padding: 24rpx 32rpx;
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+  background: #fff;
+  box-shadow: 0 -4rpx 20rpx rgba(0,0,0,0.05);
+}
+
+.btn-outline {
+  flex: 1;
+  height: 88rpx;
+  border-radius: 44rpx;
+  border: 2rpx solid #e5e5ea;
+  background: #fff;
+  color: #666;
+  font-size: 31rpx;
+  font-weight: 600;
+  /* 文字垂直居中：flex 方案，不依赖 line-height（原生 button 有默认 padding/line-height 干扰） */
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.btn-primary {
+  flex: 1.5;
+  height: 88rpx;
+  border-radius: 44rpx;
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  color: #fff;
+  font-size: 31rpx;
+  font-weight: 700;
+  text-align: center;
+  border: none;
+  /* 关键：全局 app.wxss 的 .btn-primary 有 padding: 28rpx 0，固定高度下会把文字挤出居中位，
+     必须显式归零并改用 flex 居中 */
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.btn-primary--disabled {
+  opacity: 0.45;
+}
+
+.btn-primary--orange {
+  background: linear-gradient(135deg, #ff9f43, #ff6b35);
+}
+
+.btn-enter-app {
+  width: 100%;
+  height: 96rpx;
+  border-radius: 48rpx;
+  background: linear-gradient(135deg, #ff9f43, #ff6b35);
+  color: #fff;
+  font-size: 33rpx;
+  font-weight: 700;
+  text-align: center;
+  border: none;
+  margin-top: 32rpx;
+  /* 文字垂直居中：同 footer 按钮，flex 方案防 padding/line-height 渗漏 */
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* ================================================================
+   Step 1：选择身份
+   ================================================================ */
+
+.setup-hero {
+  margin-top: 40rpx;
+  margin-bottom: 40rpx;
+}
+
+.setup-hero__title {
+  display: block;
+  font-size: 46rpx;
+  font-weight: 800;
+  color: #1a1a1a;
+  line-height: 1.3;
+}
+
+.setup-hero__desc {
+  display: block;
+  font-size: 28rpx;
+  color: #666;
+  margin-top: 12rpx;
+  line-height: 1.5;
+}
+
+.identity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.identity-card {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 28rpx 32rpx;
+  border: 3rpx solid transparent;
+  box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.06);
+  transition: all 0.2s;
+  position: relative;
+}
+
+.identity-card--selected {
+  border-color: #7c3aed;
+  background: rgba(124, 58, 237, 0.04);
+}
+
+.identity-card__icon {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44rpx;
+  flex-shrink: 0;
+  margin-right: 24rpx;
+}
+
+.identity-card__icon--join {
+  /* 浅紫底：降低视觉重量，图标本体 emoji 自带深色 */
+  background: #f3efff;
+  border: 2rpx solid #e6dcff;
+}
+
+.identity-card__icon--create {
+  /* 浅蓝底：与加入模式区分，同为浅色系 */
+  background: #e8f3ff;
+  border: 2rpx solid #d4e8ff;
+}
+
+.identity-card__info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.identity-card__name {
+  font-size: 33rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.identity-card__desc {
+  font-size: 27rpx;
+  color: #666;
+}
+
+.identity-card__sub {
+  font-size: 25rpx;
+  color: #999;
+}
+
+.identity-card__check {
+  position: absolute;
+  top: 24rpx;
+  right: 24rpx;
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  background: #7c3aed;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+/* ================================================================
+   Step 2：完善基本信息（表单）
+   ================================================================ */
+
+.form-section {
+  margin-bottom: 36rpx;
+}
+
+/* 关键改动：用 flex row 替代原本的「form-label 块级 + form-hint float right」
+   原方案在窄屏上右侧 hint 会被 label 挤压出容器造成截断（如"6 张可选"被切成"6 张可"）
+   新方案：父级 flex 撑满左右两侧，label 占用主空间并允许长文本换行/截断，
+   hint shrink 0，固定靠右、永不被截字（hint 内容足够短） */
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin-bottom: 12rpx;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;          /* 兜底：任何 grid/头像子项溢出都会被裁，绝不会盖到右侧 hint */
+}
+
+.form-label {
+  font-size: 31rpx;
+  font-weight: 600;
+  color: #1a1a1a;
+  flex: 1;
+  min-width: 0;          /* 允许 flex 子项在内部文字过长时被 shrink 触发文本截断 */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.form-required {
+  color: #ef4444;
+  font-weight: 700;
+}
+
+/* hint 始终保持完整可见，flex shrink:0 避免被压扁 */
+.form-hint {
+  font-size: 23rpx;
+  color: #f59e0b;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.form-hint--soft {
+  color: #c0c0c8;
+}
+
+.form-input {
+  height: 88rpx;
+  border: 2rpx solid #e5e5ea;
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  font-size: 30rpx;
+  color: #1a1a1a;
+  background: #fff;
+  margin-top: 12rpx;
+  box-sizing: border-box;
+}
+
+.form-input--other {
+  margin-top: 16rpx;
+  border-style: dashed;
+}
+
+/* 头像 4 列 grid：3 预设 / 行 × 2 行 ≈ 6 格 + 末尾上传格（奇数行收尾）
+   grid 容器自动换行，单元尺寸 (100% - gap×3) / 4 = 单一栅格尺寸；
+   在 iPhone SE / 5 / 6 / Plus / iPad mini 各档都能稳定排版不溢出 */
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20rpx;
+  margin-top: 16rpx;
+  margin-bottom: 16rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.avatar-item {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;     /* 方形，aspectFill 让 SVG 不变形 */
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4rpx solid transparent;
+  box-sizing: border-box;
+  background: #f3efff;
+}
+
+.avatar-item--selected {
+  border-color: #7c3aed;
+  box-shadow: 0 4rpx 16rpx rgba(124, 58, 237, 0.25);
+}
+
+.avatar-item__img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 选中标记：右下角紫色对勾 badge */
+.avatar-item__badge {
+  position: absolute;
+  right: 4rpx;
+  bottom: 4rpx;
+  min-width: 32rpx;
+  height: 32rpx;
+  padding: 0 8rpx;
+  border-radius: 16rpx;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 22rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 4rpx solid #fff;
+  box-sizing: border-box;
+}
+
+/* 上传占位（grid 末尾格）：圆形虚线 + + 号 / 进度 / 预览 */
+.avatar-upload {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: 4rpx dashed #c4b5fd;
+  background: #faf7ff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rpx;
+  box-sizing: border-box;
+  transition: all 0.2s;
+}
+
+.avatar-upload:active {
+  transform: scale(0.95);
+  background: #f0e9ff;
+}
+
+.avatar-upload--has {
+  border: 4rpx solid #7c3aed;
+  background: #fff;
+  box-shadow: 0 4rpx 16rpx rgba(124, 58, 237, 0.25);
+}
+
+.avatar-upload__plus {
+  font-size: 56rpx;
+  font-weight: 300;
+  color: #7c3aed;
+  line-height: 1;
+}
+
+.avatar-upload__label {
+  font-size: 20rpx;
+  color: #7c3aed;
+}
+
+.avatar-upload__preview {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+}
+
+.avatar-upload__remove {
+  position: absolute;
+  top: -8rpx;
+  right: -8rpx;
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  background: #fff;
+  color: #6b7280;
+  font-size: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2rpx solid #e5e5ea;
+  box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.1);
+  z-index: 2;
+}
+
+.avatar-upload__remove:active {
+  background: #ef4444;
+  color: #fff;
+  border-color: #ef4444;
+}
+
+.avatar-upload__badge {
+  position: absolute;
+  right: 4rpx;
+  bottom: 4rpx;
+  min-width: 32rpx;
+  height: 32rpx;
+  padding: 0 8rpx;
+  border-radius: 16rpx;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 22rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 4rpx solid #fff;
+  box-sizing: border-box;
+}
+
+/* 上传进度菊花 */
+.avatar-upload__spinner {
+  width: 48rpx;
+  height: 48rpx;
+  border: 4rpx solid #f3efff;
+  border-top-color: #7c3aed;
+  border-radius: 50%;
+  animation: avatarSpin 0.8s linear infinite;
+}
+
+.avatar-upload__progress {
+  font-size: 22rpx;
+  color: #7c3aed;
+  font-weight: 600;
+}
+
+@keyframes avatarSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* 二级入口：从相册选择（长条 pill，给不熟悉 grid 用户兜底） */
+.avatar-upload-btn {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 20rpx 24rpx;
+  background: linear-gradient(90deg, #f8f5ff 0%, #faf7ff 100%);
+  border: 2rpx solid #e6dcff;
+  border-radius: 16rpx;
+  margin-top: 4rpx;
+}
+
+.avatar-upload-btn__icon {
+  font-size: 30rpx;
+}
+
+.avatar-upload-btn__text {
+  flex: 1;
+  font-size: 27rpx;
+  color: #6d4aff;
+  font-weight: 500;
+}
+
+.avatar-upload-btn__arrow {
+  font-size: 32rpx;
+  color: #c4b5fd;
+  font-weight: 300;
+}
+
+.avatar-upload-tip {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-top: 12rpx;
+}
+
+.avatar-upload-tip__icon {
+  font-size: 22rpx;
+}
+
+.avatar-upload-tip__text {
+  font-size: 23rpx;
+  color: #999;
+}
+
+/* 性别选择 */
+.gender-row {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 16rpx;
+}
+
+.gender-pill {
+  flex: 1;
+  height: 80rpx;
+  line-height: 80rpx;
+  text-align: center;
+  border: 2rpx solid #e5e5ea;
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  color: #666;
+  font-weight: 500;
+}
+
+.gender-pill--active {
+  border-color: #7c3aed;
+  color: #7c3aed;
+  background: rgba(124, 58, 237, 0.06);
+}
+
+/* 岗位分组（V1.5 新增）*/
+.position-group {
+  margin-top: 8rpx;
+}
+
+.position-group__label {
+  font-size: 23rpx;
+  font-weight: 600;
+  color: #b0a8c0;
+  margin-bottom: 10rpx;
+  padding-left: 4rpx;
+  letter-spacing: 1rpx;
+}
+
+.position-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.position-grid--other {
+  margin-top: 4rpx;
+}
+
+.position-tag {
+  padding: 12rpx 26rpx;
+  border: 2rpx solid #e5e5ea;
+  border-radius: 32rpx;
+  font-size: 26rpx;
+  color: #5b5266;
+  background: #fff;
+  transition: all 0.15s;
+}
+
+.position-tag--active {
+  border-color: #7c3aed;
+  color: #fff;
+  background: #7c3aed;
+}
+
+.position-tag--other {
+  border-style: dashed;
+  color: #999;
+}
+
+/* 岗位加载 / 兜底 */
+.position-loading {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-top: 16rpx;
+  padding: 24rpx;
+  background: #faf7ff;
+  border-radius: 16rpx;
+}
+
+.position-loading__dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #7c3aed;
+  animation: positionPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes positionPulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50%      { opacity: 1;   transform: scale(1.1); }
+}
+
+.position-loading__text {
+  font-size: 26rpx;
+  color: #7c3aed;
+}
+
+.position-fallback {
+  margin-top: 16rpx;
+}
+
+.position-fallback__text {
+  font-size: 24rpx;
+  color: #b45309;
+  margin-bottom: 8rpx;
+  display: block;
+}
+
+/* ================================================================
+   Step 3：加入公司
+   ================================================================ */
+
+.company-tabs {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
+}
+
+.company-tab {
+  flex: 1;
+  height: 80rpx;
+  line-height: 80rpx;
+  text-align: center;
+  border-radius: 16rpx;
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #666;
+  background: #fff;
+  border: 2rpx solid #e5e5ea;
+}
+
+.company-tab--active {
+  color: #fff;
+  background: #7c3aed;
+  border-color: #7c3aed;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border: 2rpx solid #e5e5ea;
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  height: 88rpx;
+  margin-top: 24rpx;
+}
+
+.search-box__icon {
+  font-size: 32rpx;
+  margin-right: 12rpx;
+}
+
+.search-box__input {
+  flex: 1;
+  font-size: 29rpx;
+  color: #1a1a1a;
+}
+
+.company-list-title {
+  font-size: 27rpx;
+  color: #999;
+  margin-top: 28rpx;
+  margin-bottom: 12rpx;
+}
+
+.company-list {
+  max-height: 500rpx;
+}
+
+.company-item {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+  border: 2rpx solid transparent;
+  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.04);
+}
+
+.company-item--selected {
+  border-color: #7c3aed;
+  background: rgba(124, 58, 237, 0.03);
+}
+
+.company-item__icon {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 20rpx;
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34rpx;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-right: 20rpx;
+}
+
+.company-item__info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.company-item__name {
+  font-size: 31rpx;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.company-item__meta {
+  font-size: 25rpx;
+  color: #999;
+}
+
+.company-item__verified {
+  font-size: 23rpx;
+  color: #16A34A;
+  background: rgba(22, 163, 74, 0.08);
+  padding: 4rpx 14rpx;
+  border-radius: 16rpx;
+  flex-shrink: 0;
+}
+
+.company-empty {
+  text-align: center;
+  padding: 60rpx 0;
+  color: #ccc;
+  font-size: 28rpx;
+}
+
+.create-tips {
+  margin-top: 24rpx;
+  padding: 20rpx;
+  background: rgba(124, 58, 237, 0.05);
+  border-radius: 16rpx;
+}
+
+.create-tips__text {
+  font-size: 25rpx;
+  color: #7c3aed;
+  line-height: 1.5;
+}
+
+/* ================================================================
+   Step 4：选择团队
+   ================================================================ */
+
+.dept-intro {
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 24rpx 28rpx;
+  margin-bottom: 28rpx;
+}
+
+.dept-intro__label {
+  font-size: 25rpx;
+  color: #999;
+  display: block;
+  margin-bottom: 6rpx;
+}
+
+.dept-intro__name {
+  font-size: 33rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.dept-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+
+/* 两列栅格：容器 gap=16rpx，单卡宽度 = (100% - 1 个 gap) / 2。
+   多留 2rpx 余量（18 而不是 16），避免各机型 rpx 取整误差把第二张卡挤到下一行。 */
+.dept-card {
+  width: calc((100% - 18rpx) / 2);
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 24rpx 16rpx;
+  border: 2rpx solid #e5e5ea;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.04);
+  box-sizing: border-box;
+}
+
+.dept-card--selected {
+  border-color: #7c3aed;
+  background: rgba(124, 58, 237, 0.04);
+}
+
+/* 【V1.7】新建团队卡片：虚线边框 + 浅紫底，与岗位「其他...」chip 同一视觉语言 */
+.dept-card--other {
+  border-style: dashed;
+  border-color: #c4b5fd;
+  background: #faf7ff;
+}
+
+.dept-card--other .dept-card__name {
+  color: #7c3aed;
+}
+
+/* 新建团队：输入框 + 写回说明 */
+.dept-other-wrap {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.dept-other-wrap .form-input--other {
+  margin-top: 0;
+  border-style: dashed;
+  border-color: #c4b5fd;
+  background: #faf7ff;
+}
+
+.dept-other-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8rpx;
+  margin-top: 14rpx;
+  padding: 16rpx 20rpx;
+  box-sizing: border-box;
+  width: 100%;
+  background: rgba(124, 58, 237, 0.06);
+  border-radius: 14rpx;
+}
+
+.dept-other-tip__icon {
+  font-size: 24rpx;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+
+.dept-other-tip__text {
+  flex: 1;
+  min-width: 0;              /* flex 子项允许收缩，长文案才能正常换行而不撑破容器 */
+  font-size: 23rpx;
+  color: #6d4bb8;
+  line-height: 1.5;
+}
+
+.dept-card__icon {
+  font-size: 44rpx;
+  margin-bottom: 12rpx;
+}
+
+.dept-card__name {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-bottom: 6rpx;
+}
+
+.dept-card__desc {
+  font-size: 23rpx;
+  color: #999;
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* ================================================================
+   Step 5：申请通过总结
+   ================================================================ */
+
+.success-icon-wrap {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  background: rgba(22, 163, 74, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24rpx;
+}
+
+.success-icon {
+  font-size: 56rpx;
+  color: #16A34A;
+  font-weight: 800;
+}
+
+.success-title {
+  font-size: 38rpx;
+  font-weight: 800;
+  color: #1a1a1a;
+  margin-bottom: 8rpx;
+}
+
+.success-desc {
+  font-size: 27rpx;
+  color: #666;
+  line-height: 1.5;
+}
+
+.summary-card {
+  width: 100%;
+  background: rgba(124, 58, 237, 0.04);
+  border-radius: 20rpx;
+  padding: 28rpx 32rpx;
+  margin-top: 32rpx;
+  margin-bottom: 32rpx;
+  box-sizing: border-box;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid rgba(0,0,0,0.05);
+}
+
+.summary-row:last-child {
+  border-bottom: none;
+}
+
+.summary-k {
+  font-size: 27rpx;
+  color: #888;
+}
+
+.summary-v {
+  font-size: 27rpx;
+  color: #1a1a1a;
+  font-weight: 500;
+}
+
+.summary-v--green {
+  color: #16A34A;
+  font-weight: 600;
+}
+
+.timeline {
+  width: 100%;
+  padding-left: 12rpx;
+}
+
+.timeline-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 16rpx 0;
+}
+
+.timeline-dot {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: #16A34A;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22rpx;
+  flex-shrink: 0;
+  margin-right: 16rpx;
+  margin-top: 4rpx;
+}
+
+.timeline-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.timeline-title {
+  font-size: 28rpx;
+  color: #1a1a1a;
+  font-weight: 500;
+}
+
+.timeline-time {
+  font-size: 23rpx;
+  color: #999;
+}
+
+/* ================================================================
+   Step 6：恭喜弹窗
+   ------------------------------------------------------------------
+   常见踩坑（本次修复的原因）：
+   1) 覆盖层用 flex 的 align-items/justify-content:center 做「唯一」居中手段时，
+      一旦卡片高于屏幕，顶部会被裁掉且永远滚不到（flex 居中溢出是双向的）。
+   2) 小程序里 fixed 元素是 flex 容器的直接子项时，部分 WebView 内核会把它
+      当成普通 flex item 参与布局，弹窗被推到页面底部而不是盖在视口上。
+   3) 卡片所在的层如果自己不滚动，小屏机型下底部按钮会点不到。
+
+   因此这里用三重保险：
+   overlay  → fixed + 显式 100vw/100vh + 自己成为定位上下文（不依赖祖先）
+   scroller → flex column + overflow-y:auto，卡片用 margin:auto 居中
+   card     → margin:auto 居中（溢出时 auto 归零，内容从顶部开始且可滚动）
+   ================================================================ */
+
+.welcome-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* 显式给出视口尺寸：即使内核忽略 top/right/bottom/left 约束也能铺满全屏 */
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
+  overflow: hidden;
+  background: linear-gradient(180deg, #7c3aed 0%, #5b21b6 100%);
+}
+
+/* ① 装饰层：铺满覆盖层，不滚动 */
+.welcome-deco {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+}
+
+/* ② 内容层：垂直可滚动 + 卡片强制居中 */
+.welcome-scroll {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  /* 上下留白：卡片居中时不会贴边；卡片超高时保证首尾都有呼吸位 */
+  padding: 120rpx 0 60rpx;
+}
+
+/* ③ 关闭按钮：钉在视口右上，不随内容滚动 */
+.welcome-close {
+  position: absolute;
+  top: 60rpx;
+  right: 32rpx;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  z-index: 3;
+}
+
+.confetti {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.8;
+  z-index: 1;
+}
+
+.confetti--1 { width: 24rpx; height: 24rpx; background: #fbbf24; top: 15%; left: 10%; }
+.confetti--2 { width: 18rpx; height: 18rpx; background: #f472b6; top: 25%; right: 15%; }
+.confetti--3 { width: 30rpx; height: 30rpx; background: #34d399; bottom: 25%; left: 20%; }
+.confetti--4 { width: 16rpx; height: 16rpx; background: #60a5fa; top: 40%; left: 5%; }
+.confetti--5 { width: 22rpx; height: 22rpx; background: #fbbf24; bottom: 35%; right: 10%; }
+.confetti--6 { width: 14rpx; height: 14rpx; background: #f472b6; top: 60%; right: 25%; }
+
+.welcome-card {
+  position: relative;
+  z-index: 2;
+  width: 85%;
+  /* 居中关键：margin:auto 同时吃掉主轴（垂直）与交叉轴（水平）剩余空间。
+     相比容器的 align-items:center，卡片超高时 auto 会自动归零，
+     内容从顶部开始且仍可滚动，不会被裁掉任何一部分。 */
+  margin: auto;
+  flex-shrink: 0;            /* 禁止被 flex 压扁，内容高度永远完整 */
+  background: #fff;
+  border-radius: 32rpx;
+  padding: 48rpx 36rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.welcome-trophy {
+  font-size: 80rpx;
+  margin-bottom: 16rpx;
+}
+
+.welcome-title {
+  font-size: 38rpx;
+  font-weight: 800;
+  color: #1a1a1a;
+  text-align: center;
+  margin-bottom: 8rpx;
+}
+
+.welcome-sub {
+  font-size: 27rpx;
+  color: #666;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.welcome-sub--small {
+  font-size: 24rpx;
+  color: #999;
+}
+
+.welcome-benefits {
+  width: 100%;
+  margin-top: 28rpx;
+  margin-bottom: 24rpx;
+}
+
+.benefit-item {
+  display: flex;
+  align-items: center;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.benefit-item:last-child {
+  border-bottom: none;
+}
+
+.benefit-check {
+  font-size: 30rpx;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.benefit-text {
+  flex: 1;
+  font-size: 28rpx;
+  color: #333;
+}
+
+.benefit-val {
+  font-size: 26rpx;
+  color: #7c3aed;
+  font-weight: 600;
+}
+
+.benefit-val--purple {
+  color: #7c3aed;
+}
+
+.welcome-task-tip {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  border: 2rpx dashed #f59e0b;
+  border-radius: 16rpx;
+  padding: 18rpx 24rpx;
+  margin-bottom: 8rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.welcome-task-tip__icon {
+  font-size: 28rpx;
+}
+
+.welcome-task-tip__text {
+  font-size: 26rpx;
+  color: #b45309;
+  font-weight: 500;
+}
+
+/* ================================================================
+   【V1.6】Step3 创建公司双路径 + 试用/审核横幅
+   ================================================================ */
+
+/* 搜索等待态 */
+.search-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  padding: 48rpx 0;
+  color: #999;
+  font-size: 27rpx;
+}
+
+.search-loading__dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #7c3aed;
+  animation: searchPulse 0.8s ease-in-out infinite;
+}
+
+@keyframes searchPulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+.company-empty__hint {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: #b9b9b9;
+}
+
+.company-item__arrow {
+  font-size: 36rpx;
+  color: #ccc;
+  margin-left: 12rpx;
+  flex-shrink: 0;
+}
+
+/* 创建模式滚动容器 */
+.setup-body--scroll {
+  height: 100%;
+}
+
+/* 双路径卡片 */
+.create-path {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 30rpx 28rpx;
+  margin-top: 24rpx;
+  border: 2rpx solid #eee;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+}
+
+.create-path--recommend {
+  border: 2rpx solid rgba(124, 58, 237, 0.35);
+  background: linear-gradient(180deg, rgba(124, 58, 237, 0.04), #fff 45%);
+}
+
+.create-path__title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+  line-height: 1.45;
+}
+
+.create-path--recommend .create-path__title {
+  color: #7c3aed;
+}
+
+.create-path__desc {
+  font-size: 25rpx;
+  color: #888;
+  line-height: 1.6;
+  margin-top: 10rpx;
+}
+
+.create-path__input {
+  margin-top: 22rpx;
+  background: #f6f4fb;
+  border: 2rpx solid #e8e2f5;
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+  font-size: 29rpx;
+  color: #1a1a1a;
+}
+
+.create-path__btn {
+  /* 注意：不与全局 .btn-* 重名，显式重置保证文字居中 */
+  margin-top: 22rpx;
+  width: 100%;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+  border-radius: 20rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #fff;
+  border: none;
+}
+
+.create-path__btn::after {
+  border: none;
+}
+
+.create-path__btn--primary {
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  box-shadow: 0 8rpx 20rpx rgba(124, 58, 237, 0.28);
+}
+
+.create-path__btn--primary.create-path__btn--disabled {
+  opacity: 0.6;
+}
+
+.create-path__btn--trial {
+  background: linear-gradient(135deg, #fbbf24, #d97706);
+  box-shadow: 0 8rpx 20rpx rgba(217, 119, 6, 0.24);
+}
+
+.create-divider {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  margin: 8rpx 40rpx 0;
+  color: #c5b8e8;
+  font-size: 25rpx;
+}
+
+.create-divider::before,
+.create-divider::after {
+  content: '';
+  flex: 1;
+  height: 2rpx;
+  background: #eee;
+}
+
+.create-path__tip {
+  margin-top: 20rpx;
+  padding: 18rpx 20rpx;
+  background: #fff7ed;
+  border-radius: 14rpx;
+  font-size: 23rpx;
+  color: #b45309;
+  line-height: 1.6;
+}
+
+/* 营业执照预览 */
+.license-preview {
+  position: relative;
+  margin-top: 22rpx;
+  width: 100%;
+  height: 240rpx;
+  border-radius: 16rpx;
+  overflow: hidden;
+  border: 2rpx dashed #c4b5fd;
+}
+
+.license-preview__img {
+  width: 100%;
+  height: 100%;
+}
+
+.license-preview__remove {
+  position: absolute;
+  top: 12rpx;
+  right: 12rpx;
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.license-preview__badge {
+  position: absolute;
+  left: 12rpx;
+  bottom: 12rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 14rpx;
+  background: rgba(22, 163, 74, 0.92);
+  color: #fff;
+  font-size: 22rpx;
+}
+
+.license-preview__mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.72);
+  color: #7c3aed;
+  font-size: 27rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Step5 试用 / 审核横幅 */
+.trial-banner {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 24rpx;
+  padding: 22rpx 26rpx;
+  border-radius: 18rpx;
+  background: #fff7ed;
+  border: 2rpx solid #fed7aa;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.trial-banner--review {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+}
+
+.trial-banner__title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #b45309;
+}
+
+.trial-banner--review .trial-banner__title {
+  color: #6d28d9;
+}
+
+.trial-banner__text {
+  font-size: 24rpx;
+  color: #92600a;
+  line-height: 1.6;
+}
+
+.trial-banner--review .trial-banner__text {
+  color: #7c66b8;
+}

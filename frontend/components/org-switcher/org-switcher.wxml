@@ -1,0 +1,170 @@
+<!-- components/org-switcher/org-switcher.wxml -->
+<!-- 【V1.4】我的企业 / 团队切换面板 -->
+<!-- 结构说明：osw-mask 与 osw-sheet 是「平级兄弟节点」而非父子，
+     这样 sheet 内部 scroll-view 的 touchmove 不会冒泡到遮罩，
+     无需使用 catchtouchmove（避免踩「划不动」的坑）。 -->
+<view wx:if="{{visible}}" class="osw-root">
+  <view class="osw-mask" bindtap="close"></view>
+
+  <view class="osw-sheet">
+    <!-- ===== 头部 ===== -->
+    <view class="osw-head">
+      <view class="osw-head-left">
+        <text class="osw-head-icon">🏢</text>
+        <text class="osw-head-title">我的企业 / 团队</text>
+      </view>
+      <view class="osw-head-close" bindtap="close">×</view>
+    </view>
+
+    <!-- ===== Tab ===== -->
+    <view class="osw-tabs">
+      <view
+        class="osw-tab {{activeTab === 'org' ? 'osw-tab--active' : ''}}"
+        data-tab="org"
+        bindtap="onTabTap"
+      >切换企业</view>
+      <view
+        class="osw-tab {{activeTab === 'dept' ? 'osw-tab--active' : ''}}"
+        data-tab="dept"
+        bindtap="onTabTap"
+      >部门与岗位</view>
+    </view>
+
+    <!-- ==================== Tab 1：切换企业 ==================== -->
+    <scroll-view wx:if="{{activeTab === 'org'}}" class="osw-body" scroll-y>
+      <!-- 搜索框 -->
+      <view class="osw-search">
+        <text class="osw-search__icon">🔍</text>
+        <input
+          class="osw-search__input"
+          value="{{keyword}}"
+          placeholder="搜索企业名称"
+          placeholder-class="osw-search__ph"
+          confirm-type="search"
+          bindinput="onKeywordInput"
+        />
+      </view>
+
+      <view wx:if="{{loading}}" class="osw-tip">加载中…</view>
+
+      <!-- 企业分组：当前企业 / 最近加入 / 热门或搜索结果 -->
+      <view wx:for="{{orgGroups}}" wx:key="key" class="osw-group">
+        <view class="osw-group__title">{{item.title}}</view>
+        <view
+          wx:for="{{item.items}}"
+          wx:for-item="org"
+          wx:key="id"
+          class="osw-org {{org.isCurrent ? 'osw-org--current' : ''}} {{org.isTarget ? 'osw-org--target' : ''}}"
+          data-id="{{org.id}}"
+          data-name="{{org.name}}"
+          bindtap="onOrgTap"
+        >
+          <view class="osw-org__icon">🏢</view>
+          <view class="osw-org__body">
+            <view class="osw-org__name">{{org.name}}</view>
+            <view class="osw-org__tags">
+              <text wx:if="{{org.isCurrent}}" class="osw-org__tag osw-org__tag--current">当前所在</text>
+              <text wx:if="{{!org.isCurrent && org.memberCount > 0}}" class="osw-org__tag">{{org.memberCount}} 位成员</text>
+            </view>
+          </view>
+          <view wx:if="{{org.isTarget}}" class="osw-org__check">✓</view>
+          <view wx:if="{{!org.isTarget && !org.isCurrent}}" class="osw-org__arrow">›</view>
+        </view>
+      </view>
+
+      <!-- 空态 -->
+      <view wx:if="{{!loading && !hasOrgGroups}}" class="osw-empty">
+        <text class="osw-empty__icon">🔍</text>
+        <text class="osw-empty__text">没有找到相关企业，换个关键词试试</text>
+      </view>
+
+      <!-- 迁移选项：选中目标企业后才出现 -->
+      <view wx:if="{{targetOrgId}}" class="osw-migrate" bindtap="onMigrateToggle">
+        <view class="osw-migrate__box {{migrate ? 'osw-migrate__box--on' : ''}}">
+          <text wx:if="{{migrate}}">✓</text>
+        </view>
+        <view class="osw-migrate__body">
+          <view class="osw-migrate__title">同步迁移我的任务与笔记</view>
+          <view class="osw-migrate__desc">把你在原企业下发布 / 认领的任务和写的笔记一并带到新企业，避免数据散落看不到</view>
+        </view>
+      </view>
+
+      <view class="osw-safe-gap"></view>
+    </scroll-view>
+
+    <!-- ==================== Tab 2：部门与岗位 ==================== -->
+    <scroll-view wx:if="{{activeTab === 'dept'}}" class="osw-body" scroll-y>
+      <!-- 部门 -->
+      <view class="osw-section">
+        <view class="osw-section__title">选择部门 / 团队</view>
+        <view wx:if="{{deptName}}" class="osw-current-line">
+          <text class="osw-current-line__label">当前：</text>
+          <text class="osw-current-line__value">{{deptName}}</text>
+        </view>
+        <view class="osw-dept-grid">
+          <view
+            wx:for="{{deptList}}"
+            wx:key="name"
+            class="osw-dept {{item.active ? 'osw-dept--active' : ''}}"
+            data-name="{{item.name}}"
+            bindtap="onDeptTap"
+          >
+            <text class="osw-dept__icon">{{item.icon}}</text>
+            <text class="osw-dept__name">{{item.name}}</text>
+          </view>
+        </view>
+        <view wx:if="{{!hasDeptList}}" class="osw-tip">该企业暂未配置部门，可在下方自定义</view>
+
+        <!-- 自定义部门 -->
+        <view class="osw-inline">
+          <input
+            class="osw-inline__input"
+            value="{{customDept}}"
+            placeholder="或输入自定义部门名称"
+            placeholder-class="osw-inline__ph"
+            maxlength="30"
+            bindinput="onCustomDeptInput"
+          />
+          <view
+            class="osw-inline__btn {{deptSaving ? 'osw-inline__btn--disabled' : ''}}"
+            bindtap="saveCustomDept"
+          >设为部门</view>
+        </view>
+      </view>
+
+      <!-- 岗位 -->
+      <view class="osw-section">
+        <view class="osw-section__title">我的岗位</view>
+        <view class="osw-inline">
+          <input
+            class="osw-inline__input"
+            value="{{positionInput}}"
+            placeholder="如：产品经理 / 销售经理"
+            placeholder-class="osw-inline__ph"
+            maxlength="30"
+            bindinput="onPositionInput"
+          />
+          <view
+            class="osw-inline__btn {{positionSaving ? 'osw-inline__btn--disabled' : ''}}"
+            bindtap="savePosition"
+          >保存</view>
+        </view>
+        <view class="osw-hint">岗位来自你注册时填写的信息，可随时修改</view>
+      </view>
+
+      <view class="osw-safe-gap"></view>
+    </scroll-view>
+
+    <!-- ===== 底部确认（仅切换企业时） ===== -->
+    <view wx:if="{{activeTab === 'org' && targetOrgId}}" class="osw-footer">
+      <view class="osw-footer__target">
+        <text class="osw-footer__label">切换到</text>
+        <text class="osw-footer__name">{{targetOrgName}}</text>
+      </view>
+      <view
+        class="osw-btn {{submitting ? 'osw-btn--disabled' : ''}}"
+        bindtap="confirmSwitch"
+      >{{submitting ? '切换中…' : '确认切换'}}</view>
+    </view>
+  </view>
+</view>

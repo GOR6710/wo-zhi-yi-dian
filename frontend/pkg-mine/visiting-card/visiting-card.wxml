@@ -1,0 +1,50 @@
+<!-- pkg-mine/visiting-card/visiting-card.wxml · 扫码落地页 -->
+<view class="vc-page">
+
+  <!-- 加载中 -->
+  <view class="vc-state" wx:if="{{loading}}">
+    <view class="vc-spinner"></view>
+    <view class="vc-state__text">名片加载中…</view>
+  </view>
+
+  <!-- 出错 -->
+  <view class="vc-state" wx:elif="{{error}}">
+    <view class="vc-state__icon">🤔</view>
+    <view class="vc-state__text">{{error}}</view>
+    <button class="vc-btn vc-btn--primary" bindtap="onOpenApp">进入我值一点</button>
+  </view>
+
+  <!-- 名片展示 -->
+  <view class="vc-body" wx:else>
+    <view class="vc-card" style="background:{{themeGradient}}">
+      <view class="vc-card__tag">我值一点 · 职业者</view>
+      <image wx:if="{{card.avatar}}" class="vc-card__avatar vc-card__avatar--img" src="{{card.avatar}}" mode="aspectFill" style="{{frameStyle}}"></image>
+      <view wx:else class="vc-card__avatar" style="{{frameStyle}}">{{card.nickname ? card.nickname[0] : '我'}}</view>
+      <view class="vc-card__name">{{card.nickname || '未设置昵称'}}</view>
+      <view class="vc-card__role">{{card.role}}</view>
+      <view class="vc-card__company">{{card.orgName}}<text wx:if="{{card.orgCertified}}" class="vc-card__verified"> ✓</text></view>
+      <view class="vc-card__id">▣ ID: {{card.cardNoText}}</view>
+    </view>
+
+    <view class="vc-stats">
+      <view class="vc-stat">
+        <view class="vc-stat__num">{{card.stats.tasksDone}}</view>
+        <view class="vc-stat__label">完成任务</view>
+      </view>
+      <view class="vc-stat">
+        <view class="vc-stat__num">{{card.stats.medals}}</view>
+        <view class="vc-stat__label">勋章</view>
+      </view>
+      <view class="vc-stat">
+        <view class="vc-stat__num">{{card.stats.points}}</view>
+        <view class="vc-stat__label">积分</view>
+      </view>
+    </view>
+
+    <view class="vc-actions">
+      <button class="vc-btn vc-btn--ghost" bindtap="onSaveCard">💾 保存名片</button>
+      <button class="vc-btn vc-btn--primary" bindtap="onOpenApp">在「我值一点」认识 TA</button>
+    </view>
+  </view>
+
+</view>

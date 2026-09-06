@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- 预设·比心 (joy) -->
+  <defs>
+    <radialGradient id="bg-j" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#FFF1F7"/>
+      <stop offset="100%" stop-color="#FFE2EE"/>
+    </radialGradient>
+    <linearGradient id="body-j" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF9EC4"/>
+      <stop offset="100%" stop-color="#FF6FA8"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="60" fill="url(#bg-j)"/>
+  <!-- star body, pink variant -->
+  <path d="M60,24 L73,42 L94,46 L78,62 L82,82 L60,72 L38,82 L42,62 L26,46 L47,42 Z"
+        fill="url(#body-j)" stroke="#D14F8C" stroke-width="1.2" stroke-linejoin="round"/>
+  <!-- closed-eyes smile arcs -->
+  <path d="M45,55 Q50,51 55,55" stroke="#1A1A2E" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <path d="M65,55 Q70,51 75,55" stroke="#1A1A2E" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <!-- blush -->
+  <circle cx="44" cy="62" r="3.5" fill="#FFB6D5" opacity="0.85"/>
+  <circle cx="76" cy="62" r="3.5" fill="#FFB6D5" opacity="0.85"/>
+  <!-- mouth open small -->
+  <ellipse cx="60" cy="66" rx="3.5" ry="2.5" fill="#1A1A2E"/>
+  <!-- sparkles -->
+  <g fill="#FFD66B">
+    <path d="M22,30 l1.5,3 3,1.5 -3,1.5 -1.5,3 -1.5,-3 -3,-1.5 3,-1.5z"/>
+    <path d="M98,28 l1,2 2,1 -2,1 -1,2 -1,-2 -2,-1 2,-1z"/>
+    <path d="M96,82 l1.2,2.4 2.4,1.2 -2.4,1.2 -1.2,2.4 -1.2,-2.4 -2.4,-1.2 2.4,-1.2z"/>
+  </g>
+</svg>

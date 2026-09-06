@@ -1,0 +1,490 @@
+<!-- pages/onboarding-setup/onboarding-setup.wxml · 6 步新用户引导 -->
+<view class="setup-page">
+  <!-- 顶部安全区占位 -->
+  <view class="safe-top"></view>
+
+  <!-- ========== Step 1：选择身份 ========== -->
+  <block wx:if="{{step === 1}}">
+    <view class="setup-header">
+      <text class="setup-header__title">选择身份</text>
+      <text class="setup-header__skip" bindtap="onSkip">跳过</text>
+    </view>
+
+    <view class="progress-bar">
+      <view class="progress-bar__dot {{index < step ? 'progress-bar__dot--active' : ''}}" wx:for="{{[0,1,2,3,4,5]}}" wx:key="*this"></view>
+    </view>
+    <view class="progress-text">第 {{step}} 步 / 共 {{totalSteps}} 步</view>
+
+    <view class="setup-body">
+      <view class="setup-hero">
+        <text class="setup-hero__title">欢迎来到我值一点</text>
+        <text class="setup-hero__title">选择你的身份</text>
+        <text class="setup-hero__desc">不同的身份对应不同的权限和功能。</text>
+        <text class="setup-hero__desc">个人可领取任务，管理者可发布和审核任务。</text>
+      </view>
+
+      <view class="identity-list">
+        <view class="identity-card {{identityMode === 'join' ? 'identity-card--selected' : ''}}"
+              bindtap="selectIdentity" data-mode="join">
+          <view class="identity-card__icon identity-card__icon--join">👤</view>
+          <view class="identity-card__info">
+            <text class="identity-card__name">我想加入公司</text>
+            <text class="identity-card__desc">领取任务，积累勋章和成长值</text>
+            <text class="identity-card__sub">适合员工 / 兼职人员</text>
+          </view>
+          <view class="identity-card__check" wx:if="{{identityMode === 'join'}}">✓</view>
+        </view>
+
+        <view class="identity-card {{identityMode === 'create' ? 'identity-card--selected' : ''}}"
+              bindtap="selectIdentity" data-mode="create">
+          <view class="identity-card__icon identity-card__icon--create">🏢</view>
+          <view class="identity-card__info">
+            <text class="identity-card__name">我来创建公司</text>
+            <text class="identity-card__desc">发布任务，组建团队</text>
+            <text class="identity-card__sub">适合老板 / 项目负责人</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="setup-footer">
+      <button class="btn-outline" bindtap="onSkip">稍后再说</button>
+      <button class="btn-primary" bindtap="onNext">下一步 →</button>
+    </view>
+  </block>
+
+  <!-- ========== Step 2：完善基本信息 ========== -->
+  <block wx:if="{{step === 2}}">
+    <view class="setup-header setup-header--with-back">
+      <text class="setup-header__back" bindtap="onPrev">‹</text>
+      <text class="setup-header__title">完善基本信息</text>
+      <text class="setup-header__skip" bindtap="onSkip">跳过</text>
+    </view>
+
+    <view class="progress-bar">
+      <view class="progress-bar__dot {{index < step ? 'progress-bar__dot--active' : ''}}" wx:for="{{[0,1,2,3,4,5]}}" wx:key="*this"></view>
+    </view>
+    <view class="progress-text">第 {{step}} 步 / 共 {{totalSteps}} 步</view>
+
+    <scroll-view class="setup-body scroll-y" enhanced show-scrollbar="{{false}}">
+      <!-- 头像：form-row 顶部条（label 左，hint 右，flex 容器避免截断） -->
+      <view class="form-section">
+        <view class="form-row">
+          <view class="form-label">头像 <text class="form-required">*</text></view>
+          <view class="form-hint">选填 · {{avatarList.length}} 张可选</view>
+        </view>
+
+        <!-- 头像 6 选 + 上传按钮（4 列 grid） -->
+        <view class="avatar-grid">
+          <view class="avatar-item {{avatarIndex === index ? 'avatar-item--selected' : ''}}"
+                wx:for="{{avatarList}}" wx:key="*this"
+                bindtap="selectAvatar" data-idx="{{index}}">
+            <image class="avatar-item__img" src="{{item}}" mode="aspectFill"></image>
+            <view class="avatar-item__badge" wx:if="{{avatarIndex === index}}">✓</view>
+          </view>
+
+          <!-- 自定义上传：虚线 + 号，「上传中」时显示菊花遮罩；已上传后切换为 ✕ 移除按钮（防止误改） -->
+          <view class="avatar-upload {{customAvatarUrl ? 'avatar-upload--has' : ''}}"
+                bindtap="onUploadAvatarTap">
+            <block wx:if="{{uploadingAvatar}}">
+              <view class="avatar-upload__spinner"></view>
+              <text class="avatar-upload__progress">{{uploadProgress}}%</text>
+            </block>
+            <block wx:elif="{{customAvatarUrl}}">
+              <image class="avatar-upload__preview" src="{{customAvatarUrl}}" mode="aspectFill"></image>
+              <view class="avatar-upload__remove" catchtap="onClearCustomAvatar">✕</view>
+              <view class="avatar-upload__badge">✓</view>
+            </block>
+            <block wx:else>
+              <text class="avatar-upload__plus">+</text>
+              <text class="avatar-upload__label">本地上传</text>
+            </block>
+          </view>
+        </view>
+
+        <!-- 上传按钮（一行入口，可作为二次入口 / 替代 grid 里的 dashed 位置） -->
+        <view class="avatar-upload-btn" bindtap="onUploadAvatarTap" wx:if="{{!customAvatarUrl && !uploadingAvatar}}">
+          <text class="avatar-upload-btn__icon">📷</text>
+          <text class="avatar-upload-btn__text">从相册选择自己的头像</text>
+          <text class="avatar-upload-btn__arrow">›</text>
+        </view>
+        <view class="avatar-upload-tip" wx:if="{{customAvatarFileID}}">
+          <text class="avatar-upload-tip__icon">☁️</text>
+          <text class="avatar-upload-tip__text">已上传到云端（首次开启可能弹出隐私指引）</text>
+        </view>
+      </view>
+
+      <!-- 昵称 -->
+      <view class="form-section">
+        <view class="form-row">
+          <view class="form-label">昵称 <text class="form-required">*</text></view>
+          <view class="form-hint">{{nicknameLen}}/12</view>
+        </view>
+        <input class="form-input" placeholder="请输入昵称" maxlength="12"
+               value="{{nickname}}" bindinput="onNicknameInput" />
+      </view>
+
+      <!-- 性别 -->
+      <view class="form-section">
+        <view class="form-row">
+          <view class="form-label">性别 <text class="form-required">*</text></view>
+          <view class="form-hint form-hint--soft">必选</view>
+        </view>
+        <view class="gender-row">
+          <view class="gender-pill {{gender === 'male' ? 'gender-pill--active' : ''}}"
+                bindtap="selectGender" data-val="male">男</view>
+          <view class="gender-pill {{gender === 'female' ? 'gender-pill--active' : ''}}"
+                bindtap="selectGender" data-val="female">女</view>
+          <view class="gender-pill {{gender === 'secret' ? 'gender-pill--active' : ''}}"
+                bindtap="selectGender" data-val="secret">保密</view>
+        </view>
+      </view>
+
+      <!-- 岗位（接后端 auth.getPositions） -->
+      <view class="form-section">
+        <view class="form-row">
+          <view class="form-label">岗位</view>
+          <view class="form-hint">选填 · 单选</view>
+        </view>
+
+        <!-- 加载态 -->
+        <view class="position-loading" wx:if="{{positionLoading}}">
+          <text class="position-loading__dot"></text>
+          <text class="position-loading__text">加载岗位中…</text>
+        </view>
+
+        <!-- 按组渲染 -->
+        <block wx:elif="{{positionGroups.length > 0}}">
+          <view class="position-group" wx:for="{{positionGroups}}" wx:for-item="grp" wx:key="group">
+            <view class="position-group__label">{{grp.group}}</view>
+            <view class="position-grid">
+              <view class="position-tag {{position === item && !showPositionOther ? 'position-tag--active' : ''}}"
+                    wx:for="{{grp.items}}" wx:for-item="pos" wx:key="*this"
+                    bindtap="selectPosition" data-pos="{{pos}}">{{pos}}</view>
+            </view>
+          </view>
+
+          <!-- 「其他」chip：始终显示 -->
+          <view class="position-grid position-grid--other">
+            <view class="position-tag position-tag--other {{showPositionOther ? 'position-tag--active' : ''}}"
+                  bindtap="selectPosition" data-pos="__other__">其他...</view>
+          </view>
+
+          <!-- 「其他」自由输入框 -->
+          <input wx:if="{{showPositionOther}}" class="form-input form-input--other"
+                 placeholder="请输入您的岗位（最长 20 字）" value="{{positionOtherText}}"
+                 maxlength="20" bindinput="onPositionOtherInput" />
+        </block>
+
+        <!-- 兜底：拉取失败时给一行降级提示 -->
+        <view class="position-fallback" wx:else>
+          <text class="position-fallback__text">岗位加载失败，可直接输入</text>
+          <input class="form-input" placeholder="请输入您的岗位" value="{{position}}"
+                 maxlength="20" bindinput="onPositionOtherInput" />
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="setup-footer">
+      <button class="btn-outline" bindtap="onPrev">上一步</button>
+      <button class="btn-primary" bindtap="onNext">下一步 →</button>
+    </view>
+  </block>
+
+  <!-- ========== Step 3：加入公司 ========== -->
+  <block wx:if="{{step === 3}}">
+    <view class="setup-header setup-header--with-back">
+      <text class="setup-header__back" bindtap="onPrev">‹</text>
+      <text class="setup-header__title">加入公司</text>
+      <text class="setup-header__skip" bindtap="onSkip">跳过</text>
+    </view>
+
+    <view class="progress-bar">
+      <view class="progress-bar__dot {{index < step ? 'progress-bar__dot--active' : ''}}" wx:for="{{[0,1,2,3,4,5]}}" wx:key="*this"></view>
+    </view>
+    <view class="progress-text">第 {{step}} 步 / 共 {{totalSteps}} 步</view>
+
+    <view class="setup-body">
+      <!-- Tab 切换 -->
+      <view class="company-tabs">
+        <view class="company-tab {{companyTab === 'search' ? 'company-tab--active' : ''}}"
+              bindtap="switchCompanyTab" data-tab="search">搜索公司</view>
+        <view class="company-tab {{companyTab === 'create' ? 'company-tab--active' : ''}}"
+              bindtap="switchCompanyTab" data-tab="create">创建公司</view>
+      </view>
+
+      <!-- 搜索模式 -->
+      <block wx:if="{{companyTab === 'search'}}">
+        <view class="search-box">
+          <text class="search-box__icon">🔍</text>
+          <input class="search-box__input" placeholder="搜索公司名称"
+                 value="{{searchKeyword}}" bindinput="onSearchInput" />
+        </view>
+        <view class="search-loading" wx:if="{{searching}}">
+          <text class="search-loading__dot"></text>
+          <text>搜索中…</text>
+        </view>
+        <block wx:else>
+          <view class="company-list-title" wx:if="{{searchKeyword || displayCompanies.length > 0}}">
+            {{searchKeyword ? '搜索结果' : '热门公司'}}
+          </view>
+          <view class="company-list" wx:if="{{displayCompanies.length > 0}}">
+            <view class="company-item {{selectedCompany && selectedCompany.id === item.id ? 'company-item--selected' : ''}}"
+                  wx:for="{{displayCompanies}}" wx:key="id"
+                  bindtap="selectCompany" data-idx="{{index}}">
+              <view class="company-item__icon">{{item.name[0]}}</view>
+              <view class="company-item__info">
+                <text class="company-item__name">{{item.name}}</text>
+                <text class="company-item__meta">{{item.industry || ''}} · {{item.memberCount || 0}}人</text>
+              </view>
+              <view class="company-item__verified" wx:if="{{item.verified}}">✓ 已认证</view>
+              <view class="company-item__arrow">›</view>
+            </view>
+          </view>
+          <!-- 空态：区分"没搜到"与"库为空"，引导去创建 -->
+          <view class="company-empty" wx:if="{{displayCompanies.length === 0}}">
+            <block wx:if="{{searchKeyword}}">
+              <text>未找到「{{searchKeyword}}」相关的公司</text>
+              <text class="company-empty__hint">可切换到「创建公司」创建它</text>
+            </block>
+            <block wx:else>
+              <text>暂无可加入的公司</text>
+              <text class="company-empty__hint">可切换到「创建公司」创建第一家</text>
+            </block>
+          </view>
+        </block>
+      </block>
+
+      <!-- 创建模式：v32 双路径（认证创建 / 7天试用） -->
+      <block wx:if="{{companyTab === 'create'}}">
+        <scroll-view class="setup-body setup-body--scroll" scroll-y enhanced show-scrollbar="{{false}}">
+          <!-- 方式一：上传营业执照认证创建（推荐） -->
+          <view class="create-path create-path--recommend">
+            <view class="create-path__title">📄 方式一 · 上传营业执照认证创建（推荐）</view>
+            <view class="create-path__desc">填写公司名称，上传营业执照完成认证，获得 ✓ V 认证标识，正式发布任务。</view>
+            <input class="create-path__input" placeholder="请输入公司名称" maxlength="20"
+                   value="{{createCompanyName}}" bindinput="onCreateNameInput" />
+            <!-- 执照预览 / 上传中 -->
+            <view class="license-preview" wx:if="{{licenseTempPath}}">
+              <image class="license-preview__img" src="{{licenseTempPath}}" mode="aspectFill"></image>
+              <view class="license-preview__remove" catchtap="onClearLicense">✕</view>
+              <view class="license-preview__badge" wx:if="{{licenseFileID}}">✓ 已上传</view>
+              <view class="license-preview__mask" wx:if="{{licenseUploading}}">上传中…</view>
+            </view>
+            <button class="create-path__btn create-path__btn--primary {{licenseUploading ? 'create-path__btn--disabled' : ''}}"
+                    disabled="{{licenseUploading}}" bindtap="onCertCreateTap">认证创建 →</button>
+          </view>
+
+          <view class="create-divider"><text>或</text></view>
+
+          <!-- 方式二：先创建后认证（7天试用） -->
+          <view class="create-path">
+            <view class="create-path__title">⚡ 方式二 · 先创建，后认证</view>
+            <view class="create-path__desc">先挂着公司名直接进入任务，享 7 天试用期；试用期内完成认证即可长期保留。</view>
+            <button class="create-path__btn create-path__btn--trial" bindtap="onTrialCreateTap">先进入（7 天试用）→</button>
+            <view class="create-path__tip">ℹ️ 未认证公司正常使用 7 天，第 5 天、第 7 天系统提醒；超过 7 天未认证，公司/部门信息将自动移除，需重新创建。</view>
+          </view>
+        </scroll-view>
+      </block>
+    </view>
+
+    <view class="setup-footer">
+      <button class="btn-outline" bindtap="onPrev">上一步</button>
+      <button class="btn-primary {{companyTab === 'create' || (!selectedCompany && companyTab === 'search') ? 'btn-primary--disabled' : ''}}"
+              bindtap="onNext">{{companyTab === 'create' ? '请先完成上方创建 →' : '下一步 →'}}</button>
+    </view>
+  </block>
+
+  <!-- ========== Step 4：选择团队 ========== -->
+  <block wx:if="{{step === 4}}">
+    <view class="setup-header setup-header--with-back">
+      <text class="setup-header__back" bindtap="onPrev">‹</text>
+      <text class="setup-header__title">选择团队</text>
+      <text class="setup-header__skip" bindtap="onSkip">跳过</text>
+    </view>
+
+    <view class="progress-bar">
+      <view class="progress-bar__dot {{index < step ? 'progress-bar__dot--active' : ''}}" wx:for="{{[0,1,2,3,4,5]}}" wx:key="*this"></view>
+    </view>
+    <view class="progress-text">第 {{step}} 步 / 共 {{totalSteps}} 步</view>
+
+    <scroll-view class="setup-body scroll-y" enhanced show-scrollbar="{{false}}">
+      <view class="dept-intro">
+        <text class="dept-intro__label">你即将加入的公司</text>
+        <text class="dept-intro__name">{{selectedCompany ? selectedCompany.name : createCompanyName || '-'}}</text>
+      </view>
+
+      <view class="form-section">
+        <view class="form-row">
+          <view class="form-label">选择团队/部门 <text class="form-required">*</text></view>
+          <view class="form-hint form-hint--soft">单选</view>
+        </view>
+        <view class="dept-grid">
+          <view class="dept-card {{selectedDeptIndex === index ? 'dept-card--selected' : ''}}"
+                wx:for="{{departments}}" wx:key="name"
+                bindtap="selectDept" data-idx="{{index}}">
+            <text class="dept-card__icon">{{item.icon}}</text>
+            <text class="dept-card__name">{{item.name}}</text>
+            <text class="dept-card__desc">{{item.desc}}</text>
+          </view>
+
+          <!-- 【V1.7】新建团队：后端部门目录未覆盖时可自建，提交后会写回企业部门列表，
+               同一个公司的后续同事在 Step4 能直接选到它 -->
+          <view class="dept-card dept-card--other {{isDeptOther ? 'dept-card--selected' : ''}}"
+                bindtap="selectDept" data-idx="__other__">
+            <text class="dept-card__icon">➕</text>
+            <text class="dept-card__name">新建团队</text>
+            <text class="dept-card__desc">列表里没有？自己建一个</text>
+          </view>
+        </view>
+
+        <!-- 新建团队：自由输入 + 写回说明 -->
+        <view class="dept-other-wrap" wx:if="{{isDeptOther}}">
+          <input class="form-input form-input--other"
+                 placeholder="请输入团队/部门名称（最长 20 字）" value="{{deptOtherText}}"
+                 maxlength="20" bindinput="onDeptOtherInput" />
+          <view class="dept-other-tip">
+            <text class="dept-other-tip__icon">💡</text>
+            <text class="dept-other-tip__text">提交后该团队会加入公司部门列表，同事之后也能直接选到</text>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="setup-footer">
+      <button class="btn-outline" bindtap="onPrev">上一步</button>
+      <button class="btn-primary {{selectedDeptIndex < 0 && !isDeptOther ? 'btn-primary--disabled' : ''}}"
+              bindtap="onNext">下一步 →</button>
+    </view>
+  </block>
+
+  <!-- ========== Step 5：申请已通过（总结） ========== -->
+  <block wx:if="{{step === 5}}">
+    <view class="setup-body setup-body--center">
+      <!-- 成功图标 -->
+      <view class="success-icon-wrap">
+        <text class="success-icon">✓</text>
+      </view>
+
+      <text class="success-title">🎉 申请已通过</text>
+      <text class="success-desc">您已成功加入公司与团队</text>
+      <text class="success-desc">点击下方按钮进入应用</text>
+
+      <!-- 总结卡片 -->
+      <view class="summary-card">
+        <view class="summary-row"><text class="summary-k">身份</text><text class="summary-v">{{summaryData.identity || '-'}}</text></view>
+        <view class="summary-row"><text class="summary-k">昵称</text><text class="summary-v">{{summaryData.nickname || '-'}}</text></view>
+        <view class="summary-row"><text class="summary-k">岗位</text><text class="summary-v">{{summaryData.position || '-'}}</text></view>
+        <view class="summary-row"><text class="summary-k">公司</text><text class="summary-v">{{summaryData.company || '-'}}</text></view>
+        <view class="summary-row"><text class="summary-k">团队</text><text class="summary-v">{{summaryData.dept || '-'}}</text></view>
+        <view class="summary-row"><text class="summary-k">入司时间</text><text class="summary-v">{{summaryData.joinDate || '-'}}</text></view>
+        <view class="summary-row"><text class="summary-k">入团时间</text><text class="summary-v">{{summaryData.teamDate || '-'}}</text></view>
+        <view class="summary-row"><text class="summary-k">状态</text><text class="summary-v summary-v--green">{{summaryData.status || '-'}}</text></view>
+      </view>
+
+      <!-- 【V1.6】创建方式状态横幅 -->
+      <view class="trial-banner" wx:if="{{summaryData.certMode === 'trial'}}">
+        <text class="trial-banner__title">⏳ 7 天试用进行中{{trialInfo && trialInfo.duration ? '（' + trialInfo.duration + ' 天）' : ''}}</text>
+        <text class="trial-banner__text">第 5 天、第 7 天会提醒你上传营业执照；试用期内完成认证即可长期保留公司信息。</text>
+      </view>
+      <view class="trial-banner trial-banner--review" wx:if="{{summaryData.certMode === 'license'}}">
+        <text class="trial-banner__title">📄 营业执照已提交</text>
+        <text class="trial-banner__text">审核通过后将获得 ✓ V 认证标识，审核期间企业功能不受影响。</text>
+      </view>
+
+      <!-- 时间线 -->
+      <view class="timeline">
+        <view class="timeline-item">
+          <view class="timeline-dot timeline-dot--done">✓</view>
+          <view class="timeline-info">
+            <text class="timeline-title">提交申请</text>
+            <text class="timeline-time">刚刚</text>
+          </view>
+        </view>
+        <view class="timeline-item">
+          <view class="timeline-dot timeline-dot--done">✓</view>
+          <view class="timeline-info">
+            <text class="timeline-title">审核通过</text>
+            <text class="timeline-time">演示模式自动通过</text>
+          </view>
+        </view>
+        <view class="timeline-item">
+          <view class="timeline-dot timeline-dot--done">✓</view>
+          <view class="timeline-info">
+            <text class="timeline-title">通知结果</text>
+            <text class="timeline-time">系统已完成通知</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="setup-footer">
+      <button class="btn-outline" bindtap="viewLater">稍后查看</button>
+      <button class="btn-primary btn-primary--orange" bindtap="startJourney">开始我的旅程 →</button>
+    </view>
+  </block>
+
+  <!-- ========== Step 6：恭喜弹窗（Modal 覆盖层） ==========
+       三层结构，缺一不可：
+       ① welcome-deco   —— 装饰层，钉在视口上，不随内容滚动
+       ② welcome-scroll —— 内容层，可滚动 + 强制居中（card 用 margin:auto）
+       ③ welcome-close  —— 关闭按钮，钉在视口右上，不随内容滚动
+       把装饰和关闭键放在滚动层「外面」，是为了卡片超高滚动时 ✕ 不会跟着滑出屏幕。 -->
+  <view class="welcome-overlay" wx:if="{{showWelcomeModal}}" catchtouchmove="preventMove">
+    <!-- ① 装饰层 -->
+    <view class="welcome-deco">
+      <view class="confetti confetti--1"></view>
+      <view class="confetti confetti--2"></view>
+      <view class="confetti confetti--3"></view>
+      <view class="confetti confetti--4"></view>
+      <view class="confetti confetti--5"></view>
+      <view class="confetti confetti--6"></view>
+    </view>
+
+    <!-- ② 内容层 -->
+    <view class="welcome-scroll">
+      <view class="welcome-card">
+        <text class="welcome-trophy">🏆</text>
+        <text class="welcome-title">恭喜你成为我值一点用户</text>
+        <text class="welcome-sub">小值陪你开始成长之旅</text>
+        <text class="welcome-sub welcome-sub--small">🎊（你的努力，从此被记住）</text>
+
+        <view class="welcome-benefits">
+          <view class="benefit-item">
+            <text class="benefit-check">✅</text>
+            <text class="benefit-text">任务中心已就绪</text>
+            <text class="benefit-val">立即可用</text>
+          </view>
+          <view class="benefit-item">
+            <text class="benefit-check">🌳</text>
+            <text class="benefit-text">你的成就树已种下</text>
+            <text class="benefit-val">1 棵</text>
+          </view>
+          <view class="benefit-item">
+            <text class="benefit-check">🏅</text>
+            <text class="benefit-text">首枚勋章已颁发</text>
+            <text class="benefit-val benefit-val--purple">"新人勋章"</text>
+          </view>
+          <view class="benefit-item">
+            <text class="benefit-check">🔒</text>
+            <text class="benefit-text">你的数据归你所有</text>
+            <text class="benefit-val">永久资产</text>
+          </view>
+        </view>
+
+        <view class="welcome-task-tip">
+          <text class="welcome-task-tip__icon">🎯</text>
+          <text class="welcome-task-tip__text">小值期待认领你的首个任务</text>
+        </view>
+
+        <button class="btn-enter-app" bindtap="enterApp">进入我值一点 →</button>
+      </view>
+    </view>
+
+    <!-- ③ 关闭按钮（钉在视口右上） -->
+    <view class="welcome-close" bindtap="enterApp">✕</view>
+  </view>
+
+  <!-- 隐私弹窗挂载点 -->
+  <privacy-popup id="privacy-popup" />
+</view>

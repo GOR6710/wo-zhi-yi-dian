@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- 预设·加油 (cheer / fire) -->
+  <defs>
+    <radialGradient id="bg-ch" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#FFF6E8"/>
+      <stop offset="100%" stop-color="#FFD9B5"/>
+    </radialGradient>
+    <linearGradient id="body-ch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF8A4C"/>
+      <stop offset="100%" stop-color="#FF5C1F"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="60" fill="url(#bg-ch)"/>
+  <!-- star body, slightly elevated -->
+  <path d="M60,28 L72,44 L92,48 L77,62 L80,80 L60,71 L40,80 L43,62 L28,48 L48,44 Z"
+        fill="url(#body-ch)" stroke="#C84417" stroke-width="1.2" stroke-linejoin="round"/>
+  <!-- eyes: ^ ^ (closed determined) -->
+  <path d="M46,54 L50,50 L54,54" stroke="#1A1A2E" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M66,54 L70,50 L74,54" stroke="#1A1A2E" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- big mouth (Y) -->
+  <path d="M55,62 Q60,70 65,62" stroke="#1A1A2E" stroke-width="1.8" fill="#FFFFFF" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- two small fists -->
+  <circle cx="30" cy="64" r="6" fill="url(#body-ch)" stroke="#C84417" stroke-width="1"/>
+  <circle cx="90" cy="64" r="6" fill="url(#body-ch)" stroke="#C84417" stroke-width="1"/>
+  <!-- fire sparks -->
+  <g fill="#FFC93A">
+    <path d="M22,30 l2,5 5,2 -5,2 -2,5 -2,-5 -5,-2 5,-2z"/>
+    <path d="M98,28 l2,5 5,2 -5,2 -2,5 -2,-5 -5,-2 5,-2z"/>
+  </g>
+</svg>

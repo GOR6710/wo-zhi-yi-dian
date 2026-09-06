@@ -1,0 +1,331 @@
+<!-- pkg-mine/dream-plan/dream-plan.wxml · 🗺️ 我的梦想规划图（V1.4，UI 对齐 V1 v32 原型 + 保存/一年有效期契约） -->
+<view class="dp-page">
+
+  <!-- ===== 顶部深紫头 ===== -->
+  <view class="dp-header">
+    <view class="dp-back" bindtap="onGoBack">‹</view>
+    <view class="dp-title">🗺️ 我的梦想规划图</view>
+    <view class="dp-back dp-back--holder"></view>
+  </view>
+
+  <!-- ===== 契约状态条（草稿 / 生效中 / 已到期）===== -->
+  <view class="dp-status">
+    <!-- 草稿：保存前自由编辑，不消耗次数 -->
+    <block wx:if="{{planStatus === 'draft'}}">
+      <view class="dp-status-mid">
+        <text class="dp-status-title">📝 草稿中</text>
+        <text class="dp-status-sub">保存前可自由编辑与签署，不消耗变更次数</text>
+      </view>
+      <view class="dp-status-btn" bindtap="onSavePlan">💾 保存规划</view>
+    </block>
+    <!-- 已到期：可续约 -->
+    <block wx:elif="{{expired}}">
+      <view class="dp-status-mid">
+        <text class="dp-status-title">⏰ 规划已到期</text>
+        <text class="dp-status-sub" wx:if="{{validUntilText}}">有效期止于 {{validUntilText}}</text>
+        <text class="dp-status-sub" wx:else>原契约已到期，可续约一年</text>
+      </view>
+      <view class="dp-status-btn dp-status-btn--renew" bindtap="onSavePlan">💾 续约一年</view>
+    </block>
+    <!-- 生效中 -->
+    <block wx:else>
+      <view class="dp-status-mid">
+        <text class="dp-status-title">⏳ 有效期至 {{validUntilText || '—'}}</text>
+        <text class="dp-status-sub {{locked ? 'dp-status-sub--lock' : ''}}">{{locked ? '🔒 变更次数已用尽，规划图已锁定' : '📝 变更剩余 ' + editLeft + '/' + maxEdit + '（内容与签署共用）'}}</text>
+      </view>
+    </block>
+  </view>
+
+  <!-- ===== 内容区 ===== -->
+  <view class="dp-body">
+
+    <!-- 彩虹之约总览 -->
+    <view class="dp-rainbow-hero">
+      <view class="dp-rainbow-top">
+        <view class="dp-rainbow-head">
+          <text class="dp-rainbow-title">🌈 我的彩虹之约</text>
+          <text class="dp-rainbow-sub">每领取一个梦想，就点亮一道彩虹</text>
+        </view>
+        <text class="dp-rainbow-pct">{{stats.completed}}/{{stats.total}}</text>
+      </view>
+      <view class="dp-rb-track">
+        <view
+          wx:for="{{dots}}"
+          wx:key="id"
+          class="dp-rb-seg {{item.lit ? 'dp-rb-seg--lit' : ''}} {{item.done ? 'dp-rb-seg--done' : ''}}"
+          style="{{item.lit ? '--rc:' + item.color : ''}}"
+        ></view>
+      </view>
+      <view class="dp-rainbow-foot">
+        <text class="dp-rainbow-foot__l">✈ 启程 {{stats.lit}}</text>
+        <text class="dp-rainbow-foot__r">🎯 圆满 {{stats.completed}} · {{stats.percent}}%</text>
+      </view>
+    </view>
+
+    <!-- 三章梦想 -->
+    <view class="dp-cat" wx:for="{{categories}}" wx:for-item="cat" wx:key="key">
+      <!-- 章节渐变横幅（每章一个彩虹色系） -->
+      <view class="dp-cat-head" style="--h1:{{cat.h1}};--h2:{{cat.h2}};--soft:{{cat.soft}}">
+        <view class="dp-cat-seal">{{cat.seal}}</view>
+        <view class="dp-cat-icon">{{cat.icon}}</view>
+        <text class="dp-cat-name">{{cat.name}}</text>
+        <view class="dp-cat-count">
+          <text class="dp-cat-count__num">{{cat.doneCount}}</text>/{{cat.total}} 已达成
+        </view>
+      </view>
+
+      <!-- 证书式梦想条目 -->
+      <view
+        wx:for="{{cat.items}}"
+        wx:for-item="item"
+        wx:key="id"
+        class="dp-item {{item.isDone ? 'dp-item--done' : (item.isLit ? 'dp-item--lit' : '')}} {{justClaimedId === item.id ? 'dp-item--just' : ''}}"
+        style="--h1:{{cat.h1}};--h2:{{cat.h2}};--soft:{{cat.soft}}"
+      >
+        <view class="dp-item-row">
+          <text class="dp-item-no">{{item.no}}</text>
+          <view class="dp-item-ic">{{cat.icon}}</view>
+          <view class="dp-item-main">
+            <view class="dp-item-name">
+              <text class="dp-item-title">{{item.name}}</text>
+              <text class="dp-item-tag dp-item-tag--idle" wx:if="{{!item.isLit}}">待点亮</text>
+              <text class="dp-item-tag dp-item-tag--lit {{stampId === item.id ? 'dp-item-tag--stamp' : ''}}" wx:elif="{{!item.isDone}}">已启程</text>
+              <text class="dp-item-tag dp-item-tag--done" wx:else>✓ 已达成</text>
+            </view>
+            <view class="dp-item-content">{{item.content}}</view>
+            <view class="dp-item-deadline" wx:if="{{item.isLit && !item.isDone && item.deadlineText}}">
+              <text class="dp-item-deadline__date">🕐 截止 {{item.deadlineText}}</text>
+              <text class="dp-item-remain {{item.remainExpired ? 'dp-item-remain--exp' : ''}}">{{item.remainDays}}</text>
+            </view>
+          </view>
+          <view class="dp-item-actions">
+            <view
+              class="dp-btn dp-btn--claim"
+              id="dpClaim_{{item.id}}"
+              wx:if="{{!item.isLit}}"
+              data-item-id="{{item.id}}"
+              bindtap="onClaim"
+            >✨ 点亮领取</view>
+            <view
+              class="dp-btn dp-btn--gold dp-btn--slim"
+              wx:elif="{{!item.isDone}}"
+              data-item-id="{{item.id}}"
+              data-name="{{item.name}}"
+              bindtap="onComplete"
+            >🏆 达成</view>
+            <view class="dp-btn dp-btn--edit" wx:if="{{!item.isDone && !locked && !expired}}" data-item-id="{{item.id}}" bindtap="onEdit">✏️ 编辑</view>
+            <view class="dp-btn dp-btn--link" wx:if="{{item.isLit && !item.isDone && item.taskId}}" data-task-id="{{item.taskId}}" bindtap="goTaskDetail">任务 ›</view>
+            <view class="dp-item-done-note" wx:if="{{item.isDone}}">圆满 ✓</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 签署承诺 -->
+    <view class="dp-sign">
+      <view class="dp-sign-head">
+        <text class="dp-sign-title">📜 签署承诺</text>
+        <text class="dp-sign-desc">签下名字、邀请见证人，让这份梦想更有分量</text>
+      </view>
+
+      <view class="dp-sign-row">
+        <text class="dp-sign-label">签名</text>
+        <input
+          class="dp-sign-input"
+          value="{{signature}}"
+          placeholder="写下你的名字"
+          maxlength="20"
+          disabled="{{locked || expired}}"
+          bindinput="onSignatureInput"
+        />
+      </view>
+
+      <view class="dp-sign-row">
+        <text class="dp-sign-label">日期</text>
+        <text class="dp-sign-date">{{signatureDate || '未签署'}}</text>
+      </view>
+
+      <view class="dp-sign-row dp-sign-row--col">
+        <text class="dp-sign-label">@见证人（{{witnesses.length}}/10）</text>
+        <view class="dp-witness-list">
+          <view class="dp-witness" wx:for="{{witnesses}}" wx:key="id">
+            <text class="dp-witness-avatar">{{item.avatar}}</text>
+            <text class="dp-witness-name">{{item.name}}</text>
+            <text class="dp-witness-dept">{{item.dept}}</text>
+            <text class="dp-witness-del" bindtap="onRemoveWitness" data-id="{{item.id}}" wx:if="{{!locked && !expired}}">×</text>
+          </view>
+          <view class="dp-witness-add" bindtap="onAddWitness" wx:if="{{!locked && !expired}}">+ 添加见证人</view>
+          <view class="dp-witness-empty" wx:if="{{witnesses.length === 0}}">还没有见证人，邀请他们见证你的彩虹之约</view>
+        </view>
+      </view>
+
+      <view class="dp-btn dp-btn--primary dp-btn--block dp-sign-save" bindtap="onSaveSignature" wx:if="{{!locked && !expired}}">
+        {{planStatus === 'active' ? '💾 保存签署（剩余 ' + editLeft + ' 次）' : '💾 保存到草稿（不扣次数）'}}
+      </view>
+      <view class="dp-locked-tip" wx:elif="{{expired}}">🔒 规划已到期，签署已锁定；点击上方「续约一年」后可继续修改</view>
+      <view class="dp-locked-tip" wx:else>🔒 变更次数已用尽，规划图已锁定</view>
+    </view>
+
+    <view class="dp-foot-hint" bindtap="goTaskSquare">在任务页查看「🌈 梦想规划」任务 ›</view>
+
+    <!-- ===== 保留：30 天足迹时间线（旧版功能，迁移到页面底部）===== -->
+    <view class="dp-section">
+      <view class="dp-section__head">
+        <text class="dp-section__title">📍 30 天足迹时间线</text>
+      </view>
+
+      <scroll-view scroll-x class="dp-filters" enhanced show-scrollbar="{{false}}">
+        <view
+          class="dp-filter {{filter === f.key ? 'dp-filter--active' : ''}}"
+          wx:for="{{filters}}"
+          wx:for-item="f"
+          wx:key="key"
+          data-key="{{f.key}}"
+          bindtap="onFilter"
+        >{{f.label}}</view>
+      </scroll-view>
+
+      <view class="dp-timeline" wx:if="{{timeline.length > 0}}">
+        <view class="dp-day" wx:for="{{timeline}}" wx:key="date">
+          <view class="dp-day__date">
+            <text class="dp-day__d">{{item.day}}</text>
+            <text class="dp-day__m">{{item.monthLabel}}·周{{item.weekday}}</text>
+          </view>
+          <view class="dp-day__rail">
+            <view class="dp-day__dot dp-day__dot--{{item.topType}}"></view>
+            <view class="dp-day__track"></view>
+          </view>
+          <view class="dp-day__events">
+            <view
+              class="dp-event dp-event--{{ev.type}}"
+              wx:for="{{item.events}}"
+              wx:for-item="ev"
+              wx:key="type"
+            >
+              <text class="dp-event__icon">{{ev.icon}}</text>
+              <text class="dp-event__text">{{ev.text}}</text>
+              <text class="dp-event__count" wx:if="{{ev.count > 1}}">×{{ev.count}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="dp-timeline-empty" wx:elif="{{!loading}}">
+        <view class="dp-timeline-empty__emoji">🌱</view>
+        <view class="dp-timeline-empty__text">最近 30 天还没有足迹，去签到或完成任务开启你的成长轨迹吧</view>
+        <view class="dp-timeline-empty__btn" bindtap="goSignin">去签到</view>
+      </view>
+    </view>
+
+    <view class="dp-bottom-space"></view>
+  </view>
+
+  <!-- ===== 点亮粒子层（fixed，对齐 V1 原型 dpParticleFly）===== -->
+  <view class="dp-particle" wx:for="{{particles}}" wx:key="id" wx:for-item="p"
+    style="left:{{p.left}}px;top:{{p.top}}px;color:{{p.color}};--dx:{{p.dx}}px;--dy:{{p.dy}}px;">
+    <text wx:if="{{p.star}}">✦</text>
+    <view wx:else class="dp-particle__dot" style="background:{{p.color}};box-shadow:0 0 12rpx {{p.color}};"></view>
+  </view>
+
+  <!-- ===== 编辑梦想弹层 ===== -->
+  <view class="dp-mask" wx:if="{{showEditor}}" bindtap="onCloseEditor" catchtouchmove="true">
+    <view class="dp-modal dp-modal--dark" catchtap="noop">
+      <view class="dp-modal-head">
+        <view class="dp-modal-nav" bindtap="onCloseEditor">‹</view>
+        <view class="dp-modal-title dp-modal-title--center">编辑「{{editingItemName}}」</view>
+        <view class="dp-modal-nav dp-modal-nav--close" bindtap="onCloseEditor">×</view>
+      </view>
+      <view class="dp-modal-divider"></view>
+      <view class="dp-modal-warn">{{editorWarn}}</view>
+      <view class="dp-modal-label">梦想内容</view>
+      <textarea
+        class="dp-textarea"
+        value="{{editContent}}"
+        maxlength="200"
+        placeholder="写下你真正想要的样子..."
+        bindinput="onEditorInput"
+      ></textarea>
+      <view class="dp-textarea-count">{{editContent.length}}/200</view>
+      <view class="dp-modal-foot dp-modal-foot--split">
+        <view class="dp-btn dp-btn--ghost dp-btn--half" bindtap="onCloseEditor">取消</view>
+        <view class="dp-btn dp-btn--warn dp-btn--half" bindtap="onSaveEdit">{{editorBtnText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ===== 见证人选择弹层 ===== -->
+  <view class="dp-mask" wx:if="{{showWitness}}" bindtap="onCloseWitness" catchtouchmove="true">
+    <view class="dp-modal dp-modal--tall" catchtap="noop">
+      <view class="dp-modal-head">
+        <text class="dp-modal-title">👥 选择见证人</text>
+        <text class="dp-modal-close" bindtap="onCloseWitness">×</text>
+      </view>
+      <view class="dp-witness-search">
+        <input
+          class="dp-search-input"
+          value="{{witnessKeyword}}"
+          placeholder="搜索同事或平台用户"
+          bindinput="onWitnessSearchInput"
+          bindconfirm="onWitnessSearch"
+        />
+        <view class="dp-search-btn" bindtap="onWitnessSearch">搜索</view>
+      </view>
+
+      <scroll-view class="dp-witness-scroll" scroll-y>
+        <view class="dp-w-group" wx:if="{{witnessTeam.length > 0}}">
+          <view class="dp-w-group-title">🏢 团队成员</view>
+          <view
+            class="dp-w-item {{item.checked ? 'dp-w-item--checked' : ''}}"
+            wx:for="{{witnessTeam}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="onToggleWitness"
+          >
+            <text class="dp-w-avatar">{{item.avatar}}</text>
+            <view class="dp-w-info">
+              <text class="dp-w-name">{{item.name}}</text>
+              <text class="dp-w-dept">{{item.dept}} {{item.position}}</text>
+            </view>
+            <text class="dp-w-check">{{item.checked ? '✓' : ''}}</text>
+          </view>
+        </view>
+
+        <view class="dp-w-group" wx:if="{{witnessPlatform.length > 0}}">
+          <view class="dp-w-group-title">🌐 平台用户</view>
+          <view
+            class="dp-w-item {{item.checked ? 'dp-w-item--checked' : ''}}"
+            wx:for="{{witnessPlatform}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="onToggleWitness"
+          >
+            <text class="dp-w-avatar">{{item.avatar}}</text>
+            <view class="dp-w-info">
+              <text class="dp-w-name">{{item.name}}</text>
+              <text class="dp-w-dept">{{item.dept}} {{item.position}}</text>
+            </view>
+            <text class="dp-w-check">{{item.checked ? '✓' : ''}}</text>
+          </view>
+        </view>
+
+        <view class="dp-w-empty" wx:if="{{witnessTeam.length === 0 && witnessPlatform.length === 0}}">
+          没有找到匹配的用户
+        </view>
+      </scroll-view>
+
+      <view class="dp-modal-foot">
+        <text class="dp-modal-tip">已选 {{witnessChecked.length}} 位</text>
+        <view class="dp-btn dp-btn--primary" bindtap="onConfirmWitness">确定</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ===== 达成庆祝浮层 ===== -->
+  <view class="dp-celebrate" wx:if="{{showCelebrate}}">
+    <view class="dp-celebrate-card">
+      <view class="dp-celebrate-icon">🌈</view>
+      <view class="dp-celebrate-text">{{celebrateText}}</view>
+    </view>
+  </view>
+
+</view>

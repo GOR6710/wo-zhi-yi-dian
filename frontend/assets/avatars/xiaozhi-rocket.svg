@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- 预设·冲鸭 (rocket hat) -->
+  <defs>
+    <radialGradient id="bg-r" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#E8F8FF"/>
+      <stop offset="100%" stop-color="#BFE3FF"/>
+    </radialGradient>
+    <linearGradient id="body-r" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5BCAFF"/>
+      <stop offset="100%" stop-color="#3A91E0"/>
+    </linearGradient>
+    <linearGradient id="rocket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D6E6FF"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="60" fill="url(#bg-r)"/>
+  <!-- rocket hat on top -->
+  <g transform="translate(40 4)">
+    <!-- body -->
+    <path d="M18,30 Q18,12 0,0 Q-18,12 -18,30 L18,30 Z" fill="url(#rocket)" stroke="#3A91E0" stroke-width="1.2"/>
+    <!-- window -->
+    <circle cx="0" cy="14" r="5" fill="#7AC8FF" stroke="#3A91E0" stroke-width="1"/>
+    <circle cx="-1" cy="12" r="1.5" fill="#FFFFFF"/>
+    <!-- fins -->
+    <path d="M-18,30 L-26,38 L-14,36 Z" fill="#FF6F4F" stroke="#C84417" stroke-width="0.8"/>
+    <path d="M18,30 L26,38 L14,36 Z" fill="#FF6F4F" stroke="#C84417" stroke-width="0.8"/>
+  </g>
+  <!-- star body -->
+  <path d="M60,30 L73,46 L92,50 L78,64 L82,84 L60,74 L38,84 L42,64 L28,50 L47,46 Z"
+        fill="url(#body-r)" stroke="#1F5EA0" stroke-width="1.2" stroke-linejoin="round"/>
+  <!-- eyes: wide + sparkle -->
+  <ellipse cx="50" cy="60" rx="4" ry="5.5" fill="#FFFFFF"/>
+  <ellipse cx="70" cy="60" rx="4" ry="5.5" fill="#FFFFFF"/>
+  <circle cx="50" cy="61" r="2.4" fill="#1A1A2E"/>
+  <circle cx="70" cy="61" r="2.4" fill="#1A1A2E"/>
+  <circle cx="51" cy="60" r="0.9" fill="#FFFFFF"/>
+  <circle cx="71" cy="60" r="0.9" fill="#FFFFFF"/>
+  <!-- determined smile -->
+  <path d="M55,69 Q60,73 65,69" stroke="#1A1A2E" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <!-- clouds puff -->
+  <g fill="#FFFFFF" opacity="0.85" stroke="#BFE3FF" stroke-width="0.6">
+    <ellipse cx="22" cy="100" rx="9" ry="4"/>
+    <ellipse cx="98" cy="100" rx="9" ry="4"/>
+  </g>
+</svg>
